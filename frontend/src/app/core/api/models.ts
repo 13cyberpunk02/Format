@@ -164,6 +164,27 @@ export interface AdminUser {
   lastLoginAt: string | null;
 }
 
+/** Строка общей очереди. У чужих заданий нет ни названия, ни идентификатора. */
+export interface QueueEntry {
+  number: number;
+  status: OrderStatus;
+  createdAt: string;
+  createdByName: string;
+  createdByDepartment: string;
+  isMine: boolean;
+  orderId: string | null;
+  title: string | null;
+  /** Сколько листов рулона заданию ещё предстоит напечатать. */
+  plotterSheetsLeft: number;
+  /** Сколько документов заданию ещё предстоит напечатать на офисном принтере. */
+  officeJobsLeft: number;
+  rollLengthMm: number;
+}
+
+export interface SharedQueue {
+  orders: QueueEntry[];
+}
+
 export interface AdminQueue {
   active: Order[];
   failed: Order[];

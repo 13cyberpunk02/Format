@@ -31,6 +31,7 @@ public static class PrintEndpoints
         group.MapGet("/orders", ListMyOrders);
         group.MapGet("/orders/{id:guid}", GetOrder);
         group.MapPost("/orders/{id:guid}/retry", RetryOrder);
+        group.MapGet("/queue", GetSharedQueue);
         
         var admin = app.MapGroup("/print/admin").RequireAuthorization(FormatAuthentication.AdminPolicy);
         admin.MapGet("/queue", GetQueue);
@@ -90,6 +91,27 @@ public static class PrintEndpoints
         return Results.Ok(new PagedResult<OrderDto>([.. orders.Select(OrderDto.From)], total, page, pageSize));
     }
     
+    /// <summary>
+    /// Общая очередь для всех сотрудников - только посмотреть, кто впереди.
+    /// Управлять чужими заказами по ней нельзя: их идентификаторы не отдаются, а отмена и повтор
+    /// и так проверяют владельца.
+    /// </summary>
+    private static async Task<IResult> GetSharedQueue(ClaimsPrincipal user, PrintDbContext db, CancellationToken ct)
+    {
+        var orders = await db.Orders
+            .AsNoTracking()
+            .Include(o => o.Jobs)
+            .Where(o => o.Status == OrderStatus.Queued
+                        || o.Status == OrderStatus.Processing
+                        || o.Status == OrderStatus.Printing)
+            .OrderBy(o => o.CreatedAt)
+            .ToListAsync(ct);
+
+        var viewerId = user.GetUserId();
+
+        return Results.Ok(new SharedQueueDto([.. orders.Select(o => QueueEntryDto.From(o, viewerId))]));
+    }
+
     private static async Task<IResult> GetQueue(PrintDbContext db, TimeProvider time, CancellationToken ct)
     {
         var active = await db.Orders

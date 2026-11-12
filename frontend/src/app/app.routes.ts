@@ -31,6 +31,10 @@ export const routes: Routes = [
         loadComponent: () => import('./features/orders/order-card').then((m) => m.OrderCard),
       },
       {
+        path: 'queue',
+        loadComponent: () => import('./features/queue/shared-queue').then((m) => m.SharedQueue),
+      },
+      {
         path: 'profile',
         loadComponent: () => import('./features/profile/profile').then((m) => m.Profile),
       },

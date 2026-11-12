@@ -1,0 +1,111 @@
+<section class="flex flex-col gap-4 px-[30px] pb-11">
+  <div class="flex items-start gap-3">
+    <span class="w-1 shrink-0 self-stretch rounded-full bg-acc-bd-strong"></span>
+    <span class="max-w-[720px] text-meta leading-relaxed text-ink-5">
+      Здесь видно, кто и сколько печатает прямо сейчас и кто стоит перед вами. Задания печатаются в порядке
+      создания. Чужие задания можно только посмотреть - управлять своими можно в «Моих заданиях».
+    </span>
+  </div>
+
+  @if (queue.error()) {
+    <div class="rounded-card border border-line bg-surf-2 px-6 py-10 text-center text-[13px] text-warn" role="alert">
+      Не удалось загрузить очередь.
+    </div>
+  }
+
+  <div class="flex flex-wrap items-start gap-4">
+    <!-- Плоттер -->
+    <div class="min-w-[280px] flex-[1_1_340px] overflow-hidden rounded-card border border-line bg-surf-2">
+      @let plotterState = printers().plotter;
+      <div class="flex flex-col gap-0.5 border-b border-line-3 px-[18px] py-4">
+        <span class="flex items-center gap-2 font-serif text-heading">
+          <fa-icon class="icon text-[17px] text-acc-t" icon="scroll" />
+          {{ plotterState?.name ?? 'Плоттер' }}
+        </span>
+        <span class="text-meta" [class]="printerTone(plotterState)">
+          {{ plotterState ? stateLabels[plotterState.state] : '…' }} · в очереди {{ plotter().length }}
+          {{ plural(plotter().length, 'задание', 'задания', 'заданий') }}
+        </span>
+      </div>
+
+      <div class="flex flex-col gap-2.5 p-4">
+        @if (plotterState && isProblem(plotterState.state) && plotterState.message) {
+          <div class="flex gap-2.5 rounded-panel border border-warn-bd bg-warn-bg px-3.5 py-3">
+            <span class="w-1 shrink-0 self-stretch rounded-full bg-warn"></span>
+            <span class="text-[13px] text-ink-2">{{ translate(plotterState.message) }}</span>
+          </div>
+        }
+
+        @if (plotterAhead(); as ahead) {
+          <div class="rounded-panel border border-acc-bd-2 bg-acc-soft px-3.5 py-3 text-[13px] text-ink-2">
+            @if (ahead.orders === 0) {
+              Ваше задание {{ orderLabel(ahead.number) }} - первое в очереди.
+            } @else {
+              Перед вашим заданием {{ orderLabel(ahead.number) }}:
+              <b class="font-medium text-ink">{{ ahead.orders }} {{ plural(ahead.orders, 'задание', 'задания', 'заданий') }}</b>,
+              {{ ahead.units }} {{ plural(ahead.units, 'лист', 'листа', 'листов') }} рулона.
+            }
+          </div>
+        }
+
+        @for (row of plotter(); track row.entry.number) {
+          <app-queue-row [row]="row" [unit]="plural(row.left, 'лист', 'листа', 'листов')" [showRoll]="true" [printerWorks]="!plotterState || !isProblem(plotterState.state)" />
+
+        } @empty {
+          @if (!queue.isLoading() || queue.hasValue()) {
+            <div class="rounded-panel bg-well px-4 py-6 text-center text-[13px] text-ink-6">Очередь пуста</div>
+          }
+        }
+      </div>
+    </div>
+
+    <!-- Офисный принтер -->
+    <div class="min-w-[280px] flex-[1_1_340px] overflow-hidden rounded-card border border-line bg-surf-2">
+      @let officeState = printers().office;
+      <div class="flex flex-col gap-0.5 border-b border-line-3 px-[18px] py-4">
+        <span class="flex items-center gap-2 font-serif text-heading">
+          <fa-icon class="icon text-[17px] text-acc-t" icon="print" />
+          {{ officeState?.name ?? 'Офисный принтер' }}
+        </span>
+        <span class="text-meta" [class]="printerTone(officeState)">
+          {{ officeState ? stateLabels[officeState.state] : '…' }} · в очереди {{ office().length }}
+          {{ plural(office().length, 'задание', 'задания', 'заданий') }}
+        </span>
+      </div>
+
+      <div class="flex flex-col gap-2.5 p-4">
+        @if (officeState && isProblem(officeState.state) && officeState.message) {
+          <div class="flex gap-2.5 rounded-panel border border-warn-bd bg-warn-bg px-3.5 py-3">
+            <span class="w-1 shrink-0 self-stretch rounded-full bg-warn"></span>
+            <span class="text-[13px] text-ink-2">{{ translate(officeState.message) }}</span>
+          </div>
+        }
+
+        @if (officeAhead(); as ahead) {
+          <div class="rounded-panel border border-acc-bd-2 bg-acc-soft px-3.5 py-3 text-[13px] text-ink-2">
+            @if (ahead.orders === 0) {
+              Ваше задание {{ orderLabel(ahead.number) }} - первое в очереди.
+            } @else {
+              Перед вашим заданием {{ orderLabel(ahead.number) }}:
+              <b class="font-medium text-ink">{{ ahead.orders }} {{ plural(ahead.orders, 'задание', 'задания', 'заданий') }}</b>,
+              {{ ahead.units }} {{ plural(ahead.units, 'документ', 'документа', 'документов') }}.
+            }
+          </div>
+        }
+
+        @for (row of office(); track row.entry.number) {
+          <app-queue-row [row]="row" [unit]="plural(row.left, 'документ', 'документа', 'документов')" [printerWorks]="!officeState || !isProblem(officeState.state)" />
+
+        } @empty {
+          @if (!queue.isLoading() || queue.hasValue()) {
+            <div class="rounded-panel bg-well px-4 py-6 text-center text-[13px] text-ink-6">Очередь пуста</div>
+          }
+        }
+      </div>
+    </div>
+  </div>
+
+  @if (queue.hasValue() && !hasMine()) {
+    <span class="text-xs text-ink-6">Ваших заданий в очереди сейчас нет.</span>
+  }
+</section>

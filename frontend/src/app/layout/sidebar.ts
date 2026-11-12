@@ -32,6 +32,7 @@ export class Sidebar {
     { label: 'Главная', link: '/', icon: 'house', exact: true },
     { label: 'Новое задание', link: '/new', icon: 'plus' },
     { label: 'Мои задания', link: '/orders', icon: 'list-check' },
+    { label: 'Очередь печати', link: '/queue', icon: 'hourglass-half' },
   ];
 
   protected readonly adminItems: NavItem[] = [

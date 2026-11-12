@@ -180,7 +180,7 @@ services:
       Cups__Office__JobOptions__print-scaling: none
       Cups__Office__JobOptions__sides: one-sided
       Cups__Office__PunchJobOptions__KMPunch: 2Hole
-      Pickup__Location: 1 этаж, каб. 115
+      Pickup__Location: Чертежи - 3 этаж, 319 каб. Обычные(A4/A3) 1 этаж, каб. 115
       Pickup__Hours: пн–пт 09:00–17:00
     secrets:
       - ConnectionStrings__Print
