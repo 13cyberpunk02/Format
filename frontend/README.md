@@ -1,59 +1,123 @@
-# Frontend
+# Формат: интерфейс
 
-This project was generated using [Angular CLI](https://github.com/angular/angular-cli) version 22.2.0.
+Веб-приложение сервиса печати чертежей. Про сам сервис, правила раскладки и запуск на сервере -
+в [README в корне репозитория](../README.md).
 
-## Development server
+Angular 22 (отдельные компоненты, сигналы), Tailwind CSS 4, pdf.js для просмотра чертежей,
+Font Awesome для иконок, Vitest для тестов.
 
-To start a local development server, run:
+## Запуск для разработки
 
-```bash
-ng serve
+Нужен Node.js 22. Сервисы `auth`, `storage` и `print` должны быть запущены локально - как, описано
+в корневом README, раздел «Разработка».
+
+```sh
+npm install
+npm start      # http://localhost:4200
 ```
 
-Once the server is running, open your browser and navigate to `http://localhost:4200/`. The application will automatically reload whenever you modify any of the source files.
+Запросы к `/api` сервер разработки передаёт сервисам по правилам из `proxy.conf.json`:
 
-## Code scaffolding
+| Адрес | Сервис | Порт |
+|---|---|---|
+| `/api/auth` | auth | 5169 |
+| `/api/drawings` | storage | 5133 |
+| `/api/print` | print | 5134 |
 
-Angular CLI includes powerful code scaffolding tools. To generate a new component, run:
+## Команды
 
-```bash
-ng generate component component-name
+| Команда | Что делает |
+|---|---|
+| `npm start` | Сервер разработки с автообновлением |
+| `npm run build` | Боевая сборка в `dist/frontend/browser` |
+| `npm test` | Тесты (Vitest) |
+| `npx prettier --write src` | Форматирование по `.prettierrc` |
+
+## Экраны
+
+| Адрес | Экран | Кому |
+|---|---|---|
+| `/login` | Вход | всем |
+| `/` | Главная: состояние принтеров, сводка за месяц | сотрудникам |
+| `/new` | Новое задание: загрузка, библиотека, раскладка на рулоне, отправка | сотрудникам |
+| `/orders`, `/orders/:id` | Мои задания и карточка задания | сотрудникам |
+| `/queue` | Общая очередь печати, только просмотр | сотрудникам |
+| `/profile` | Профиль и смена пароля | сотрудникам |
+| `/admin/queue` | Очередь цеха с повтором упавших заданий | администраторам |
+| `/admin/orders` | Все заказы | администраторам |
+| `/admin/users` | Пользователи | администраторам |
+
+Маршруты - в `src/app/app.routes.ts`. Каждый экран загружается отдельно, по первому переходу.
+
+## Структура
+
+```
+src/app/
+  core/          то, что одно на всё приложение
+    api/         запросы к сервисам и типы ответов (models.ts)
+    auth/        вход, токен, перехватчик запросов, защита маршрутов
+  features/      экраны, по папке на раздел
+  layout/        оболочка: боковое меню, шапка, общие окна
+  shared/        общие функции и компоненты
+    pdf/         загрузка pdf.js
+    ui/          модальное окно, просмотр чертежа, правила печати, мелкие элементы
+public/          favicon, скрипт выбора темы до загрузки приложения
+nginx/           конфигурация nginx для боевого образа
 ```
 
-For a complete list of available schematics (such as `components`, `directives`, or `pipes`), run:
+## Как что устроено
 
-```bash
-ng generate --help
+**Вход и сессия.** Токен доступа живёт в памяти, а не в хранилище браузера. Сессию продлевает cookie:
+при запуске приложение пробует восстановить её, а перехватчик `auth.interceptor.ts` при ответе 401
+один раз продлевает токен и повторяет запрос. Поэтому запрос `/api/auth/refresh` с ответом 401 до входа -
+это норма, а не ошибка.
+
+**Данные.** Чтение - через `httpResource`, действия - через классы в `core/api`. Сообщение об ошибке для
+пользователя достаёт `problemMessage` из `core/api/problem.ts`.
+
+**Тема.** Цвета заданы переменными в `src/styles.css` для тёмной и светлой темы и подключены к Tailwind
+в блоке `@theme`. В шаблонах используются только эти имена (`bg-surf-2`, `text-ink-5`, `text-warn`),
+а не произвольные цвета. Тема выбирается в `public/theme-init.js` ещё до старта приложения, чтобы экран
+не мигал.
+
+**Иконки.** Каждая иконка сначала добавляется в список в `core/icons.ts`, после этого её можно писать
+в шаблоне по имени: `<fa-icon icon="eye" />`. Иконка не из списка не покажется.
+
+**Просмотр чертежей.** Окно одно на всё приложение и стоит в оболочке. Открывается из любого места
+через сервис `DrawingViewer`:
+
+```ts
+viewer.showDrawing(drawing);                       // чертёж из хранилища
+viewer.show({ fileName, load, pageNumber, ... });  // любой PDF, например файл с диска пользователя
 ```
 
-## Building
+pdf.js весит примерно столько же, сколько всё остальное приложение, поэтому подгружается только при
+первом открытии просмотра. Его обработчик, шрифты и таблицы символов копируются в сборку из
+`node_modules/pdfjs-dist` - это настроено в `angular.json`, раздел `assets`, и отдаётся по адресу `/pdfjs/`.
 
-To build the project run:
+**Форматы.** Список форматов приходит с сервера (`FormatsService`). Насколько лист отличается от формата,
+считают функции в `shared/format-match.ts`. Сами правила раскладки интерфейс не повторяет: раскладку
+считает сервис печати, интерфейс только рисует ответ.
 
-```bash
-ng build
-```
+## Сборка и nginx
 
-This will compile your project and store the build artifacts in the `dist/` directory. By default, the production build optimizes your application for performance and speed.
+Боевой образ собирается из `Dockerfile`: сборка приложения, затем nginx без прав root. Конфигурация -
+`nginx/default.conf`:
 
-## Running unit tests
+- HTTP перенаправляется на HTTPS, сертификат подключается томом из `deploy/certs`.
+- `/api/auth`, `/api/drawings`, `/api/print` передаются сервисам.
+- Файлы с хэшем в имени кэшируются на год, `index.html` не кэшируется, файлы pdf.js - на час.
+- Задана политика безопасности содержимого (CSP).
 
-To execute unit tests with the [Vitest](https://vitest.dev/) test runner, use the following command:
+При изменениях стоит помнить про две вещи:
 
-```bash
-ng test
-```
+- **CSP.** Скрипты, стили и запросы разрешены только со своего адреса. Новая библиотека, которая грузит
+  что-то со стороннего адреса или использует `eval`, в бою не заработает, хотя на сервере разработки
+  всё будет в порядке: там CSP нет. WebAssembly разрешён - он нужен pdf.js.
+- **Файлы `.mjs`.** В стандартном списке типов nginx их нет, а без типа JavaScript браузер такой файл
+  не запустит. Для `/pdfjs/` тип задан отдельно; для новых `.mjs` в других местах его придётся добавить.
 
-## Running end-to-end tests
+## Тесты
 
-For end-to-end (e2e) testing, run:
-
-```bash
-ng e2e
-```
-
-Angular CLI does not come with an end-to-end testing framework by default. You can choose one that suits your needs.
-
-## Additional Resources
-
-For more information on using the Angular CLI, including detailed command references, visit the [Angular CLI Overview and Command Reference](https://angular.dev/tools/cli) page.
+Сейчас тестами покрыты функции сравнения листа с форматом (`shared/format-match.spec.ts`) и создание
+корневого компонента. Новые тесты кладутся рядом с кодом, в файлы `*.spec.ts`.
