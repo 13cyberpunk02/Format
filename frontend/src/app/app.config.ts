@@ -13,7 +13,7 @@ export const appConfig: ApplicationConfig = {
     provideRouter(routes, withComponentInputBinding()),
     provideHttpClient(withInterceptors([authInterceptor])),
 
-    // Иконки — один раз при запуске, дальше по имени в любом шаблоне
+    // Иконки - один раз при запуске, дальше по имени в любом шаблоне
     provideAppInitializer(() => inject(FaIconLibrary).addIcons(...APP_ICONS)),
 
     // До первого экрана пробуем восстановить сессию по cookie

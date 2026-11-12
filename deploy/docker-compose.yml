@@ -1,3 +1,19 @@
+# Format: сервис печати чертежей. Боевой запуск.
+#
+# Первый запуск на новом сервере (из корня репозитория):
+#   1. Секреты (пароли, ключи, первый администратор). Создаются один раз, повторный запуск ничего не перезапишет:
+#        docker run --rm -v "$PWD/deploy/secrets:/secrets" --entrypoint sh alpine/openssl /secrets/make-secrets.sh admin@ite.spb.ru
+#   2. TLS-сертификат для адреса, по которому будут открывать сервис:
+#        docker run --rm -v "$PWD/deploy/certs:/certs" --entrypoint sh alpine/openssl /certs/make-certs.sh print.ite.spb.ru
+#   3. Запуск:
+#        docker compose -f deploy/docker-compose.yml up -d --build
+#
+# Проверка на своей машине с виртуальными PDF-принтерами вместо настоящих:
+#        docker compose -f deploy/docker-compose.yml -f deploy/docker-compose.local.yml up -d --build
+#
+# Базы данных, таблицы и бакет для чертежей создаются сами при старте.
+# Если что-то не поднялось: docker compose -f deploy/docker-compose.yml ps -a
+# (seaweedfs-init в состоянии Exited (0) - это норма: он создаёт бакет и завершается).
 name: format
 
 x-logging: &logging
@@ -14,11 +30,16 @@ x-jwt-client: &jwt-client
   <<: *jwt
   Jwt__MetadataAddress: http://auth:8080/auth/.well-known/openid-configuration
 
+# Общее для сервисов .NET: работаем за nginx, SQL-запросы в журнал не пишем
+x-dotnet: &dotnet
+  ASPNETCORE_FORWARDEDHEADERS_ENABLED: "true"
+  Logging__LogLevel__Microsoft.EntityFrameworkCore.Database.Command: Warning
+
 x-plotter: &plotter
   Plotter__RollWidth: "914"
   Plotter__SideMargin: "3"
   Plotter__Gap: "10"
-  Plotter__LeadMargin: "10"
+  Plotter__LeadMargin: "0"
   Plotter__TrailMargin: "0"
   Plotter__PairOnlyIfSaves: "false"
 
@@ -46,6 +67,34 @@ services:
     secrets: [s3config.json]
     volumes:
       - seaweed:/data
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:9333/cluster/status && nc -z 127.0.0.1 8333"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+      start_period: 10s
+    logging: *logging
+
+  # Разовая задача: создаёт бакет для чертежей, если его ещё нет, и завершается.
+  # У учётной записи сервиса хранения прав на создание бакетов нет - только чтение и запись.
+  seaweedfs-init:
+    image: chrislusf/seaweedfs:4.48
+    restart: "no"
+    depends_on:
+      seaweedfs: { condition: service_healthy }
+    environment:
+      BUCKET: &bucket drawings
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        shell() { echo "$$1" | weed shell -master=seaweedfs:9333 2>&1; }
+        exists() { shell "s3.bucket.list" | grep -qE "^[[:space:]]*$$BUCKET([[:space:]]|$$)"; }
+        for attempt in 1 2 3 4 5 6 7 8 9 10; do
+          if exists; then echo "Бакет $$BUCKET готов"; exit 0; fi
+          shell "s3.bucket.create -name $$BUCKET"
+          sleep 3
+        done
+        echo "Не удалось создать бакет $$BUCKET"; exit 1
     logging: *logging
 
   cups:
@@ -70,8 +119,7 @@ services:
     depends_on:
       postgres: { condition: service_healthy }
     environment:
-      <<: *jwt
-      ASPNETCORE_FORWARDEDHEADERS_ENABLED: "true"
+      <<: [*jwt, *dotnet]
       Jwt__AccessTokenMinutes: "15"
       Jwt__PrivateKeyPath: /run/secrets/jwt-signing.pem
       Users__AllowedEmailDomain: ite.spb.ru
@@ -92,12 +140,11 @@ services:
     restart: unless-stopped
     depends_on:
       postgres: { condition: service_healthy }
-      seaweedfs: { condition: service_started }
+      seaweedfs-init: { condition: service_completed_successfully }
     environment:
-      <<: [*jwt-client, *plotter]
-      ASPNETCORE_FORWARDEDHEADERS_ENABLED: "true"
+      <<: [*jwt-client, *plotter, *dotnet]
       S3__ServiceUrl: http://seaweedfs:8333
-      S3__Bucket: drawings
+      S3__Bucket: *bucket
     secrets:
       - ConnectionStrings__Storage
       - S3__AccessKey
@@ -114,8 +161,7 @@ services:
       postgres: { condition: service_healthy }
       cups: { condition: service_started }
     environment:
-      <<: [*jwt-client, *plotter]
-      ASPNETCORE_FORWARDEDHEADERS_ENABLED: "true"
+      <<: [*jwt-client, *plotter, *dotnet]
       Storage__BaseUrl: http://storage:8080/
       Cups__BaseUrl: http://cups:631/
       Cups__UserName: format
@@ -130,8 +176,8 @@ services:
       Cups__Office__JobOptions__print-scaling: none
       Cups__Office__JobOptions__sides: one-sided
       Cups__Office__PunchJobOptions__KMPunch: 2Hole
-      Pickup__Location: Корпус Б, 1 этаж, каб. 112
-      Pickup__Hours: пн–пт 09:00–19:00
+      Pickup__Location: 1 этаж, каб. 115
+      Pickup__Hours: пн–пт 09:00–17:00
     secrets:
       - ConnectionStrings__Print
     volumes:
@@ -147,8 +193,18 @@ services:
       - "80:8080"
       - "443:8443"
     volumes:
-      - ./certs/server.crt:/etc/nginx/certs/server.crt:ro
-      - ./certs/server.key:/etc/nginx/certs/server.key:ro
+      # create_host_path: false - если сертификата нет, compose скажет об этом прямо,
+      # а не создаст пустой каталог, на котором nginx упадёт с непонятной ошибкой
+      - type: bind
+        source: ./certs/server.crt
+        target: /etc/nginx/certs/server.crt
+        read_only: true
+        bind: { create_host_path: false }
+      - type: bind
+        source: ./certs/server.key
+        target: /etc/nginx/certs/server.key
+        read_only: true
+        bind: { create_host_path: false }
     logging: *logging
 
 volumes:

@@ -1,0 +1,16 @@
+**/bin/
+**/obj/
+
+**/spool/
+**/keys/
+deploy/cups-dev/in/
+deploy/cups-dev/out/
+
+frontend/node_modules/
+frontend/dist/
+frontend/.angular/
+
+.git/
+.idea/
+.vs/
+**/*.user

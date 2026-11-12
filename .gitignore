@@ -11,3 +11,6 @@ deploy/certs/*
 !deploy/certs/make-certs.sh
 deploy/secrets/*
 !deploy/secrets/make-secrets.sh
+deploy/cups/canon/
+.idea/
+*.user

@@ -1,5 +1,7 @@
 using Format.Layout;
 using Format.Print.Api.Composition;
+using PdfSharp.Drawing;
+using PdfSharp.Pdf;
 using PdfSharp.Pdf.IO;
 using Xunit.Abstractions;
 
@@ -35,13 +37,93 @@ public class VisualSamples(ITestOutputHelper output)
 
         var plan = _planner.Plan(
         [
-            new(a1, FormatCatalog.Get("A1"), 1),        // одиночный, повёрнут
-            new(a2, FormatCatalog.Get("A2"), 2),        // пара дублей
+            new(a1, FormatCatalog.Get("A1"), 1), // одиночный, повёрнут
+            new(a2, FormatCatalog.Get("A2"), 2), // пара дублей
             new(a2Rotated, FormatCatalog.Get("A2"), 1), // /Rotate=90, уйдёт в nesting
-            new(a3x4, FormatCatalog.Get("A3x4"), 1),    // nesting с A2
+            new(a3x4, FormatCatalog.Get("A3x4"), 1), // nesting с A2
         ]);
 
         ComposeAll(plan, files, dir);
+    }
+
+    /// <summary>
+    /// Калибровочный лист 914 × 300 мм для проверки плоттера:
+    /// линейки и полосы у переднего и заднего края, линии разной толщины, окружности.
+    /// </summary>
+    [Fact]
+    public void Calibration_sheet()
+    {
+        var dir = Path.Combine(Path.GetTempPath(), "format-samples");
+        Directory.CreateDirectory(dir);
+
+        const double width = 914;
+        const double length = 210;
+        static double Mm(double millimeters) => XUnit.FromMillimeter(millimeters).Point;
+
+        using var document = new PdfDocument();
+        var page = document.AddPage();
+        page.Width = XUnit.FromMillimeter(width);
+        page.Height = XUnit.FromMillimeter(length);
+
+        using (var gfx = XGraphics.FromPdfPage(page))
+        {
+            var rulerPen = new XPen(XColors.Black, Mm(0.25));
+
+            foreach (var x in new[] { 100.0, 450.0, 800.0 })
+            {
+                for (var mm = 0; mm <= 30; mm++)
+                {
+                    var tick = mm % 10 == 0 ? 30 : mm % 5 == 0 ? 20 : 10;
+                    gfx.DrawLine(rulerPen, Mm(x), Mm(mm), Mm(x + tick), Mm(mm));
+                    gfx.DrawLine(rulerPen, Mm(x), Mm(length - mm), Mm(x + tick), Mm(length - mm));
+                }
+            }
+
+            gfx.DrawRectangle(XBrushes.Black, 0, 0, Mm(width), Mm(1));
+            gfx.DrawRectangle(XBrushes.Black, 0, Mm(length - 1), Mm(width), Mm(1));
+
+            var widths = new[] { 0.05, 0.08, 0.1, 0.13, 0.18, 0.25, 0.35, 0.5 };
+            for (var i = 0; i < widths.Length; i++)
+            {
+                var linePen = new XPen(XColors.Black, Mm(widths[i]));
+
+                gfx.DrawLine(linePen, Mm(250), Mm(55 + i * 10), Mm(450), Mm(55 + i * 10));
+
+                gfx.DrawLine(linePen, Mm(480 + i * 20), Mm(50), Mm(495 + i * 20), Mm(125));
+            }
+
+            gfx.DrawEllipse(new XPen(XColors.Black, Mm(0.05)), Mm(670), Mm(55), Mm(70), Mm(70));
+            gfx.DrawEllipse(new XPen(XColors.Black, Mm(0.13)), Mm(760), Mm(55), Mm(70), Mm(70));
+            
+            var hairColors = new[]
+            {
+                XColors.Black,
+                XColor.FromArgb(255, 220, 0),
+                XColor.FromArgb(0, 180, 255),
+                XColor.FromArgb(170, 170, 170),
+                XColor.FromArgb(220, 0, 0),
+                XColor.FromArgb(0, 160, 0),
+                XColor.FromArgb(0, 0, 220),
+                XColor.FromArgb(200, 0, 200),
+            };
+
+            for (var i = 0; i < hairColors.Length; i++)
+            {
+                var y = 45 + i * 15;
+
+                var thinPen = new XPen(hairColors[i], Mm(0.025));
+                gfx.DrawLine(thinPen, Mm(40), Mm(y), Mm(110), Mm(y));
+                gfx.DrawLine(thinPen, Mm(112), Mm(y - 5), Mm(120), Mm(y + 5));
+
+                var hairPen = new XPen(hairColors[i], 0);
+                gfx.DrawLine(hairPen, Mm(130), Mm(y), Mm(200), Mm(y));
+                gfx.DrawLine(hairPen, Mm(202), Mm(y - 5), Mm(210), Mm(y + 5));
+            }
+        }
+
+        var path = Path.Combine(dir, "calibration-914x210.pdf");
+        document.Save(path);
+        output.WriteLine($"Калибровочный лист: {path}");
     }
 
     [Fact]

@@ -43,7 +43,7 @@ export class Home {
   protected readonly stats = computed(() => {
     const summary = this.summary.hasValue() ? this.summary.value() : null;
     return [
-      { label: 'В работе', note: 'мои задания', icon: 'gear', value: summary ? String(summary.active) : '—', accent: true },
+      { label: 'В работе', note: 'мои задания', icon: 'gear', value: summary ? String(summary.active) : '-', accent: true },
       { label: 'Напечатано', note: 'за этот месяц', icon: 'circle-check', value: summary ? String(summary.completedSince) : '-', accent: false },
       { label: 'Расход рулона', note: 'за этот месяц', icon: 'scroll', value: summary ? formatMeters(summary.rollMmSince) : '-', accent: false },
     ];

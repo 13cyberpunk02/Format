@@ -16,6 +16,8 @@
         </PackageReference>
         <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.3" />
         <PackageReference Include="PDFsharp" Version="6.2.4" />
+        <!-- PDFsharp тянет System.Security.Cryptography.Pkcs 8.0.1 с известными уязвимостями - поднимаем явно -->
+        <PackageReference Include="System.Security.Cryptography.Pkcs" Version="10.0.15" />
     </ItemGroup>
 
     <ItemGroup>

@@ -20,7 +20,7 @@ export const PRINTER_STATE_ICONS: Record<PrinterState, string> = {
   Unavailable: 'link-slash',
 };
 
-/** Свиток — рулонный плоттер, принтер — МФУ. */
+/** Свиток - рулонный плоттер, принтер - МФУ. */
 export function printerKindIcon(key: 'plotter' | 'office'): string {
   return key === 'plotter' ? 'scroll' : 'print';
 }
