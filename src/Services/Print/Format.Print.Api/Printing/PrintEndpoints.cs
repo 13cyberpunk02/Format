@@ -207,7 +207,8 @@ public static class PrintEndpoints
             CreatedAt = time.GetUtcNow(),
             TotalRollLengthMm = resolved.Plan.TotalRollLength,
             SheetCount = resolved.Plan.Sheets.Count,
-            OfficeJobCount = resolved.Plan.OfficeJobs.Count,
+            // Столько документов уйдёт на офисный принтер: листы одного формата идут одним документом
+            OfficeJobCount = OfficeBatch.Group(resolved.Plan.OfficeJobs).Count,
             Punch = request.Punch
                     && resolved.Plan.OfficeJobs.Any(j => j.Format.Name == CupsClient.PunchableFormat),
             Items =

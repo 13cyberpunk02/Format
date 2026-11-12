@@ -1,4 +1,4 @@
-﻿using Format.Layout;
+using Format.Layout;
 using Format.Print.Api.Composition;
 using Format.Print.Api.Cups;
 using Format.Print.Api.Data;
@@ -10,6 +10,7 @@ public sealed class OrderProcessor(
     PrintDbContext db,
     LayoutPlanner planner,
     SheetComposer composer,
+    DocumentMerger merger,
     CupsClient cups,
     Spool spool,
     TimeProvider time,
@@ -103,8 +104,10 @@ public sealed class OrderProcessor(
         if (missing > 0)
             throw new InvalidOperationException($"В спуле заказа {order.Id} не хватает файлов: {missing}.");
 
-        // Раскладка заново - по строкам заказа, без обращения к сервису хранения
-        var plan = planner.Plan(order.Items.Select(i =>
+        // Раскладка заново - по строкам заказа, без обращения к сервису хранения.
+        // Строки берём в том порядке, в каком их выбрал пользователь: база возвращает их как придётся,
+        // а от порядка зависит, в какой последовательности листы выйдут из принтера.
+        var plan = planner.Plan(order.Items.OrderBy(i => i.Position).Select(i =>
             new PrintItem(i.DrawingId, FormatCatalog.Get(i.Format), i.Copies, i.WidthMm, i.HeightMm)));
 
         var items = order.Items.ToDictionary(i => i.DrawingId);
@@ -117,33 +120,57 @@ public sealed class OrderProcessor(
             .ToHashSet();
 
         var skipped = 0;
-        
-        // Офисный принтер: файл из спула как есть
-        foreach (var office in plan.OfficeJobs)
+
+        var sheetsDirectory = Path.Combine(spool.OrderDirectory(order.Id), "sheets");
+        Directory.CreateDirectory(sheetsDirectory);
+
+        // Офисный принтер: подряд идущие листы одного формата - одним документом, в порядке заказа
+        var batches = OfficeBatch.Group(plan.OfficeJobs, alreadySent);
+        skipped += plan.OfficeJobs.Count - batches.Sum(b => b.Pages.Count);
+
+        for (var n = 0; n < batches.Count; n++)
         {
-            var key = $"office:{office.DrawingId}";
-            if (alreadySent.Contains(key))
+            var batch = batches[n];
+            if (alreadySent.Contains(batch.Key))
             {
                 skipped++;
                 continue;
             }
 
-            var item = items[office.DrawingId];
-            var description = $"{item.FileName}, лист {item.PageNumber} ({office.Format.Name})";
-            var punch = order.Punch && office.Format.Name == CupsClient.PunchableFormat;
+            var description = DescribeOffice(batch, items);
+            var punch = order.Punch && batch.Format.Name == CupsClient.PunchableFormat;
             if (punch)
                 description += " · перфорация";
-            await using var pdf = File.OpenRead(files[office.DrawingId]);
-            var cupsJobId = await cups.PrintOfficeAsync(
-                office.Format, pdf, office.Copies, $"Заказ {orderLabel}: {description}", punch, ct);
 
-            await RecordJobAsync(order, cupsJobId, key, "office", description, office.Copies);
+            // Один лист - файл из спула как есть; несколько - склеиваем в один документ
+            var path = files[batch.Pages[0].DrawingId];
+            var merged = batch.Pages.Count > 1;
+            if (merged)
+            {
+                path = Path.Combine(sheetsDirectory, $"office-{n + 1:000}.pdf");
+                await using var output = File.Create(path);
+                merger.Merge(batch.Pages.Select(p => files[p.DrawingId]), output);
+            }
+
+            try
+            {
+                await using var pdf = File.OpenRead(path);
+                var cupsJobId = await cups.PrintOfficeAsync(
+                    batch.Format, pdf, batch.Copies, batch.Pages.Count,
+                    $"Заказ {orderLabel}: {description}", punch, ct);
+
+                await RecordJobAsync(order, cupsJobId, batch.Key, "office", description, batch.Copies);
+            }
+            finally
+            {
+                // CUPS уже сохранил себе копию задания
+                if (merged)
+                    File.Delete(path);
+            }
         }
 
         // Плоттер: одинаковые листы - одним заданием с несколькими копиями
         var sheetGroups = plan.Sheets.GroupBy(SheetKey).ToList();
-        var sheetsDirectory = Path.Combine(spool.OrderDirectory(order.Id), "sheets");
-        Directory.CreateDirectory(sheetsDirectory);
 
         for (var n = 0; n < sheetGroups.Count; n++)
         {
@@ -200,6 +227,54 @@ public sealed class OrderProcessor(
         });
 
         await db.SaveChangesAsync(CancellationToken.None);
+    }
+
+    /// <summary>«Проект.pdf, листы 1-16 (A4)» или «12 листов из 3 файлов (A4)».</summary>
+    internal static string DescribeOffice(OfficeBatch batch, IReadOnlyDictionary<Guid, PrintOrderItem> items)
+    {
+        var pages = batch.Pages.Select(p => items[p.DrawingId]).ToList();
+        var format = batch.Format.Name;
+
+        if (pages.Count == 1)
+            return $"{pages[0].FileName}, лист {pages[0].PageNumber} ({format})";
+
+        var fileNames = pages.Select(p => p.FileName).Distinct().ToList();
+        var description = fileNames.Count == 1
+            ? $"{fileNames[0]}, листы {PageRanges(pages.Select(p => p.PageNumber))} ({format})"
+            : $"{pages.Count} листов из {fileNames.Count} файлов ({format})";
+
+        // Длинный перечень листов не должен переполнить поле описания
+        return description.Length <= 400
+            ? description
+            : $"{fileNames[0]}, {pages.Count} листов ({format})";
+    }
+
+    /// <summary>1, 2, 3, 7, 9, 10 → «1-3, 7, 9-10». Порядок листов сохраняется.</summary>
+    internal static string PageRanges(IEnumerable<int> pageNumbers)
+    {
+        var ranges = new List<string>();
+        int? start = null, previous = null;
+
+        void Close()
+        {
+            if (start is null) return;
+            ranges.Add(start == previous ? $"{start}" : $"{start}-{previous}");
+        }
+
+        foreach (var number in pageNumbers)
+        {
+            if (previous is not null && number == previous + 1)
+            {
+                previous = number;
+                continue;
+            }
+
+            Close();
+            start = previous = number;
+        }
+
+        Close();
+        return string.Join(", ", ranges);
     }
 
     private static string SheetKey(PlotterSheet sheet) =>

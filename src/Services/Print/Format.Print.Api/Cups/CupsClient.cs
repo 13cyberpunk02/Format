@@ -1,4 +1,4 @@
-﻿using System.Globalization;
+using System.Globalization;
 using System.Net.Http.Headers;
 using Format.Layout;
 using Microsoft.Extensions.Options;
@@ -56,14 +56,21 @@ public sealed class CupsClient(HttpClient http, IOptions<CupsOptions> options, I
         return PrintAsync(_options.Plotter.Queue, jobName, pdf, copies, jobOptions, ct);
     }
 
-    /// <summary>Отправить A4/A3 на офисный принтер. Возвращает номер задания в CUPS.</summary>
+    /// <summary>
+    /// Отправить документ A4/A3 на офисный принтер. Возвращает номер задания в CUPS.
+    /// pageCount - сколько в документе листов.
+    /// </summary>
     public Task<int> PrintOfficeAsync(
-        DrawingFormat format, Stream pdf, int copies, string jobName, bool punch, CancellationToken ct)
+        DrawingFormat format, Stream pdf, int copies, int pageCount, string jobName, bool punch, CancellationToken ct)
     {
         var jobOptions = new Dictionary<string, string>(_options.Office.JobOptions)
         {
             ["media"] = format.Name,
         };
+
+        // Несколько копий многостраничного документа - комплектами «1, 2, 3… 1, 2, 3…», а не «1, 1, 2, 2…»
+        if (copies > 1 && pageCount > 1)
+            jobOptions["multiple-document-handling"] = "separate-documents-collated-copies";
 
         if (punch && format.Name == PunchableFormat)
         {
