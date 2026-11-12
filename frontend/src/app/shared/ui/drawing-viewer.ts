@@ -1,3 +1,4 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import {
   Component,
   DestroyRef,
@@ -281,7 +282,9 @@ export class DrawingViewerDialog {
     this.error.set(
       isPasswordError(error)
         ? 'PDF защищён паролем - показать его нельзя.'
-        : problemMessage(error, 'Не удалось открыть чертёж. Возможно, файл повреждён.'),
+        : error instanceof HttpErrorResponse && error.status === 404
+          ? 'Этого чертежа больше нет в хранилище: его удалили.'
+          : problemMessage(error, 'Не удалось открыть чертёж. Возможно, файл повреждён.'),
     );
   }
 

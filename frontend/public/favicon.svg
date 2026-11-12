@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <!-- Знак сервиса «Формат»: буква Ф на золотой плашке, как в боковом меню -->
+  <rect width="32" height="32" rx="9" fill="#C9A227"/>
+  <g fill="#161409">
+    <rect x="14.7" y="6.4" width="2.6" height="19.2"/>
+    <rect x="12.3" y="6.4" width="7.4" height="1.5" rx="0.4"/>
+    <rect x="12.3" y="24.1" width="7.4" height="1.5" rx="0.4"/>
+  </g>
+  <ellipse cx="16" cy="16" rx="7.6" ry="5.3" fill="none" stroke="#161409" stroke-width="2.5"/>
+</svg>

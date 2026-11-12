@@ -9,6 +9,7 @@ import { FormatsService } from '../../core/formats.service';
 import { PageHeader } from '../../core/page-header';
 import { saveBlob } from '../../shared/files';
 import { formatDateTime, formatMeters, orderLabel } from '../../shared/format';
+import { DrawingViewer } from '../../shared/ui/drawing-viewer.service';
 import { SheetThumb } from '../../shared/ui/sheet-thumb';
 import {
   JOB_STATUS_LABELS,
@@ -33,6 +34,7 @@ export class OrderCard {
 
   private readonly printApi = inject(PrintApi);
   private readonly drawingsApi = inject(DrawingsApi);
+  private readonly viewer = inject(DrawingViewer);
   protected readonly formats = inject(FormatsService);
   protected readonly jobIcons = JOB_STATUS_ICONS;
 
@@ -105,19 +107,15 @@ export class OrderCard {
     }
   }
 
-  protected async view(item: OrderItem): Promise<void> {
+  /** Открыть лист в просмотре приложения - там же видны его размер и отклонение от формата. */
+  protected view(item: OrderItem, items: OrderItem[]): void {
     this.fileError.set(null);
-    // Вкладку открываем сразу, в момент клика - иначе браузер заблокирует её как всплывающее окно
-    const tab = window.open('', '_blank');
-    try {
-      const file = await this.drawingsApi.fetchFile(item.drawingId, false);
-      if (tab) {
-        tab.location.href = URL.createObjectURL(file.blob);
-      }
-    } catch (error) {
-      tab?.close();
-      this.fileError.set(problemMessage(error, 'Не удалось открыть файл.'));
-    }
+    this.viewer.show({
+      // В заказе может быть несколько листов одного файла - различаем их по номеру
+      fileName: items.filter((other) => other.fileName === item.fileName).length > 1 ? `${item.fileName} · лист ${item.pageNumber}` : item.fileName,
+      load: () => this.drawingsApi.file(item.drawingId),
+      format: item.format,
+    });
   }
 
   private async runAction(action: () => Promise<unknown>, fallback: string): Promise<void> {
