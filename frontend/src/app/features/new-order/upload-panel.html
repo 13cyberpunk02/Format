@@ -65,7 +65,17 @@
               Не подошли: {{ task.rejected.length }} {{ plural(task.rejected.length, 'лист', 'листа', 'листов') }}
             </span>
             @for (page of task.rejected; track page.pageNumber) {
-              <span class="text-xs text-ink-4">Лист {{ page.pageNumber }}: {{ page.reason }}</span>
+              <div class="flex items-baseline justify-between gap-3">
+                <span class="text-xs text-ink-4">Лист {{ page.pageNumber }}: {{ page.reason }}</span>
+                <button
+                  type="button"
+                  class="flex shrink-0 items-center gap-1 text-xs font-medium text-warn hover:text-ink"
+                  (click)="viewRejected(task, page)"
+                >
+                  <fa-icon class="icon" icon="eye" />
+                  посмотреть
+                </button>
+              </div>
             }
           </div>
         }

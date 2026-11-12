@@ -1,0 +1,189 @@
+<dialog
+  #dialog
+  class="m-auto h-[min(900px,calc(100vh-32px))] max-h-none w-[min(1280px,calc(100vw-32px))] max-w-none overflow-hidden rounded-card border border-line bg-surf-2 p-0 text-ink shadow-card backdrop:bg-[rgba(0,0,0,0.6)]"
+  aria-labelledby="viewer-title"
+  (close)="close()"
+  (click)="onBackdropClick($event)"
+  (keydown)="onKeydown($event)"
+>
+  <div class="flex h-full flex-col">
+    <!-- Заголовок: файл, лист, масштаб -->
+    <div class="flex flex-wrap items-center justify-between gap-3 border-b border-line-3 px-5 py-3.5">
+      <div class="flex min-w-0 flex-col gap-0.5">
+        <h2 id="viewer-title" class="truncate font-serif text-heading font-normal">{{ request()?.fileName }}</h2>
+        @if (pageCount() > 1) {
+          <span class="text-xs text-ink-6">лист {{ pageNumber() }} из {{ pageCount() }}</span>
+        }
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        @if (pageCount() > 1) {
+          <div class="flex items-center gap-1">
+            <button
+              type="button"
+              class="btn-ghost px-3 py-1.5 text-xs"
+              aria-label="Предыдущий лист"
+              [disabled]="pageNumber() <= 1"
+              (click)="goTo(pageNumber() - 1)"
+            >
+              <fa-icon icon="chevron-left" />
+            </button>
+            <button
+              type="button"
+              class="btn-ghost px-3 py-1.5 text-xs"
+              aria-label="Следующий лист"
+              [disabled]="pageNumber() >= pageCount()"
+              (click)="goTo(pageNumber() + 1)"
+            >
+              <fa-icon icon="chevron-right" />
+            </button>
+          </div>
+        }
+
+        <div class="flex items-center gap-1">
+          <button type="button" class="btn-ghost px-3 py-1.5 text-xs" aria-label="Уменьшить" [disabled]="!canZoomOut()" (click)="zoomOut()">
+            <fa-icon icon="magnifying-glass-minus" />
+          </button>
+          <span class="w-14 text-center font-mono text-xs text-ink-5" title="Масштаб относительно натуральной величины листа">
+            {{ percent() === null ? '-' : percent() + '%' }}
+          </span>
+          <button type="button" class="btn-ghost px-3 py-1.5 text-xs" aria-label="Увеличить" [disabled]="!canZoomIn()" (click)="zoomIn()">
+            <fa-icon icon="magnifying-glass-plus" />
+          </button>
+          <button type="button" class="btn-ghost flex items-center gap-1.5 px-3 py-1.5 text-xs" [disabled]="!canZoomOut()" (click)="fit()">
+            <fa-icon class="icon" icon="expand" /> Вписать
+          </button>
+        </div>
+
+        <button type="button" class="btn-ghost flex items-center gap-1.5 px-3 py-1.5 text-xs" (click)="close()">
+          <fa-icon class="icon" icon="xmark" /> Закрыть
+        </button>
+      </div>
+    </div>
+
+    <div class="flex min-h-0 flex-1 flex-col lg:flex-row">
+      <!-- Лист -->
+      <div
+        #stage
+        class="relative min-h-[220px] flex-1 touch-none overflow-auto bg-well select-none"
+        [class.cursor-grab]="status() === 'ready' && !dragging()"
+        [class.cursor-grabbing]="dragging()"
+        (wheel)="onWheel($event)"
+        (pointerdown)="onPointerDown($event)"
+        (pointermove)="onPointerMove($event)"
+        (pointerup)="onPointerUp()"
+        (pointercancel)="onPointerUp()"
+      >
+        <div #sheet class="inline-grid min-h-full min-w-full place-items-center p-4"></div>
+
+        @if (status() === 'loading') {
+          <div class="absolute inset-0 grid place-items-center text-[13px] text-ink-6">Открываем чертёж…</div>
+        } @else if (status() === 'error') {
+          <div class="absolute inset-0 grid place-items-center p-6">
+            <span class="flex max-w-[420px] items-start gap-2 text-[13px] text-warn" role="alert">
+              <fa-icon class="icon mt-0.5" icon="triangle-exclamation" />
+              {{ error() }}
+            </span>
+          </div>
+        }
+      </div>
+
+      <!-- Что это за лист и как его печатать -->
+      <aside class="flex max-h-[42%] w-full shrink-0 flex-col gap-4 overflow-y-auto border-t border-line-3 p-5 lg:max-h-none lg:w-[330px] lg:border-t-0 lg:border-l">
+        @if (info(); as sheetInfo) {
+          <div class="flex flex-col gap-1">
+            <span class="text-xs text-ink-6">Размер листа</span>
+            <span class="font-mono text-heading">{{ sheetInfo.size }}</span>
+          </div>
+
+          @if (sheetInfo.rejection; as reason) {
+            <div class="flex flex-col gap-1.5 rounded-tile border border-warn-bd bg-warn-bg px-3.5 py-3" role="status">
+              <span class="flex items-center gap-1.5 text-[13px] font-medium text-warn">
+                <fa-icon class="icon" icon="triangle-exclamation" /> Лист не принят к печати
+              </span>
+              <span class="text-[13px] leading-relaxed text-ink-3">{{ reason }}</span>
+            </div>
+          } @else if (sheetInfo.accepted; as format) {
+            <div class="flex flex-col gap-2 text-[13px] text-ink-5">
+              <div class="flex justify-between gap-3">
+                <span>Формат</span><span class="font-mono text-ink">{{ format.name }}</span>
+              </div>
+              <div class="flex justify-between gap-3">
+                <span>Печатает</span>
+                <span class="text-ink">{{ format.printer === 'office' ? 'офисный принтер' : 'плоттер' }}</span>
+              </div>
+            </div>
+          }
+
+          @if (sheetInfo.match; as match) {
+            <div class="flex flex-col gap-2 rounded-tile border border-line-3 bg-surf-1 px-3.5 py-3 text-[13px] text-ink-5">
+              <div class="flex justify-between gap-3">
+                <span>{{ sheetInfo.accepted ? 'Размер по формату' : 'Ближайший формат' }}</span>
+                <span class="text-ink">
+                  <span class="font-mono">{{ match.format.name }}</span> · {{ match.format.shortSide }} × {{ match.format.longSide }}
+                </span>
+              </div>
+              <div class="flex justify-between gap-3">
+                <span>По короткой стороне</span>
+                <span class="font-mono" [class]="sheetInfo.differs ? 'text-ink' : 'text-ink-5'">{{ sheetInfo.deltaShort }}</span>
+              </div>
+              <div class="flex justify-between gap-3">
+                <span>По длинной стороне</span>
+                <span class="font-mono" [class]="sheetInfo.differs ? 'text-ink' : 'text-ink-5'">{{ sheetInfo.deltaLong }}</span>
+              </div>
+            </div>
+
+            <div class="flex items-start gap-3">
+              <span class="w-1 shrink-0 self-stretch rounded-full" [class]="sheetInfo.rejection ? 'bg-warn' : 'bg-acc-bd-strong'"></span>
+              <span class="text-meta leading-relaxed text-ink-5">
+                @if (sheetInfo.rejection) {
+                  @if (match.format.isPrintable) {
+                    Чтобы напечатать, пересохраните лист в размере
+                    <b class="font-medium text-ink">{{ match.format.name }}
+                      ({{ match.format.shortSide }} × {{ match.format.longSide }} мм)</b>
+                    в программе, где он сделан, и загрузите заново. Если чертёж задуман другого размера, выберите
+                    подходящий формат в «Правилах печати».
+                  } @else {
+                    Лист шире рулона плоттера. Разделите чертёж на части или уменьшите масштаб при сохранении в PDF,
+                    затем загрузите заново.
+                  }
+                } @else if (sheetInfo.accepted && sheetInfo.differs) {
+                  Размер немного отличается от {{ match.format.name }} - это в пределах допуска. Лист печатается в
+                  масштабе 1:1, без подгонки, по центру места под {{ match.format.name }}.
+                } @else if (sheetInfo.accepted) {
+                  Размер точно совпадает с форматом. Лист печатается в масштабе 1:1.
+                } @else {
+                  Формат этого листа сервис определяет при загрузке по размеру страницы, с небольшим допуском.
+                }
+              </span>
+            </div>
+          }
+
+          @if (rejectedPages().length > 1) {
+            <div class="flex flex-col gap-2">
+              <span class="text-xs text-ink-6">Не приняты листы</span>
+              <div class="flex flex-wrap gap-1.5">
+                @for (number of rejectedPages(); track number) {
+                  <button
+                    type="button"
+                    class="chip font-mono hover:bg-surf-hover aria-[current=true]:bg-warn-chip aria-[current=true]:text-warn"
+                    [attr.aria-current]="number === pageNumber()"
+                    (click)="goTo(number)"
+                  >
+                    {{ number }}
+                  </button>
+                }
+              </div>
+            </div>
+          }
+        } @else if (status() === 'loading') {
+          <span class="text-[13px] text-ink-6">Определяем размер листа…</span>
+        }
+
+        <span class="mt-auto text-2xs leading-relaxed text-ink-6">
+          Перетаскивайте лист мышью. Масштаб - кнопками, клавишами + и − или Ctrl с колесом мыши.
+        </span>
+      </aside>
+    </div>
+  </div>
+</dialog>

@@ -4,6 +4,7 @@ import { DrawingsApi } from '../../core/api/drawings.api';
 import { RejectedPage } from '../../core/api/models';
 import { problemMessage } from '../../core/api/problem';
 import { formatBytes, plural } from '../../shared/format';
+import { DrawingViewer } from '../../shared/ui/drawing-viewer.service';
 import { OrderDraft } from './order-draft';
 import {FaIconComponent} from '@fortawesome/angular-fontawesome';
 
@@ -13,6 +14,8 @@ interface UploadTask {
   key: number;
   name: string;
   size: number;
+  /** Сам файл остаётся в памяти браузера - чтобы показать листы, которые сервер не принял и не сохранил. */
+  file: File;
   state: 'uploading' | 'done' | 'failed';
   accepted: number;
   rejected: RejectedPage[];
@@ -29,6 +32,7 @@ interface UploadTask {
 export class UploadPanel {
   private readonly api = inject(DrawingsApi);
   private readonly draft = inject(OrderDraft);
+  private readonly viewer = inject(DrawingViewer);
 
   protected readonly tasks = signal<UploadTask[]>([]);
   protected readonly hasFinished = computed(() => this.tasks().some((task) => task.state !== 'uploading'));
@@ -73,6 +77,16 @@ export class UploadPanel {
     input.value = '';
   }
 
+  /** Показать лист, который не подошёл: файл берём с диска пользователя, на сервере его нет. */
+  protected viewRejected(task: UploadTask, page: RejectedPage): void {
+    this.viewer.show({
+      fileName: task.name,
+      load: () => Promise.resolve(task.file),
+      pageNumber: page.pageNumber,
+      rejections: new Map(task.rejected.map((rejected) => [rejected.pageNumber, rejected.reason])),
+    });
+  }
+
   protected clearFinished(): void {
     this.tasks.update((tasks) => tasks.filter((task) => task.state === 'uploading'));
   }
@@ -83,6 +97,7 @@ export class UploadPanel {
         key: this.nextKey++,
         name: file.name,
         size: file.size,
+        file,
         state: 'uploading',
         accepted: 0,
         rejected: [],

@@ -34,6 +34,15 @@
           <app-copies-stepper [value]="item.copies" (valueChange)="draft.setCopies(item.drawing.id, $event)" />
           <button
             type="button"
+            class="px-1 text-ink-6 hover:text-ink"
+            aria-label="Посмотреть чертёж"
+            title="Посмотреть чертёж"
+            (click)="viewer.showDrawing(item.drawing)"
+          >
+            <fa-icon icon="eye" />
+          </button>
+          <button
+            type="button"
             class="px-1.5 text-lg text-ink-6 hover:text-warn"
             aria-label="Убрать из задания"
             (click)="draft.remove(item.drawing.id)"
@@ -90,6 +99,15 @@
                   <span class="chip">{{ device }}</span>
                 }
                 <app-copies-stepper [value]="item.copies" (valueChange)="draft.setCopies(item.drawing.id, $event)" />
+                <button
+                  type="button"
+                  class="px-1 text-ink-6 hover:text-ink"
+                  aria-label="Посмотреть чертёж"
+                  title="Посмотреть чертёж"
+                  (click)="viewer.showDrawing(item.drawing)"
+                >
+                  <fa-icon icon="eye" />
+                </button>
                 <button
                   type="button"
                   class="px-1.5 text-lg text-ink-6 hover:text-warn"

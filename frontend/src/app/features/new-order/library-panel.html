@@ -50,6 +50,16 @@
 
           <span class="chip font-mono">{{ drawing.format }}</span>
 
+          <button
+            type="button"
+            class="px-1 text-ink-6 hover:text-ink"
+            aria-label="Посмотреть чертёж"
+            title="Посмотреть чертёж"
+            (click)="viewer.showDrawing(drawing)"
+          >
+            <fa-icon icon="eye" />
+          </button>
+
           <div class="flex shrink-0 flex-col items-end gap-1">
             @if (draft.drawingIds().has(drawing.id)) {
               <span class="flex items-center gap-1 text-xs text-acc-t">

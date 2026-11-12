@@ -4,6 +4,7 @@ import { DrawingsApi } from '../../core/api/drawings.api';
 import { Drawing, Paged } from '../../core/api/models';
 import { problemMessage } from '../../core/api/problem';
 import { FormatsService } from '../../core/formats.service';
+import { DrawingViewer } from '../../shared/ui/drawing-viewer.service';
 import { SheetThumb } from '../../shared/ui/sheet-thumb';
 import { OrderDraft } from './order-draft';
 import {FaIconComponent} from '@fortawesome/angular-fontawesome';
@@ -19,6 +20,7 @@ export class LibraryPanel {
   private readonly api = inject(DrawingsApi);
   protected readonly draft = inject(OrderDraft);
   protected readonly formats = inject(FormatsService);
+  protected readonly viewer = inject(DrawingViewer);
 
   protected readonly page = signal(1);
   protected readonly search = signal('');

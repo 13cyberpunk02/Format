@@ -3,6 +3,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router';
 import { filter } from 'rxjs';
 import { PageHeader } from '../core/page-header';
+import { DrawingViewerDialog } from '../shared/ui/drawing-viewer';
 import { RulesDialog } from '../shared/ui/rules-dialog';
 import { ThemeSwitch } from '../shared/ui/theme-switch';
 import { Sidebar } from './sidebar';
@@ -10,7 +11,7 @@ import {FaIconComponent} from '@fortawesome/angular-fontawesome';
 
 @Component({
   selector: 'app-shell',
-  imports: [RouterOutlet, RouterLink, Sidebar, ThemeSwitch, RulesDialog, FaIconComponent],
+  imports: [RouterOutlet, RouterLink, Sidebar, ThemeSwitch, RulesDialog, DrawingViewerDialog, FaIconComponent],
   templateUrl: './shell.html',
 })
 export class Shell {

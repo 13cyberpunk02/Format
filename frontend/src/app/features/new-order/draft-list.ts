@@ -2,6 +2,7 @@ import { Component, inject, signal } from '@angular/core';
 import { FormatsService } from '../../core/formats.service';
 import { plural } from '../../shared/format';
 import { CopiesStepper } from '../../shared/ui/copies-stepper';
+import { DrawingViewer } from '../../shared/ui/drawing-viewer.service';
 import { SheetThumb } from '../../shared/ui/sheet-thumb';
 import { DraftGroup, OrderDraft } from './order-draft';
 import {FaIconComponent} from '@fortawesome/angular-fontawesome';
@@ -14,6 +15,7 @@ import {FaIconComponent} from '@fortawesome/angular-fontawesome';
 export class DraftList {
   protected readonly draft = inject(OrderDraft);
   protected readonly formats = inject(FormatsService);
+  protected readonly viewer = inject(DrawingViewer);
   protected readonly plural = plural;
 
   /** Свёрнутые комплекты. По умолчанию все развёрнуты. */

@@ -46,6 +46,9 @@ import {
   faUser,
   faUserShield,
   faCheckDouble,
+  faExpand,
+  faMagnifyingGlassMinus,
+  faMagnifyingGlassPlus,
 } from '@fortawesome/free-solid-svg-icons';
 
 /** Все иконки приложения. Новую иконку - сначала сюда, потом в шаблон. */
@@ -56,4 +59,5 @@ export const APP_ICONS = [
   faMagnifyingGlass, faMinus, faMoon, faPaperPlane, faPen, faPlus, faPrint, faRightFromBracket,
   faRotateRight, faSun, faTriangleExclamation, faUserPlus, faUsers, faXmark, faEyeSlash, faCheckDouble,
   faFileLines, faHourglassHalf, faInbox, faLinkSlash, faLocationDot, faScroll, faUser, faUserShield,
+  faExpand, faMagnifyingGlassMinus, faMagnifyingGlassPlus,
 ];
