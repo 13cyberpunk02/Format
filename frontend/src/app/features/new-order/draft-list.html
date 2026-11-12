@@ -26,6 +26,17 @@
               @if (deviceLabel(item.drawing.format); as device) {
                 <span class="chip">{{ device }}</span>
               }
+              @if (overflow(item.drawing); as excess) {
+                <button
+                  type="button"
+                  class="chip gap-1 bg-warn-chip text-warn hover:text-ink"
+                  title="Лист больше формата: края не напечатаются. Нажмите, чтобы посмотреть."
+                  (click)="viewer.showDrawing(item.drawing)"
+                >
+                  <fa-icon class="icon" icon="triangle-exclamation" />
+                  выходит за лист на {{ excess }} мм
+                </button>
+              }
             </span>
           </div>
         </div>
@@ -97,6 +108,17 @@
                 <span class="chip font-mono">{{ item.drawing.format }}</span>
                 @if (deviceLabel(item.drawing.format); as device) {
                   <span class="chip">{{ device }}</span>
+                }
+                @if (overflow(item.drawing); as excess) {
+                  <button
+                    type="button"
+                    class="chip gap-1 bg-warn-chip text-warn hover:text-ink"
+                    title="Лист больше формата: края не напечатаются. Нажмите, чтобы посмотреть."
+                    (click)="viewer.showDrawing(item.drawing)"
+                  >
+                    <fa-icon class="icon" icon="triangle-exclamation" />
+                    выходит за лист на {{ excess }} мм
+                  </button>
                 }
                 <app-copies-stepper [value]="item.copies" (valueChange)="draft.setCopies(item.drawing.id, $event)" />
                 <button

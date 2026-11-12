@@ -1,7 +1,12 @@
 namespace Format.Layout;
 
-/// <summary>Что заказали: какой чертёж, какого формата, сколько копий.</summary>
-public sealed record PrintItem(Guid DrawingId, DrawingFormat Format, int Copies);
+/// <summary>
+/// Что заказали: какой чертёж, какого формата, сколько копий.
+/// WidthMm и HeightMm - настоящий размер страницы; у сканов он может отличаться от формата на десятки миллиметров.
+/// Не заданы - лист считается ровно по формату.
+/// </summary>
+public sealed record PrintItem(
+    Guid DrawingId, DrawingFormat Format, int Copies, double? WidthMm = null, double? HeightMm = null);
 
 public enum SheetKind
 {

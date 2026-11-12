@@ -5,8 +5,18 @@ public static class FormatCatalog
     /// <summary>Сколько типографских пунктов в одном миллиметре. В PDF размеры хранятся в пунктах (1/72 дюйма).</summary>
     public const double PointsPerMm = 72.0 / 25.4;
 
-    /// <summary>Допуск при определении формата по размеру страницы, мм.</summary>
-    public const double DefaultToleranceMm = 15;
+    /// <summary>
+    /// Допуск при определении формата по размеру страницы, мм. Большой - ради отсканированных чертежей:
+    /// у них отклонение доходит до 50 мм. Перепутать форматы он не даёт: соседние отличаются сильнее,
+    /// и из подходящих всегда выбирается ближайший.
+    /// </summary>
+    public const double DefaultToleranceMm = 50;
+
+    /// <summary>
+    /// Допуск для A4 и A3, мм. Они приходят почти без отклонений, а офисный принтер не напечатает больше листа,
+    /// поэтому большой допуск здесь только навредил бы.
+    /// </summary>
+    public const double DefaultOfficeToleranceMm = 15;
 
     public static readonly IReadOnlyList<DrawingFormat> All =
     [
@@ -54,14 +64,22 @@ public static class FormatCatalog
             : throw new KeyNotFoundException($"Неизвестный формат: {name}");
 
     /// <summary>Определить формат по размеру страницы в мм. Ориентация не важна. Не подошёл ни один - null.</summary>
-    public static DrawingFormat? Detect(double widthMm, double heightMm, double toleranceMm = DefaultToleranceMm)
+    public static DrawingFormat? Detect(
+        double widthMm,
+        double heightMm,
+        double toleranceMm = DefaultToleranceMm,
+        double officeToleranceMm = DefaultOfficeToleranceMm)
     {
         var shortSide = Math.Min(widthMm, heightMm);
         var longSide = Math.Max(widthMm, heightMm);
 
         return All
-            .Where(f => Math.Abs(f.ShortSide - shortSide) <= toleranceMm
-                     && Math.Abs(f.LongSide - longSide) <= toleranceMm)
+            .Where(f =>
+            {
+                var tolerance = f.IsOffice ? officeToleranceMm : toleranceMm;
+                return Math.Abs(f.ShortSide - shortSide) <= tolerance
+                    && Math.Abs(f.LongSide - longSide) <= tolerance;
+            })
             .OrderBy(f => Math.Abs(f.ShortSide - shortSide) + Math.Abs(f.LongSide - longSide))
             .FirstOrDefault();
     }

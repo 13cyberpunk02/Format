@@ -61,5 +61,12 @@ public sealed class PrintOrderItem
     public int PageNumber { get; init; }
     public required string Format { get; init; }
 
+    /// <summary>
+    /// Настоящий размер страницы, мм: по нему отводится место на рулоне.
+    /// У заказов, созданных до появления этих полей, пусто - тогда берётся размер формата.
+    /// </summary>
+    public double? WidthMm { get; init; }
+    public double? HeightMm { get; init; }
+
     public int Copies { get; init; }
 }

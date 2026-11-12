@@ -30,11 +30,25 @@ public sealed class FormatValidator(PlotterSettings settings)
     /// <summary>Определить формат по размеру страницы PDF (мм) и сразу проверить его.</summary>
     public FormatCheckResult CheckPageSize(double widthMm, double heightMm)
     {
-        var format = FormatCatalog.Detect(widthMm, heightMm);
+        var format = FormatCatalog.Detect(
+            widthMm, heightMm, settings.FormatTolerance, settings.OfficeFormatTolerance);
 
-        return format is null
-            ? FormatCheckResult.Fail(
-                $"Размер листа {widthMm:0}×{heightMm:0} мм не соответствует ни одному поддерживаемому формату.")
-            : Check(format);
+        if (format is null)
+            return FormatCheckResult.Fail(
+                $"Размер листа {widthMm:0}×{heightMm:0} мм не соответствует ни одному поддерживаемому формату.");
+
+        var check = Check(format);
+        if (!check.IsValid || format.IsOffice)
+            return check;
+
+        // Формат подходит, но сам лист (например, скан с полями) может оказаться шире рулона
+        var shortSide = Math.Min(widthMm, heightMm);
+        if (shortSide > settings.PrintableWidth)
+            return FormatCheckResult.Fail(
+                $"Лист {widthMm:0}×{heightMm:0} мм похож на {format.Name}, но его короткая сторона больше " +
+                $"печатной ширины рулона ({settings.PrintableWidth:0} мм). Плоттер не может его напечатать.",
+                format);
+
+        return check;
     }
 }

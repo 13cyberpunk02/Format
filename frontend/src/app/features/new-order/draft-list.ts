@@ -1,6 +1,8 @@
 import { Component, inject, signal } from '@angular/core';
 import { FormatsService } from '../../core/formats.service';
+import { Drawing } from '../../core/api/models';
 import { plural } from '../../shared/format';
+import { overflowMm } from '../../shared/format-match';
 import { CopiesStepper } from '../../shared/ui/copies-stepper';
 import { DrawingViewer } from '../../shared/ui/drawing-viewer.service';
 import { SheetThumb } from '../../shared/ui/sheet-thumb';
@@ -38,6 +40,12 @@ export class DraftList {
   protected groupCopies(group: DraftGroup): number | null {
     const first = group.items[0].copies;
     return group.items.every((item) => item.copies === first) ? first : null;
+  }
+
+  /** На сколько миллиметров лист A4/A3 больше своего формата: лишнее офисный принтер не напечатает. */
+  protected overflow(drawing: Drawing): number {
+    const format = this.formats.byName().get(drawing.format);
+    return format?.printer === 'office' ? overflowMm(drawing.widthMm, drawing.heightMm, format) : 0;
   }
 
   protected deviceLabel(format: string): string {

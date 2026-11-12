@@ -312,6 +312,122 @@ public class LayoutPlannerTests
         Assert.Equal(594 + 1486, plan.TotalRollLength);
     }
     
+    private static PrintItem Scan(string format, double width, double height, int copies = 1) =>
+        new(Guid.NewGuid(), FormatCatalog.Get(format), copies, width, height);
+
+    [Fact]
+    public void Oversized_scan_gets_room_for_its_real_size()
+    {
+        var sheet = Assert.Single(_planner.Plan([Scan("A1", 640, 870)]).Sheets);
+        var p = Assert.Single(sheet.Placements);
+
+        Assert.Equal(SheetKind.Rotated, sheet.Kind);
+        Assert.Equal(640, sheet.Length);
+        Assert.Equal(870, p.Width);
+        Assert.Equal(640, p.Height);
+        Assert.Equal((914 - 870) / 2.0, p.X);
+    }
+
+    [Fact]
+    public void Undersized_scan_uses_less_paper()
+    {
+        var sheet = Assert.Single(_planner.Plan([Scan("A0", 800, 1150)]).Sheets);
+
+        Assert.Equal(1150, sheet.Length);
+    }
+
+    [Fact]
+    public void Scan_orientation_does_not_matter()
+    {
+        var sheet = Assert.Single(_planner.Plan([Scan("A1", 870, 640)]).Sheets);
+
+        Assert.Equal(640, sheet.Length);
+    }
+
+    [Fact]
+    public void Tiny_difference_from_format_is_ignored()
+    {
+        // 420.4 × 593.8 - обычная погрешность экспорта в PDF, а не скан
+        var sheet = Assert.Single(_planner.Plan([Scan("A2", 420.4, 593.8, copies: 2)]).Sheets);
+
+        Assert.Equal(594, sheet.Length);
+        Assert.All(sheet.Placements, p => Assert.Equal(420, p.Width));
+    }
+
+    [Fact]
+    public void Real_size_is_rounded_up_to_whole_millimetres()
+    {
+        var sheet = Assert.Single(_planner.Plan([Scan("A0", 860.3, 1200.2)]).Sheets);
+
+        Assert.Equal(1201, sheet.Length);
+        Assert.Equal(861, sheet.Placements[0].Width);
+    }
+
+    [Fact]
+    public void Scan_that_became_too_long_to_rotate_is_printed_along_the_roll()
+    {
+        // A3x3 по формату поворачивается (891 ≤ 908), но этот скан длиннее печатной ширины
+        var sheet = Assert.Single(_planner.Plan([Scan("A3x3", 430, 930)]).Sheets);
+
+        Assert.Equal(SheetKind.Single, sheet.Kind);
+        Assert.Equal(930, sheet.Length);
+    }
+
+    [Fact]
+    public void Duplicate_scans_are_paired_while_they_fit_side_by_side()
+    {
+        var sheet = Assert.Single(_planner.Plan([Scan("A2", 450, 620, copies: 2)]).Sheets);
+
+        Assert.Equal(SheetKind.DuplicatePair, sheet.Kind);
+        Assert.Equal(620, sheet.Length);
+        Assert.Equal((914 - 900) / 2.0, sheet.Placements[0].X);
+        Assert.Equal(sheet.Placements[0].X + 450, sheet.Placements[1].X);
+    }
+
+    [Fact]
+    public void Duplicate_scans_too_wide_for_a_pair_are_printed_separately()
+    {
+        // 460 + 460 = 920 мм - шире печатных 908
+        var plan = _planner.Plan([Scan("A2", 460, 630, copies: 2)]);
+
+        Assert.Equal(2, plan.Sheets.Count);
+        Assert.All(plan.Sheets, s => Assert.Equal(SheetKind.Rotated, s.Kind));
+        Assert.Equal(2 * 460, plan.TotalRollLength);
+    }
+
+    [Fact]
+    public void Scan_is_nested_with_normal_drawing_using_real_width()
+    {
+        var scan = Scan("A2", 450, 620);
+        var sheet = Assert.Single(_planner.Plan([scan, Item("A3x4")]).Sheets);
+
+        Assert.Equal(SheetKind.Nested, sheet.Kind);
+        Assert.Equal(1189, sheet.Length);
+        Assert.Equal(450, sheet.Placements.Single(p => p.DrawingId == scan.DrawingId).Width);
+    }
+
+    [Fact]
+    public void Placements_never_leave_printable_width()
+    {
+        var plan = _planner.Plan(
+        [
+            Scan("A1", 640, 890), Scan("A0", 890, 1230), Scan("A2", 450, 640, copies: 3),
+            Scan("A3x4", 440, 1230), Scan("A4x5", 340, 1100, copies: 2),
+        ]);
+
+        Assert.All(plan.Sheets.SelectMany(s => s.Placements), p =>
+        {
+            Assert.True(p.X >= 3, $"{p.Format.Name}: x = {p.X}");
+            Assert.True(p.X + p.Width <= 911, $"{p.Format.Name}: правый край {p.X + p.Width}");
+        });
+    }
+
+    [Fact]
+    public void Scan_wider_than_roll_throws()
+    {
+        Assert.Throws<InvalidOperationException>(() => _planner.Plan([Scan("A0", 915, 1230)]));
+    }
+
     [Fact]
     public void End_margins_lengthen_sheet_and_shift_drawing()
     {

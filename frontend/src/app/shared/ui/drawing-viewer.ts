@@ -14,7 +14,7 @@ import { FaIconComponent } from '@fortawesome/angular-fontawesome';
 import type { PDFDocumentProxy, PDFPageProxy, RenderTask } from 'pdfjs-dist';
 import { problemMessage } from '../../core/api/problem';
 import { FormatsService } from '../../core/formats.service';
-import { formatDelta, nearestFormat } from '../format-match';
+import { formatDelta, nearestFormat, overflowMm } from '../format-match';
 import { POINTS_PER_MM, isPasswordError, isRenderCancelled, openPdf } from '../pdf/pdf-loader';
 import { DrawingViewer, ViewRequest } from './drawing-viewer.service';
 
@@ -86,6 +86,8 @@ export class DrawingViewerDialog {
       deltaShort: match ? formatDelta(match.deltaShort) : '',
       deltaLong: match ? formatDelta(match.deltaLong) : '',
       differs: !!match && (Math.round(match.deltaShort) !== 0 || Math.round(match.deltaLong) !== 0),
+      // Офисный принтер не напечатает больше листа формата - об этом нужно предупредить
+      overflow: accepted?.printer === 'office' ? overflowMm(size.width, size.height, accepted) : 0,
     };
   });
 

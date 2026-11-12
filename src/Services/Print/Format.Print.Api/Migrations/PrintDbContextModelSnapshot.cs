@@ -214,6 +214,10 @@ namespace Format.Print.Api.Migrations
                         .HasColumnType("character varying(16)")
                         .HasColumnName("format");
 
+                    b.Property<double?>("HeightMm")
+                        .HasColumnType("double precision")
+                        .HasColumnName("height_mm");
+
                     b.Property<Guid>("OrderId")
                         .HasColumnType("uuid")
                         .HasColumnName("order_id");
@@ -225,6 +229,10 @@ namespace Format.Print.Api.Migrations
                     b.Property<int>("Position")
                         .HasColumnType("integer")
                         .HasColumnName("position");
+
+                    b.Property<double?>("WidthMm")
+                        .HasColumnType("double precision")
+                        .HasColumnName("width_mm");
 
                     b.HasKey("Id")
                         .HasName("pk_print_order_item");

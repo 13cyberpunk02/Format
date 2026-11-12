@@ -43,3 +43,18 @@ export function formatDelta(deltaMm: number): string {
   if (rounded === 0) return '0 мм';
   return `${rounded > 0 ? '+' : '−'}${Math.abs(rounded)} мм`;
 }
+
+/** Меньше этого отличие от формата не считаем: погрешность экспорта в PDF. */
+const SNAP_MM = 2;
+
+/**
+ * На сколько миллиметров лист больше своего формата (по худшей из сторон). 0 - не больше.
+ * Важно для A4 и A3: офисный принтер печатает 1:1 на листе формата, и лишнее не напечатается.
+ */
+export function overflowMm(widthMm: number, heightMm: number, format: FormatInfo): number {
+  const excess = Math.max(
+    Math.min(widthMm, heightMm) - format.shortSide,
+    Math.max(widthMm, heightMm) - format.longSide,
+  );
+  return excess > SNAP_MM ? Math.round(excess) : 0;
+}

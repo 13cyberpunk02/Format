@@ -1,5 +1,5 @@
 import { FormatInfo } from '../core/api/models';
-import { formatDelta, nearestFormat } from './format-match';
+import { formatDelta, nearestFormat, overflowMm } from './format-match';
 
 const format = (name: string, shortSide: number, longSide: number): FormatInfo => ({
   name,
@@ -47,5 +47,20 @@ describe('formatDelta', () => {
     expect(formatDelta(6)).toBe('+6 мм');
     expect(formatDelta(-3.4)).toBe('−3 мм');
     expect(formatDelta(0.2)).toBe('0 мм');
+  });
+});
+
+describe('overflowMm', () => {
+  const a4 = format('A4', 210, 297);
+
+  it('reports how far the sheet sticks out of its format', () => {
+    expect(overflowMm(222, 305, a4)).toBe(12);
+    expect(overflowMm(305, 222, a4)).toBe(12);
+  });
+
+  it('is zero for an exact or smaller sheet and for export noise', () => {
+    expect(overflowMm(210, 297, a4)).toBe(0);
+    expect(overflowMm(200, 290, a4)).toBe(0);
+    expect(overflowMm(210.4, 298.5, a4)).toBe(0);
   });
 });

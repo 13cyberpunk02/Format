@@ -1,4 +1,4 @@
-﻿using System.Security.Claims;
+using System.Security.Claims;
 using Format.Layout;
 using Format.Print.Api.Cups;
 using Format.Print.Api.Data;
@@ -202,6 +202,8 @@ public static class PrintEndpoints
                         FileName = drawing.FileName,
                         PageNumber = drawing.PageNumber,
                         Format = drawing.Format,
+                        WidthMm = drawing.WidthMm,
+                        HeightMm = drawing.HeightMm,
                         Copies = item.Copies,
                     };
                 })
@@ -341,7 +343,11 @@ public static class PrintEndpoints
                 extensions: new Dictionary<string, object?> { ["missingDrawingIds"] = missing }));
 
         var plan = planner.Plan(items.Select(i =>
-            new PrintItem(i.DrawingId, FormatCatalog.Get(drawings[i.DrawingId].Format), i.Copies)));
+        {
+            var drawing = drawings[i.DrawingId];
+            return new PrintItem(
+                i.DrawingId, FormatCatalog.Get(drawing.Format), i.Copies, drawing.WidthMm, drawing.HeightMm);
+        }));
 
         return (new ResolvedRequest(items, drawings, plan), null);
     }

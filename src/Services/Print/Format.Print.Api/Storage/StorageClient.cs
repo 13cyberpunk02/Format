@@ -13,6 +13,8 @@ public sealed record StorageDrawing(
     int PageNumber,
     int PageCount,
     string Format,
+    double WidthMm,
+    double HeightMm,
     Guid UploadedById,
     string UploadedByName);
 

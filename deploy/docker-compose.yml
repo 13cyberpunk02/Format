@@ -38,8 +38,12 @@ x-dotnet: &dotnet
 x-plotter: &plotter
   Plotter__RollWidth: "914"
   Plotter__SideMargin: "3"
+  # Насколько лист может отличаться от формата (сканы), мм
+  Plotter__FormatTolerance: "50"
+  # То же для A4 и A3 на офисном принтере, мм
+  Plotter__OfficeFormatTolerance: "15"
   Plotter__Gap: "10"
-  Plotter__LeadMargin: "0"
+  Plotter__LeadMargin: "10"
   Plotter__TrailMargin: "0"
   Plotter__PairOnlyIfSaves: "false"
 

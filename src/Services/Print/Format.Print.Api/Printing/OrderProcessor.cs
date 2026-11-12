@@ -105,7 +105,7 @@ public sealed class OrderProcessor(
 
         // Раскладка заново - по строкам заказа, без обращения к сервису хранения
         var plan = planner.Plan(order.Items.Select(i =>
-            new PrintItem(i.DrawingId, FormatCatalog.Get(i.Format), i.Copies)));
+            new PrintItem(i.DrawingId, FormatCatalog.Get(i.Format), i.Copies, i.WidthMm, i.HeightMm)));
 
         var items = order.Items.ToDictionary(i => i.DrawingId);
         var orderLabel = order.Id.ToString("N")[..8];

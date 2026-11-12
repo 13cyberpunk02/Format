@@ -44,10 +44,45 @@ public class FormatCatalogTests
 
     [Theory]
     [InlineData(500, 500)]   // квадрат - такого формата нет
-    [InlineData(420, 610)]   // A2 с ошибкой 16 мм - вне допуска
+    [InlineData(420, 650)]   // A2 с ошибкой 56 мм - вне допуска
+    [InlineData(250, 350)]   // между A4 и A3 - не похож ни на один
     public void Detect_returns_null_for_unknown_size(double w, double h)
     {
         Assert.Null(FormatCatalog.Detect(w, h));
+    }
+
+    [Theory]
+    [InlineData(640, 870, "A1")]     // скан A1 с полями
+    [InlineData(560, 800, "A1")]     // скан A1, обрезанный
+    [InlineData(450, 640, "A2")]
+    [InlineData(330, 880, "A4x4")]   // ближе к A4x4, чем к A3x3
+    public void Detect_accepts_scans_up_to_50_mm_off_and_picks_nearest(double w, double h, string expected)
+    {
+        Assert.Equal(expected, FormatCatalog.Detect(w, h)?.Name);
+    }
+
+    [Theory]
+    [InlineData(222, 310, "A4")]   // в пределах 15 мм
+    [InlineData(200, 285, "A4")]
+    [InlineData(310, 432, "A3")]
+    public void Detect_accepts_office_formats_within_15_mm(double w, double h, string expected)
+    {
+        Assert.Equal(expected, FormatCatalog.Detect(w, h)?.Name);
+    }
+
+    [Theory]
+    [InlineData(230, 320)]   // A4 + 20 мм: для офисного принтера это уже слишком
+    [InlineData(320, 445)]   // A3 + 23 мм
+    public void Detect_rejects_office_formats_beyond_15_mm(double w, double h)
+    {
+        Assert.Null(FormatCatalog.Detect(w, h));
+    }
+
+    [Fact]
+    public void Detect_respects_custom_tolerance()
+    {
+        Assert.Null(FormatCatalog.Detect(420, 610, toleranceMm: 15));
+        Assert.Equal("A2", FormatCatalog.Detect(420, 610, toleranceMm: 20)?.Name);
     }
 
     [Fact]

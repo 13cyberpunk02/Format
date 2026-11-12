@@ -134,7 +134,7 @@
             </div>
 
             <div class="flex items-start gap-3">
-              <span class="w-1 shrink-0 self-stretch rounded-full" [class]="sheetInfo.rejection ? 'bg-warn' : 'bg-acc-bd-strong'"></span>
+              <span class="w-1 shrink-0 self-stretch rounded-full" [class]="sheetInfo.rejection || sheetInfo.overflow > 0 ? 'bg-warn' : 'bg-acc-bd-strong'"></span>
               <span class="text-meta leading-relaxed text-ink-5">
                 @if (sheetInfo.rejection) {
                   @if (match.format.isPrintable) {
@@ -148,8 +148,17 @@
                     затем загрузите заново.
                   }
                 } @else if (sheetInfo.accepted && sheetInfo.differs) {
-                  Размер немного отличается от {{ match.format.name }} - это в пределах допуска. Лист печатается в
-                  масштабе 1:1, без подгонки, по центру места под {{ match.format.name }}.
+                  @if (sheetInfo.overflow > 0) {
+                    <b class="font-medium text-warn">Лист выходит за рамки {{ match.format.name }} на
+                      {{ sheetInfo.overflow }} мм.</b>
+                    Офисный принтер печатает в масштабе 1:1 на листе {{ match.format.name }}: то, что у самых краёв,
+                    не напечатается. Проверьте, нет ли там рамки или штампа.
+                  } @else if (match.format.printer === 'office') {
+                    Лист чуть меньше {{ match.format.name }}. Печатается в масштабе 1:1 целиком.
+                  } @else {
+                    Размер отличается от {{ match.format.name }} - так бывает у сканов. Лист печатается в масштабе
+                    1:1 целиком: место на рулоне отводится по его настоящему размеру.
+                  }
                 } @else if (sheetInfo.accepted) {
                   Размер точно совпадает с форматом. Лист печатается в масштабе 1:1.
                 } @else {
