@@ -34,6 +34,7 @@ builder.Services.ConfigureHttpJsonOptions(options =>
 builder.Services.AddSingleton(builder.Configuration.GetSection("Plotter").Get<PlotterSettings>() ?? new PlotterSettings());
 builder.Services.AddSingleton<LayoutPlanner>();
 builder.Services.AddSingleton<SheetComposer>();
+builder.Services.AddSingleton<DocumentMerger>();
 builder.Services.AddScoped<OrderProcessor>();
 builder.Services.AddHostedService<PrintQueueWorker>();
 builder.Services.AddScoped<JobTracker>();
