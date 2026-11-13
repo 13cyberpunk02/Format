@@ -1,0 +1,13 @@
+#!/bin/sh
+# Фильтр CUPS для плоттера: растр CUPS -> утолщение тонких линий -> URF для плоттера.
+# Подключается в PPD очереди plotter строкой
+#   *cupsFilter2: "application/vnd.cups-raster image/urf 100 fmt-urf"
+# (это делает entrypoint.sh). Аргументы - стандартные для фильтра CUPS: job user title copies options [file].
+set -e
+
+if [ -n "$6" ]; then
+  exec < "$6"
+fi
+
+/usr/lib/cups/filter/fmt-thicken "$1" "$2" "$3" "$4" "$5" \
+  | FINAL_CONTENT_TYPE=image/urf /usr/lib/cups/filter/rastertopwg "$1" "$2" "$3" "$4" "$5"

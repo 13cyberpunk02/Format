@@ -40,7 +40,9 @@ add_queue() {
   echo "Очередь $name готова ($uri)"
 }
 
-# Оставить очереди только произвольный размер листа, убрав из её PPD стандартные форматы.
+# Настроить PPD очереди плоттера. Делается после создания очереди и при каждом запуске контейнера.
+#
+# 1. Оставить только произвольный размер листа, убрав стандартные форматы.
 #
 # Зачем: мы всегда печатаем лист «ширина рулона × нужная длина». Но если такой размер примерно на 1%
 # похож на стандартный из списка принтера, растеризатор CUPS молча подменяет его этим стандартным -
@@ -50,7 +52,12 @@ add_queue() {
 #
 # Один формат оставляем - PPD без единого размера недопустим. A4 выбрано потому, что с листом
 # шириной в рулон его не спутать.
-roll_sizes_only() {
+#
+# 2. Вставить в цепочку фильтров утолщение тонких линий (deploy/cups/thicken).
+#
+# Зачем: по сети плоттер принимает только 300 dpi, и тонкая линия чертежа занимает один пиксель
+# (0,085 мм). Такой пунктир плоттер не пропечатывает. После утолщения на пиксель он виден.
+tune_plotter_ppd() {
   name="$1"
   ppd="/etc/cups/ppd/$name.ppd"
 
@@ -72,8 +79,10 @@ roll_sizes_only() {
     return
   fi
 
-  if [ "$(sizes)" -le 1 ]; then
-    echo "Очередь $name: стандартные форматы уже убраны"
+  thicken_line='*cupsFilter2: "application/vnd.cups-raster image/urf 100 fmt-urf"'
+
+  if [ "$(sizes)" -le 1 ] && grep -qF "$thicken_line" "$ppd"; then
+    echo "Очередь $name: PPD уже настроен"
     return
   fi
 
@@ -86,21 +95,26 @@ roll_sizes_only() {
     -e "s/^\*(DefaultPageSize|DefaultPageRegion|DefaultImageableArea|DefaultPaperDimension): .*/*\1: ${keep}/" \
     -e 's/^\*PCFileName: .*/*PCFileName: "fmtroll.ppd"/' \
     -e 's/^\*NickName: .*/*NickName: "Format roll plotter, custom sizes only"/' \
+    -e "s#^\*cupsFilter2: \"image/urf image/urf [0-9]+ -\"#${thicken_line}#" \
     "$ppd" > "/tmp/$name-roll.ppd"
 
+  if ! grep -qF "$thicken_line" "/tmp/$name-roll.ppd"; then
+    echo "Очередь $name: в PPD нет вывода в URF - утолщение тонких линий не подключено"
+  fi
+
   if lpadmin -p "$name" -P "/tmp/$name-roll.ppd"; then
-    echo "Очередь $name: оставлен только произвольный размер листа (и $keep)"
+    echo "Очередь $name: настроена - печать листами произвольной длины, тонкие линии утолщаются (офисного принтера не касается)"
   else
-    echo "Очередь $name: не удалось заменить PPD - возможна подмена размера листа стандартным форматом"
+    echo "Очередь $name: не удалось заменить PPD - возможны подмена размера листа и пропадание тонких линий"
   fi
 
   rm -f "/tmp/$name-roll.ppd"
 }
 
-# Плоттер: очередь, затем - только произвольные размеры (см. выше)
+# Плоттер: очередь, затем - настройка её PPD (см. выше)
 (
   add_queue plotter "$PLOTTER_URI" "${PLOTTER_MODEL:-everywhere}" "${PLOTTER_INFO:-Плоттер}" "$PLOTTER_OPTIONS"
-  [ -n "$PLOTTER_URI" ] && roll_sizes_only plotter
+  [ -n "$PLOTTER_URI" ] && tune_plotter_ppd plotter
 ) &
 add_queue office  "$OFFICE_URI"  "${OFFICE_MODEL:-everywhere}"  "${OFFICE_INFO:-Офисный принтер}" "$OFFICE_OPTIONS" &
 

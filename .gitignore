@@ -14,3 +14,5 @@ deploy/secrets/*
 deploy/cups/canon/
 .idea/
 *.user
+
+.vs/
