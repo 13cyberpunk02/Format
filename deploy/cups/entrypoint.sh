@@ -40,7 +40,8 @@ add_queue() {
   echo "Очередь $name готова ($uri)"
 }
 
-# Настроить PPD очереди плоттера. Делается после создания очереди и при каждом запуске контейнера.
+# Настроить PPD очереди плоттера - только для печати по IPP (PLOTTER_MODEL=everywhere), в режиме HP-GL/2
+# PPD свой и настраивать нечего. Делается после создания очереди и при каждом запуске контейнера.
 #
 # 1. Оставить только произвольный размер листа, убрав стандартные форматы.
 #
@@ -111,10 +112,14 @@ tune_plotter_ppd() {
   rm -f "/tmp/$name-roll.ppd"
 }
 
-# Плоттер: очередь, затем - настройка её PPD (см. выше)
+# Плоттер. Основной режим - HP-GL/2 через порт 9100 со своим PPD (deploy/cups/hpgl): 600 dpi, настраивать
+# ничего не нужно. Запасной - PLOTTER_MODEL=everywhere и адрес ipp://: печать по IPP в 300 dpi, тогда
+# PPD очереди настраивается (см. выше).
 (
   add_queue plotter "$PLOTTER_URI" "${PLOTTER_MODEL:-everywhere}" "${PLOTTER_INFO:-Плоттер}" "$PLOTTER_OPTIONS"
-  [ -n "$PLOTTER_URI" ] && tune_plotter_ppd plotter
+  if [ -n "$PLOTTER_URI" ] && [ "${PLOTTER_MODEL:-everywhere}" = everywhere ]; then
+    tune_plotter_ppd plotter
+  fi
 ) &
 add_queue office  "$OFFICE_URI"  "${OFFICE_MODEL:-everywhere}"  "${OFFICE_INFO:-Офисный принтер}" "$OFFICE_OPTIONS" &
 

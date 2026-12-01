@@ -1,0 +1,50 @@
+#!/bin/sh
+# Фильтр CUPS для плоттера: PDF -> чёрно-белый растр 600 dpi (Ghostscript) -> HP-GL/2 + HP RTL (fmt-rtl).
+# Подключается в PPD очереди plotter (deploy/cups/hpgl/format-plotter.ppd) строкой
+#   *cupsFilter: "application/pdf 0 fmt-hpgl"
+# Аргументы - стандартные для фильтра CUPS: job user title copies options [file].
+#
+# Лист печатается 1:1, размер берётся из самого PDF. Копии делает этот фильтр: задание
+# конвертируется один раз и отправляется на плоттер нужное число раз.
+set -e
+
+copies="${4:-1}"
+case "$copies" in ''|*[!0-9]*|0) copies=1 ;; esac
+
+# Разрешение и поле печатной зоны плоттера (мм) - из PPD очереди, по умолчанию 600 dpi и 3 мм
+ppd_value() { [ -n "$PPD" ] && sed -n "s/^\*$1: *\"\{0,1\}\([0-9.]*\)\"\{0,1\}.*/\1/p" "$PPD" | head -n 1; }
+dpi="$(ppd_value FmtResolution)"
+margin_mm="$(ppd_value FmtSideMargin)"
+dpi="${dpi:-600}"
+margin_mm="${margin_mm:-3}"
+margin_px="$(awk -v mm="$margin_mm" -v dpi="$dpi" 'BEGIN { printf "%d", mm / 25.4 * dpi + 0.5 }')"
+
+work="$(mktemp -d "${TMPDIR:-/tmp}/fmt-hpgl.XXXXXX")"
+trap 'rm -rf "$work"' EXIT
+
+if [ -n "$6" ]; then
+  pdf="$6"
+else
+  pdf="$work/in.pdf"
+  cat > "$pdf"
+fi
+
+echo "INFO: fmt-hpgl: $dpi dpi, поле $margin_mm мм ($margin_px пикселей), копий $copies" >&2
+
+# -sstdout=%stderr: сообщения PostScript не должны попасть в растр.
+# Ошибку Ghostscript отмечаем файлом: в конвейере set -e видит только код последней команды.
+{
+  gs -q -dSAFER -dBATCH -dNOPAUSE -sstdout=%stderr -sDEVICE=pbmraw -r"$dpi" -sOutputFile=- "$pdf" \
+    || touch "$work/gs-failed"
+} | /usr/lib/cups/filter/fmt-rtl "$dpi" "$margin_px" > "$work/job.rtl"
+
+if [ -e "$work/gs-failed" ]; then
+  echo "ERROR: fmt-hpgl: Ghostscript не смог растрировать PDF" >&2
+  exit 1
+fi
+
+i=0
+while [ "$i" -lt "$copies" ]; do
+  cat "$work/job.rtl"
+  i=$((i + 1))
+done
