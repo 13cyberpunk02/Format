@@ -3,7 +3,16 @@ using Format.Print.Api.Storage;
 
 namespace Format.Print.Api.Printing;
 
-public sealed record PrintItemRequest(Guid DrawingId, int Copies);
+/// <summary>
+/// Строка заказа. Размер печати по умолчанию - размер листа. Вручную можно выбрать формат (PrintFormat)
+/// или свой размер (PrintWidthMm × PrintHeightMm) - чертёж впишется в него с сохранением пропорций.
+/// </summary>
+public sealed record PrintItemRequest(
+    Guid DrawingId,
+    int Copies,
+    string? PrintFormat = null,
+    double? PrintWidthMm = null,
+    double? PrintHeightMm = null);
 
 public sealed record PrintRequest(IReadOnlyList<PrintItemRequest>? Items, string? Title = null, bool Punch = false);
 

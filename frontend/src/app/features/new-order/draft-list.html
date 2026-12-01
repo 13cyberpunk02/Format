@@ -23,10 +23,10 @@
             <span class="truncate text-ui font-medium">{{ item.drawing.fileName }}</span>
             <span class="flex flex-wrap gap-1.5">
               <span class="chip font-mono">{{ item.drawing.format }}</span>
-              @if (deviceLabel(item.drawing.format); as device) {
+              @if (deviceLabel(item); as device) {
                 <span class="chip">{{ device }}</span>
               }
-              @if (overflow(item.drawing); as excess) {
+              @if (overflow(item); as excess) {
                 <button
                   type="button"
                   class="chip gap-1 bg-warn-chip text-warn hover:text-ink"
@@ -38,6 +38,13 @@
                 </button>
               }
             </span>
+            <app-print-size-picker
+              [value]="item.printSize ?? null"
+              [detected]="item.drawing.format"
+              [widthMm]="item.drawing.widthMm"
+              [heightMm]="item.drawing.heightMm"
+              (valueChange)="draft.setPrintSize(item.drawing.id, $event)"
+            />
           </div>
         </div>
         <div class="flex items-center gap-2">
@@ -82,7 +89,13 @@
               </span>
             </span>
           </button>
-          <div class="flex items-center gap-2">
+          <div class="flex flex-wrap items-center gap-2">
+            @let groupSize = groupPrintSize(group);
+            <app-print-size-picker
+              [value]="groupSize.value"
+              [mixed]="groupSize.mixed"
+              (valueChange)="draft.setPrintSizeForUpload(group.uploadId, $event)"
+            />
             <span class="text-meta text-ink-6">всем</span>
             <app-copies-stepper
               [value]="groupCopies(group)"
@@ -103,41 +116,56 @@
           <div class="flex flex-col border-t border-line-3 bg-surf-1">
             @for (item of group.items; track item.drawing.id) {
               <div class="flex flex-wrap items-center gap-3 border-t border-line-4 px-3 py-2 pl-10 first:border-t-0">
-                <app-sheet-thumb [widthMm]="item.drawing.widthMm" [heightMm]="item.drawing.heightMm" />
-                <span class="min-w-[90px] flex-1 text-[13px] text-ink-3">лист {{ item.drawing.pageNumber }}</span>
-                <span class="chip font-mono">{{ item.drawing.format }}</span>
-                @if (deviceLabel(item.drawing.format); as device) {
-                  <span class="chip">{{ device }}</span>
-                }
-                @if (overflow(item.drawing); as excess) {
+                <div class="flex min-w-[200px] flex-1 items-center gap-3">
+                  <app-sheet-thumb [widthMm]="item.drawing.widthMm" [heightMm]="item.drawing.heightMm" />
+                  <div class="flex min-w-0 flex-col gap-1">
+                    <span class="flex flex-wrap items-center gap-1.5">
+                      <span class="mr-1 text-[13px] text-ink-3">лист {{ item.drawing.pageNumber }}</span>
+                      <span class="chip font-mono">{{ item.drawing.format }}</span>
+                      @if (deviceLabel(item); as device) {
+                        <span class="chip">{{ device }}</span>
+                      }
+                      @if (overflow(item); as excess) {
+                        <button
+                          type="button"
+                          class="chip gap-1 bg-warn-chip text-warn hover:text-ink"
+                          title="Лист больше формата: края не напечатаются. Нажмите, чтобы посмотреть."
+                          (click)="viewer.showDrawing(item.drawing)"
+                        >
+                          <fa-icon class="icon" icon="triangle-exclamation" />
+                          выходит за лист на {{ excess }} мм
+                        </button>
+                      }
+                    </span>
+                    <app-print-size-picker
+                      [value]="item.printSize ?? null"
+                      [detected]="item.drawing.format"
+                      [widthMm]="item.drawing.widthMm"
+                      [heightMm]="item.drawing.heightMm"
+                      (valueChange)="draft.setPrintSize(item.drawing.id, $event)"
+                    />
+                  </div>
+                </div>
+                <div class="flex items-center gap-2">
+                  <app-copies-stepper [value]="item.copies" (valueChange)="draft.setCopies(item.drawing.id, $event)" />
                   <button
                     type="button"
-                    class="chip gap-1 bg-warn-chip text-warn hover:text-ink"
-                    title="Лист больше формата: края не напечатаются. Нажмите, чтобы посмотреть."
+                    class="px-1 text-ink-6 hover:text-ink"
+                    aria-label="Посмотреть чертёж"
+                    title="Посмотреть чертёж"
                     (click)="viewer.showDrawing(item.drawing)"
                   >
-                    <fa-icon class="icon" icon="triangle-exclamation" />
-                    выходит за лист на {{ excess }} мм
+                    <fa-icon icon="eye" />
                   </button>
-                }
-                <app-copies-stepper [value]="item.copies" (valueChange)="draft.setCopies(item.drawing.id, $event)" />
-                <button
-                  type="button"
-                  class="px-1 text-ink-6 hover:text-ink"
-                  aria-label="Посмотреть чертёж"
-                  title="Посмотреть чертёж"
-                  (click)="viewer.showDrawing(item.drawing)"
-                >
-                  <fa-icon icon="eye" />
-                </button>
-                <button
-                  type="button"
-                  class="px-1.5 text-lg text-ink-6 hover:text-warn"
-                  aria-label="Убрать лист из задания"
-                  (click)="draft.remove(item.drawing.id)"
-                >
-                  ×
-                </button>
+                  <button
+                    type="button"
+                    class="px-1.5 text-lg text-ink-6 hover:text-warn"
+                    aria-label="Убрать лист из задания"
+                    (click)="draft.remove(item.drawing.id)"
+                  >
+                    ×
+                  </button>
+                </div>
               </div>
             }
           </div>

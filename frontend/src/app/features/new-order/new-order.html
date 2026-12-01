@@ -28,7 +28,7 @@
   <!-- Правая колонка: превью, раскладка, итог -->
   <div class="flex min-w-[300px] max-w-[440px] flex-[1_1_340px] flex-col gap-3.5">
     @if (selected(); as item) {
-      <app-sheet-card [item]="item" [printer]="formats.printerOf(item.drawing.format)" />
+      <app-sheet-card [item]="item" [printer]="printerOf(item)" />
     }
 
     <div class="flex flex-col gap-3 rounded-card border border-line bg-surf-2 p-4">

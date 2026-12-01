@@ -230,6 +230,19 @@ namespace Format.Print.Api.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("position");
 
+                    b.Property<string>("PrintFormat")
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("print_format");
+
+                    b.Property<double?>("PrintHeightMm")
+                        .HasColumnType("double precision")
+                        .HasColumnName("print_height_mm");
+
+                    b.Property<double?>("PrintWidthMm")
+                        .HasColumnType("double precision")
+                        .HasColumnName("print_width_mm");
+
                     b.Property<double?>("WidthMm")
                         .HasColumnType("double precision")
                         .HasColumnName("width_mm");

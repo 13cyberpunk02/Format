@@ -1,4 +1,6 @@
-import { Component, computed, input } from '@angular/core';
+import { Component, computed, inject, input } from '@angular/core';
+import { FormatsService } from '../../core/formats.service';
+import { formatScale, isCustom, printScale, printSizeName } from '../../shared/print-size';
 import { DraftItem } from './order-draft';
 
 const BOX_WIDTH = 360;
@@ -36,6 +38,10 @@ const BOX_HEIGHT = 260;
       <div class="flex flex-col gap-2 border-t border-line-3 px-4 py-3.5 text-[13px] text-ink-5">
         <div class="flex justify-between gap-3"><span>Формат листа</span><span class="text-ink">{{ drawing.format }}</span></div>
         <div class="flex justify-between gap-3">
+          <span>Размер печати</span>
+          <span class="text-ink">{{ printSize() ?? 'как лист' }}</span>
+        </div>
+        <div class="flex justify-between gap-3">
           <span>Печатает</span>
           <span class="text-ink">{{ printer() === 'office' ? 'офисный принтер' : 'плоттер Canon TM-300' }}</span>
         </div>
@@ -47,6 +53,17 @@ const BOX_HEIGHT = 260;
 export class SheetCard {
   readonly item = input.required<DraftItem>();
   readonly printer = input<'plotter' | 'office' | undefined>();
+
+  private readonly formats = inject(FormatsService);
+
+  /** «A3 · 50 %» или «600×900 мм · 73 %»; null - печать в размере листа. */
+  protected readonly printSize = computed(() => {
+    const { printSize, drawing } = this.item();
+    if (!printSize) return null;
+    const scale = printScale(printSize, drawing.widthMm, drawing.heightMm, this.formats.byName());
+    const name = isCustom(printSize) ? `${printSizeName(printSize)} мм` : printSizeName(printSize);
+    return scale === null ? name : `${name} · ${formatScale(scale)}`;
+  });
 
   /** Лист в его настоящих пропорциях и ориентации, вписанный в 360×260. */
   protected readonly size = computed(() => {

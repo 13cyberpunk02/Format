@@ -1,4 +1,6 @@
-﻿namespace Format.Print.Api.Data;
+﻿using Format.Layout;
+
+namespace Format.Print.Api.Data;
 
 public enum OrderStatus
 {
@@ -68,5 +70,21 @@ public sealed class PrintOrderItem
     public double? WidthMm { get; init; }
     public double? HeightMm { get; init; }
 
+    /// <summary>
+    /// Размер печати, выбранный вручную: формат из каталога («A3») или свой размер («600×900»).
+    /// Пусто - печать в размере листа, как определил сервис. Чертёж вписывается в этот размер.
+    /// </summary>
+    public string? PrintFormat { get; init; }
+
+    /// <summary>Размер места под чертёж при ручном размере печати, мм, в ориентации чертежа.</summary>
+    public double? PrintWidthMm { get; init; }
+    public double? PrintHeightMm { get; init; }
+
     public int Copies { get; init; }
+
+    /// <summary>Формат, по которому лист раскладывается и отправляется на принтер: выбранный вручную или определённый.</summary>
+    public DrawingFormat PrintedFormat() =>
+        PrintFormat is not null && PrintWidthMm is { } width && PrintHeightMm is { } height
+            ? PrintSize.FromName(PrintFormat, width, height)
+            : FormatCatalog.Get(Format);
 }

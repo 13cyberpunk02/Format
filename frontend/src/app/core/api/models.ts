@@ -78,9 +78,16 @@ export interface PrintPreview {
   totalRollLengthMm: number;
 }
 
+/**
+ * Строка заказа. Размер печати по умолчанию - размер листа. Вручную - формат из каталога (printFormat)
+ * или свой размер (printWidthMm × printHeightMm): чертёж впишется в него с сохранением пропорций.
+ */
 export interface PrintItemRequest {
   drawingId: string;
   copies: number;
+  printFormat?: string;
+  printWidthMm?: number;
+  printHeightMm?: number;
 }
 
 export type OrderStatus = 'Queued' | 'Processing' | 'Printing' | 'Completed' | 'Failed' | 'Cancelled';
@@ -93,6 +100,8 @@ export interface OrderItem {
   fileName: string;
   pageNumber: number;
   format: string;
+  /** Размер печати, выбранный вручную: «A3» или «600×900». null - как лист. */
+  printFormat: string | null;
   copies: number;
 }
 

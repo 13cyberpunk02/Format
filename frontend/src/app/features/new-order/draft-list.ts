@@ -3,15 +3,17 @@ import { FormatsService } from '../../core/formats.service';
 import { Drawing } from '../../core/api/models';
 import { plural } from '../../shared/format';
 import { overflowMm } from '../../shared/format-match';
+import { PrintSize, printSizePrinter, samePrintSize } from '../../shared/print-size';
 import { CopiesStepper } from '../../shared/ui/copies-stepper';
 import { DrawingViewer } from '../../shared/ui/drawing-viewer.service';
+import { PrintSizePicker } from '../../shared/ui/print-size-picker';
 import { SheetThumb } from '../../shared/ui/sheet-thumb';
-import { DraftGroup, OrderDraft } from './order-draft';
+import { DraftGroup, DraftItem, OrderDraft } from './order-draft';
 import {FaIconComponent} from '@fortawesome/angular-fontawesome';
 
 @Component({
   selector: 'app-draft-list',
-  imports: [CopiesStepper, SheetThumb, FaIconComponent],
+  imports: [CopiesStepper, SheetThumb, FaIconComponent, PrintSizePicker],
   templateUrl: './draft-list.html',
 })
 export class DraftList {
@@ -42,14 +44,28 @@ export class DraftList {
     return group.items.every((item) => item.copies === first) ? first : null;
   }
 
-  /** На сколько миллиметров лист A4/A3 больше своего формата: лишнее офисный принтер не напечатает. */
-  protected overflow(drawing: Drawing): number {
+  /** Общий размер печати комплекта; mixed - у листов он разный. */
+  protected groupPrintSize(group: DraftGroup): { value: PrintSize | null; mixed: boolean } {
+    const first = group.items[0].printSize ?? null;
+    const same = group.items.every((item) => samePrintSize(item.printSize ?? null, first));
+    return { value: same ? first : null, mixed: !same };
+  }
+
+  /**
+   * На сколько миллиметров лист A4/A3 больше своего формата: лишнее офисный принтер не напечатает.
+   * С размером печати, выбранным вручную, чертёж вписывается целиком - ничего не теряется.
+   */
+  protected overflow(item: DraftItem): number {
+    if (item.printSize) return 0;
+    const drawing: Drawing = item.drawing;
     const format = this.formats.byName().get(drawing.format);
     return format?.printer === 'office' ? overflowMm(drawing.widthMm, drawing.heightMm, format) : 0;
   }
 
-  protected deviceLabel(format: string): string {
-    const printer = this.formats.printerOf(format);
+  protected deviceLabel(item: DraftItem): string {
+    const printer = item.printSize
+      ? printSizePrinter(item.printSize, this.formats.byName())
+      : this.formats.printerOf(item.drawing.format);
     return printer === 'office' ? 'принтер' : printer === 'plotter' ? 'плоттер' : '';
   }
 }

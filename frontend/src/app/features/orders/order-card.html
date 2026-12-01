@@ -95,7 +95,11 @@
             <div class="flex min-w-[160px] flex-1 flex-col">
               <span class="truncate text-ui font-medium">{{ item.fileName }}</span>
               <span class="text-xs text-ink-6">
-                лист {{ item.pageNumber }} · {{ item.format }} · {{ item.copies }} экз.
+                лист {{ item.pageNumber }} · {{ item.format }}
+                @if (item.printFormat) {
+                  → печать {{ item.printFormat }}{{ item.printFormat.includes('×') ? ' мм' : '' }}
+                }
+                · {{ item.copies }} экз.
               </span>
             </div>
             <div class="flex gap-3 text-xs">

@@ -1,7 +1,7 @@
 import { HttpErrorResponse, httpResource } from '@angular/common/http';
 import { Component, computed, inject, linkedSignal, signal } from '@angular/core';
 import { Router } from '@angular/router';
-import { PrintPreview } from '../../core/api/models';
+import { PrintItemRequest, PrintPreview } from '../../core/api/models';
 import { PrintApi } from '../../core/api/print.api';
 import { problemMessage } from '../../core/api/problem';
 import { FormatsService } from '../../core/formats.service';
@@ -9,7 +9,8 @@ import { PageHeader } from '../../core/page-header';
 import { formatMeters, plural } from '../../shared/format';
 import { DraftList } from './draft-list';
 import { LibraryPanel } from './library-panel';
-import { OrderDraft } from './order-draft';
+import { DraftItem, OrderDraft } from './order-draft';
+import { isCustom, printSizePrinter, printSizeRequest } from '../../shared/print-size';
 import { RollPreview } from './roll-preview';
 import { SheetCard } from './sheet-card';
 import { UploadPanel } from './upload-panel';
@@ -44,14 +45,29 @@ export class NewOrder {
     () => this.printStatus.status.hasValue() && this.printStatus.status.value().punchAvailable,
   );
 
-  /** В задании есть что перфорировать. */
-  protected readonly hasA4 = computed(() => this.draft.entries().some((entry) => entry.drawing.format === 'A4'));
+  /** В задании есть что перфорировать: лист, который печатается в A4. */
+  protected readonly hasA4 = computed(() =>
+    this.draft.entries().some((entry) =>
+      entry.printSize ? !isCustom(entry.printSize) && entry.printSize.format === 'A4' : entry.drawing.format === 'A4',
+    ),
+  );
 
   protected readonly punch = signal(false);
 
-  private readonly requestItems = computed(() =>
-    this.draft.entries().map((entry) => ({ drawingId: entry.drawing.id, copies: entry.copies })),
+  private readonly requestItems = computed<PrintItemRequest[]>(() =>
+    this.draft.entries().map((entry) => ({
+      drawingId: entry.drawing.id,
+      copies: entry.copies,
+      ...printSizeRequest(entry.printSize),
+    })),
   );
+
+  /** Куда уйдёт лист - с учётом размера печати, выбранного вручную. */
+  protected printerOf(item: DraftItem): 'plotter' | 'office' | undefined {
+    return item.printSize
+      ? printSizePrinter(item.printSize, this.formats.byName())
+      : this.formats.printerOf(item.drawing.format);
+  }
 
   /** Раскладка от сервиса печати: пересчитывается при любом изменении черновика. */
   protected readonly preview = httpResource<PrintPreview>(() => {

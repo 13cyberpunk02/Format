@@ -13,10 +13,14 @@ public static class PrintEndpoints
     public const int MaxCopies = 100;
     public const int MaxItems = 500;
 
-    /// <summary>Заказ после проверок: строки без повторов, сведения о чертежах и раскладка.</summary>
+    /// <summary>
+    /// Заказ после проверок: строки без повторов, сведения о чертежах, размеры печати, выбранные вручную,
+    /// и раскладка.
+    /// </summary>
     private sealed record ResolvedRequest(
         IReadOnlyList<PrintItemRequest> Items,
         Dictionary<Guid, StorageDrawing> Drawings,
+        Dictionary<Guid, DrawingFormat> PrintSizes,
         PrintPlan Plan);
 
     public sealed record AdminQueueDto(IReadOnlyList<OrderDto> Active, IReadOnlyList<OrderDto> Failed);
@@ -143,9 +147,9 @@ public static class PrintEndpoints
     }
     
     private static async Task<IResult> Preview(
-        PrintRequest request, StorageClient storage, LayoutPlanner planner, CancellationToken ct)
+        PrintRequest request, StorageClient storage, LayoutPlanner planner, PlotterSettings settings, CancellationToken ct)
     {
-        var (resolved, error) = await ResolveAsync(request, storage, planner, ct);
+        var (resolved, error) = await ResolveAsync(request, storage, planner, settings, ct);
 
         return error ?? Results.Ok(PreviewDto.From(resolved!.Plan, resolved.Drawings));
     }
@@ -155,13 +159,14 @@ public static class PrintEndpoints
         ClaimsPrincipal user,
         StorageClient storage,
         LayoutPlanner planner,
+        PlotterSettings settings,
         PrintDbContext db,
         Spool spool,
         TimeProvider time,
         ILoggerFactory loggerFactory,
         CancellationToken ct)
     {
-        var (resolved, error) = await ResolveAsync(request, storage, planner, ct);
+        var (resolved, error) = await ResolveAsync(request, storage, planner, settings, ct);
         if (error is not null)
             return error;
         
@@ -216,6 +221,11 @@ public static class PrintEndpoints
                 .. resolved.Items.Select((item, index) =>
                 {
                     var drawing = resolved.Drawings[item.DrawingId];
+                    var printSize = resolved.PrintSizes.GetValueOrDefault(item.DrawingId);
+                    var (printWidth, printHeight) = printSize is null
+                        ? ((double?)null, (double?)null)
+                        : PrintSize.Orient(printSize, drawing.WidthMm, drawing.HeightMm);
+
                     return new PrintOrderItem
                     {
                         Id = Guid.NewGuid(),
@@ -227,6 +237,9 @@ public static class PrintEndpoints
                         Format = drawing.Format,
                         WidthMm = drawing.WidthMm,
                         HeightMm = drawing.HeightMm,
+                        PrintFormat = printSize?.Name,
+                        PrintWidthMm = printWidth,
+                        PrintHeightMm = printHeight,
                         Copies = item.Copies,
                     };
                 })
@@ -336,7 +349,7 @@ public static class PrintEndpoints
 
     /// <summary>Общие проверки и раскладка для предпросмотра и заказа. Возвращает либо результат, либо ошибку.</summary>
     private static async Task<(ResolvedRequest? Resolved, IResult? Error)> ResolveAsync(
-        PrintRequest request, StorageClient storage, LayoutPlanner planner, CancellationToken ct)
+        PrintRequest request, StorageClient storage, LayoutPlanner planner, PlotterSettings settings, CancellationToken ct)
     {
         var raw = request.Items ?? [];
 
@@ -346,14 +359,31 @@ public static class PrintEndpoints
         if (raw.Count > MaxItems)
             return (null, BadRequest($"Слишком много чертежей в одном заказе (максимум {MaxItems})."));
 
-        // Один чертёж в нескольких строках - складываем копии, сохраняя порядок первого появления
-        var items = raw
-            .GroupBy(i => i.DrawingId)
-            .Select(g => new PrintItemRequest(g.Key, g.Sum(i => i.Copies)))
+        // Один чертёж в нескольких строках - складываем копии, сохраняя порядок первого появления.
+        // Размер печати у одного чертежа должен быть один: в раскладке чертёж - это один лист.
+        var groups = raw.GroupBy(i => i.DrawingId).ToList();
+
+        if (groups.Any(g => g.Select(i => (i.PrintFormat, i.PrintWidthMm, i.PrintHeightMm)).Distinct().Count() > 1))
+            return (null, BadRequest("Один и тот же чертёж указан с разными размерами печати."));
+
+        var items = groups
+            .Select(g => g.First() with { Copies = g.Sum(i => i.Copies) })
             .ToList();
 
         if (items.Any(i => i.Copies is < 1 or > MaxCopies))
             return (null, BadRequest($"Количество копий должно быть от 1 до {MaxCopies}."));
+
+        // Размеры печати, выбранные вручную
+        var printSizes = new Dictionary<Guid, DrawingFormat>();
+        foreach (var item in items)
+        {
+            var check = PrintSize.Resolve(item.PrintFormat, item.PrintWidthMm, item.PrintHeightMm, settings);
+            if (!check.IsValid)
+                return (null, BadRequest(check.Error!));
+
+            if (check.Format is not null)
+                printSizes[item.DrawingId] = check.Format;
+        }
 
         var found = await storage.LookupAsync(items.Select(i => i.DrawingId).ToList(), ct);
         var drawings = found.ToDictionary(d => d.Id);
@@ -368,11 +398,17 @@ public static class PrintEndpoints
         var plan = planner.Plan(items.Select(i =>
         {
             var drawing = drawings[i.DrawingId];
-            return new PrintItem(
-                i.DrawingId, FormatCatalog.Get(drawing.Format), i.Copies, drawing.WidthMm, drawing.HeightMm);
+
+            if (!printSizes.TryGetValue(i.DrawingId, out var printSize))
+                return new PrintItem(
+                    i.DrawingId, FormatCatalog.Get(drawing.Format), i.Copies, drawing.WidthMm, drawing.HeightMm);
+
+            // Чертёж займёт ровно выбранный размер
+            var (width, height) = PrintSize.Orient(printSize, drawing.WidthMm, drawing.HeightMm);
+            return new PrintItem(i.DrawingId, printSize, i.Copies, width, height);
         }));
 
-        return (new ResolvedRequest(items, drawings, plan), null);
+        return (new ResolvedRequest(items, drawings, printSizes, plan), null);
     }
     
     private static async Task<IResult> CancelOrder(

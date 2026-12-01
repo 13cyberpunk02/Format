@@ -1,8 +1,10 @@
-﻿using Format.Print.Api.Data;
+using Format.Print.Api.Data;
 
 namespace Format.Print.Api.Printing;
 
-public sealed record OrderItemDto(Guid DrawingId, string FileName, int PageNumber, string Format, int Copies);
+/// <summary>Строка заказа. PrintFormat - размер печати, выбранный вручную («A3», «600×900»), или null - как лист.</summary>
+public sealed record OrderItemDto(
+    Guid DrawingId, string FileName, int PageNumber, string Format, string? PrintFormat, int Copies);
 
 public sealed record OrderDto(
     Guid Id,
@@ -30,7 +32,7 @@ public sealed record OrderDto(
         [
             .. o.Items
                 .OrderBy(i => i.Position)
-                .Select(i => new OrderItemDto(i.DrawingId, i.FileName, i.PageNumber, i.Format, i.Copies))
+                .Select(i => new OrderItemDto(i.DrawingId, i.FileName, i.PageNumber, i.Format, i.PrintFormat, i.Copies))
         ],
         [
             .. o.Jobs

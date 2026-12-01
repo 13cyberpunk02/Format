@@ -35,6 +35,7 @@ builder.Services.AddSingleton(builder.Configuration.GetSection("Plotter").Get<Pl
 builder.Services.AddSingleton<LayoutPlanner>();
 builder.Services.AddSingleton<SheetComposer>();
 builder.Services.AddSingleton<DocumentMerger>();
+builder.Services.AddSingleton<DrawingFitter>();
 builder.Services.AddScoped<OrderProcessor>();
 builder.Services.AddHostedService<PrintQueueWorker>();
 builder.Services.AddScoped<JobTracker>();

@@ -56,5 +56,6 @@ public sealed class PrintDbContext(DbContextOptions<PrintDbContext> options) : D
         item.HasKey(i => i.Id);
         item.Property(i => i.FileName).HasMaxLength(260);
         item.Property(i => i.Format).HasMaxLength(16);
+        item.Property(i => i.PrintFormat).HasMaxLength(16);
     }
 }

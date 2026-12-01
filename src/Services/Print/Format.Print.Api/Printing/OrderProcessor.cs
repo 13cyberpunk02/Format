@@ -11,6 +11,7 @@ public sealed class OrderProcessor(
     LayoutPlanner planner,
     SheetComposer composer,
     DocumentMerger merger,
+    DrawingFitter fitter,
     CupsClient cups,
     Spool spool,
     TimeProvider time,
@@ -104,11 +105,28 @@ public sealed class OrderProcessor(
         if (missing > 0)
             throw new InvalidOperationException($"В спуле заказа {order.Id} не хватает файлов: {missing}.");
 
+        var sheetsDirectory = Path.Combine(spool.OrderDirectory(order.Id), "sheets");
+        Directory.CreateDirectory(sheetsDirectory);
+
+        // Размер печати выбран вручную: вписываем чертёж в страницу этого размера, дальше она печатается 1:1,
+        // как обычный лист
+        foreach (var item in order.Items.Where(i => i.PrintFormat is not null))
+        {
+            var fitted = Path.Combine(sheetsDirectory, $"fitted-{item.DrawingId:N}.pdf");
+            await using (var output = File.Create(fitted))
+            {
+                fitter.Fit(files[item.DrawingId], item.PrintWidthMm!.Value, item.PrintHeightMm!.Value, output);
+            }
+
+            files[item.DrawingId] = fitted;
+        }
+
         // Раскладка заново - по строкам заказа, без обращения к сервису хранения.
         // Строки берём в том порядке, в каком их выбрал пользователь: база возвращает их как придётся,
         // а от порядка зависит, в какой последовательности листы выйдут из принтера.
-        var plan = planner.Plan(order.Items.OrderBy(i => i.Position).Select(i =>
-            new PrintItem(i.DrawingId, FormatCatalog.Get(i.Format), i.Copies, i.WidthMm, i.HeightMm)));
+        var plan = planner.Plan(order.Items.OrderBy(i => i.Position).Select(i => i.PrintFormat is null
+            ? new PrintItem(i.DrawingId, FormatCatalog.Get(i.Format), i.Copies, i.WidthMm, i.HeightMm)
+            : new PrintItem(i.DrawingId, i.PrintedFormat(), i.Copies, i.PrintWidthMm, i.PrintHeightMm)));
 
         var items = order.Items.ToDictionary(i => i.DrawingId);
         var orderLabel = order.Id.ToString("N")[..8];
@@ -120,9 +138,6 @@ public sealed class OrderProcessor(
             .ToHashSet();
 
         var skipped = 0;
-
-        var sheetsDirectory = Path.Combine(spool.OrderDirectory(order.Id), "sheets");
-        Directory.CreateDirectory(sheetsDirectory);
 
         // Офисный принтер: подряд идущие листы одного формата - одним документом, в порядке заказа
         var batches = OfficeBatch.Group(plan.OfficeJobs, alreadySent);
