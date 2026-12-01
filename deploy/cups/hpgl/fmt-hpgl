@@ -1,9 +1,11 @@
 #!/bin/sh
-# Фильтр CUPS для плоттера: PDF -> чёрно-белый растр 600 dpi (Ghostscript) -> HP-GL/2 + HP RTL (fmt-rtl).
+# Фильтр CUPS для плоттера: PDF -> растр 600 dpi (Ghostscript) -> HP-GL/2 + HP RTL (fmt-rtl).
 # Подключается в PPD очереди plotter (deploy/cups/hpgl/format-plotter.ppd) строкой
 #   *cupsFilter: "application/pdf 0 fmt-hpgl"
 # Аргументы - стандартные для фильтра CUPS: job user title copies options [file].
 #
+# Цвет выбирается для каждого листа сам: лист, где есть хоть что-то цветное, печатается в цвете
+# (24 бита RGB), остальные - чёрно-белыми (1 бит, быстрее и в 24 раза меньше данных).
 # Лист печатается 1:1, размер берётся из самого PDF. Копии делает этот фильтр: задание
 # конвертируется один раз и отправляется на плоттер нужное число раз.
 set -e
@@ -29,19 +31,45 @@ else
   cat > "$pdf"
 fi
 
-echo "INFO: fmt-hpgl: $dpi dpi, поле $margin_mm мм ($margin_px пикселей), копий $copies" >&2
+gs_run() { gs -q -dSAFER -dBATCH -dNOPAUSE -sstdout=%stderr "$@"; }
 
-# -sstdout=%stderr: сообщения PostScript не должны попасть в растр.
-# Ошибку Ghostscript отмечаем файлом: в конвейере set -e видит только код последней команды.
-{
-  gs -q -dSAFER -dBATCH -dNOPAUSE -sstdout=%stderr -sDEVICE=pbmraw -r"$dpi" -sOutputFile=- "$pdf" \
-    || touch "$work/gs-failed"
-} | /usr/lib/cups/filter/fmt-rtl "$dpi" "$margin_px" > "$work/job.rtl"
+# Есть ли цвет на листах: inkcov даёт покрытие C M Y K для каждой страницы. Чёрное и серое
+# Ghostscript раскладывает только в K, поэтому любое C, M или Y - значит, на листе есть цвет.
+gs_run -sDEVICE=inkcov -r75 -sOutputFile="$work/inkcov.txt" "$pdf"
+awk '/CMYK/ { print (($1 + $2 + $3) > 0.00001 ? "color" : "mono") }' "$work/inkcov.txt" > "$work/pages.txt"
+
+if [ ! -s "$work/pages.txt" ]; then
+  echo "ERROR: fmt-hpgl: в PDF нет страниц" >&2
+  exit 1
+fi
+
+echo "INFO: fmt-hpgl: $dpi dpi, поле $margin_mm мм ($margin_px пикселей), копий $copies," \
+  "листы: $(tr '\n' ' ' < "$work/pages.txt")" >&2
+
+# Каждый лист растрируется отдельно - чёрно-белым или цветным. Ошибку Ghostscript отмечаем файлом:
+# в конвейере set -e видит только код последней команды.
+render() {
+  {
+    page=0
+    while read -r kind; do
+      page=$((page + 1))
+      if [ "$kind" = color ]; then device=ppmraw; else device=pbmraw; fi
+      gs_run -sDEVICE="$device" -r"$dpi" -dFirstPage="$page" -dLastPage="$page" -sOutputFile=- "$pdf" \
+        || { touch "$work/gs-failed"; break; }
+    done < "$work/pages.txt"
+  } | /usr/lib/cups/filter/fmt-rtl "$dpi" "$margin_px"
+}
+
+# Одна копия идёт на плоттер сразу, без промежуточного файла: цветной A0 в 600 dpi - это гигабайты.
+# Несколько копий - через файл, чтобы не растрировать заново.
+if [ "$copies" -eq 1 ]; then render; else render > "$work/job.rtl"; fi
 
 if [ -e "$work/gs-failed" ]; then
   echo "ERROR: fmt-hpgl: Ghostscript не смог растрировать PDF" >&2
   exit 1
 fi
+
+[ "$copies" -eq 1 ] && exit 0
 
 i=0
 while [ "$i" -lt "$copies" ]; do

@@ -105,7 +105,8 @@ services:
     build: ./cups
     restart: unless-stopped
     environment:
-      # Плоттер печатает на языке HP-GL/2 в 600 dpi через порт 9100 (deploy/cups/hpgl).
+      # Плоттер печатает на языке HP-GL/2 в 600 dpi через порт 9100 (deploy/cups/hpgl),
+      # цветные листы - в цвете, остальные - чёрно-белыми.
       # Запасной вариант - печать по IPP в 300 dpi с утолщением тонких линий:
       #   PLOTTER_URI: ipp://192.168.0.3/ipp/print
       #   PLOTTER_MODEL: everywhere

@@ -14,8 +14,9 @@
 *NickName: "Format HP-GL/2 roll plotter, 600 dpi"
 *PSVersion: "(3010.000) 0"
 *LanguageLevel: "3"
-*ColorDevice: False
-*DefaultColorSpace: Gray
+*% Цветной лист печатается в цвете, чёрно-белый - в 1 бит: выбирает фильтр
+*ColorDevice: True
+*DefaultColorSpace: RGB
 *FileSystem: False
 *Throughput: "1"
 *LandscapeOrientation: Plus90
