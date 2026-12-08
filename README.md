@@ -1,11 +1,53 @@
-# Формат
+<h1 align="center">Формат</h1>
 
-Внутренний сервис печати чертежей. Сотрудник загружает PDF и указывает число копий, а сервис сам определяет
-формат каждого листа, решает, на каком устройстве его печатать, раскладывает листы на рулоне так, чтобы
-тратить меньше бумаги, и отправляет на печать.
+<p align="center">
+  Внутренний сервис печати чертежей: загрузил PDF - получил листы на плоттере и МФУ,<br>
+  разложенные на рулоне с наименьшим расходом бумаги.
+</p>
 
-- **A4 и A3** печатаются на офисном МФУ (Konica Minolta bizhub C654), A4 при желании с перфорацией.
-- **Всё остальное** печатается на плоттере Canon TM-300 с рулоном 914 мм, в масштабе 1:1.
+<p align="center">
+  <img alt=".NET 10" src="https://img.shields.io/badge/.NET-10-512BD4?logo=dotnet&logoColor=white">
+  <img alt="C#" src="https://img.shields.io/badge/C%23-14-239120">
+  <img alt="EF Core" src="https://img.shields.io/badge/EF_Core-PostgreSQL-512BD4?logo=dotnet&logoColor=white">
+  <img alt="Angular 22" src="https://img.shields.io/badge/Angular-22-DD0031?logo=angular&logoColor=white">
+  <img alt="TypeScript 6" src="https://img.shields.io/badge/TypeScript-6-3178C6?logo=typescript&logoColor=white">
+  <img alt="Tailwind CSS 4" src="https://img.shields.io/badge/Tailwind_CSS-4-06B6D4?logo=tailwindcss&logoColor=white">
+</p>
+<p align="center">
+  <img alt="PostgreSQL 17" src="https://img.shields.io/badge/PostgreSQL-17-4169E1?logo=postgresql&logoColor=white">
+  <img alt="SeaweedFS" src="https://img.shields.io/badge/SeaweedFS-S3-2E8B57">
+  <img alt="CUPS" src="https://img.shields.io/badge/CUPS-HP--GL%2F2_600_dpi-555555?logo=linux&logoColor=white">
+  <img alt="Ghostscript" src="https://img.shields.io/badge/Ghostscript-PDF_%E2%86%92_RTL-555555">
+  <img alt="Docker Compose" src="https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white">
+  <img alt="nginx" src="https://img.shields.io/badge/nginx-TLS-009639?logo=nginx&logoColor=white">
+</p>
+<p align="center">
+  <img alt="xUnit" src="https://img.shields.io/badge/%D1%82%D0%B5%D1%81%D1%82%D1%8B-xUnit-5E1F87">
+  <img alt="Vitest" src="https://img.shields.io/badge/%D1%82%D0%B5%D1%81%D1%82%D1%8B-Vitest-6E9F18?logo=vitest&logoColor=white">
+  <img alt="Плоттер Canon TM-300" src="https://img.shields.io/badge/%D0%BF%D0%BB%D0%BE%D1%82%D1%82%D0%B5%D1%80-Canon_TM--300_914_%D0%BC%D0%BC-C00000">
+  <img alt="МФУ Konica Minolta bizhub C654" src="https://img.shields.io/badge/%D0%9C%D0%A4%D0%A3-bizhub_C654-0060A9">
+</p>
+
+<p align="center">
+  <a href="#возможности">Возможности</a> ·
+  <a href="#правила-раскладки">Правила раскладки</a> ·
+  <a href="#как-это-устроено">Как это устроено</a> ·
+  <a href="#запуск-на-сервере">Запуск</a> ·
+  <a href="#настройка">Настройка</a> ·
+  <a href="#разработка">Разработка</a> ·
+  <a href="#что-стоит-знать-при-эксплуатации">Эксплуатация</a>
+</p>
+
+---
+
+Сотрудник загружает PDF и указывает число копий, а сервис сам определяет формат каждого листа, решает,
+на каком устройстве его печатать, раскладывает листы на рулоне так, чтобы тратить меньше бумаги,
+и отправляет на печать.
+
+| Что печатается | Где | Как |
+|---|---|---|
+| A4 и A3 | офисное МФУ Konica Minolta bizhub C654 | A4 при желании с перфорацией |
+| Всё остальное | плоттер Canon TM-300, рулон 914 мм | масштаб 1:1, HP-GL/2 600 dpi, цвет - по листу |
 
 ## Возможности
 
