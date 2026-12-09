@@ -270,9 +270,11 @@ For other services use their project path. No need to apply them by hand: the se
   drawing dashes get lost. So the `plotter` queue sends data to port 9100: the `deploy/cups/hpgl` filter
   rasterises the PDF with Ghostscript at 600 dpi and packs it into HP RTL. A sheet prints 1:1 at the PDF
   page size, and the sheet size is passed to the plotter, so it does not feed extra paper. Details:
-  - colour is chosen per sheet: a sheet with anything coloured on it prints in colour (24 bit), the rest
-    in black and white (1 bit, greys dithered). A colour sheet is about 24 times more data, so a colour
-    A0 takes longer to prepare and transfer;
+  - colour is chosen per sheet: a sheet with anything coloured on it prints in colour, the rest in black
+    and white (1 bit, greys dithered). A colour sheet is sent with a palette - one colour index per
+    pixel - when it has no more than 255 colours (a typical CAD drawing). The plotter decodes full RGB
+    slower than it prints, and on large colour sheets the carriage kept stopping; a palette is several
+    times less data. A sheet with more colours (a photo, a colour scan) is sent as full RGB;
   - a 3 mm unprintable margin is cropped at each roll edge (`*FmtSideMargin` in
     `deploy/cups/hpgl/format-plotter.ppd`): the plotter starts the raster at the edge of the printable area;
   - feed, quality and cutting come from the plotter's panel settings. HP-GL/2 print quality on the panel

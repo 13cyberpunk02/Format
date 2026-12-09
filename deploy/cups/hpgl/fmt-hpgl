@@ -4,8 +4,9 @@
 #   *cupsFilter: "application/pdf 0 fmt-hpgl"
 # Аргументы - стандартные для фильтра CUPS: job user title copies options [file].
 #
-# Цвет выбирается для каждого листа сам: лист, где есть хоть что-то цветное, печатается в цвете
-# (24 бита RGB), остальные - чёрно-белыми (1 бит, быстрее и в 24 раза меньше данных).
+# Цвет выбирается для каждого листа сам: лист, где есть хоть что-то цветное, печатается в цвете,
+# остальные - чёрно-белыми (1 бит, быстрее и меньше данных). Цветной лист передаётся палитрой -
+# номер цвета на точку, если цветов не больше 255 (обычный чертёж), иначе полным RGB.
 # Лист печатается 1:1, размер берётся из самого PDF. Копии делает этот фильтр: задание
 # конвертируется один раз и отправляется на плоттер нужное число раз.
 set -e
@@ -33,10 +34,12 @@ fi
 
 gs_run() { gs -q -dSAFER -dBATCH -dNOPAUSE -sstdout=%stderr "$@"; }
 
-# Есть ли цвет на листах: inkcov даёт покрытие C M Y K для каждой страницы. Чёрное и серое
-# Ghostscript раскладывает только в K, поэтому любое C, M или Y - значит, на листе есть цвет.
-gs_run -sDEVICE=inkcov -r75 -sOutputFile="$work/inkcov.txt" "$pdf"
-awk '/CMYK/ { print (($1 + $2 + $3) > 0.00001 ? "color" : "mono") }' "$work/inkcov.txt" > "$work/pages.txt"
+# Какие листы цветные и какими цветами: все листы растрируются в 75 dpi, и fmt-rtl scan пишет по строке
+# на лист - mono, palette с цветами листа или rgb, если цветов больше 255 (см. fmt-rtl.c).
+gs_run -sDEVICE=ppmraw -r75 -sOutputFile=- "$pdf" | /usr/lib/cups/filter/fmt-rtl scan > "$work/pages.txt" || {
+  echo "ERROR: fmt-hpgl: не удалось просмотреть листы PDF" >&2
+  exit 1
+}
 
 if [ ! -s "$work/pages.txt" ]; then
   echo "ERROR: fmt-hpgl: в PDF нет страниц" >&2
@@ -44,20 +47,20 @@ if [ ! -s "$work/pages.txt" ]; then
 fi
 
 echo "INFO: fmt-hpgl: $dpi dpi, поле $margin_mm мм ($margin_px пикселей), копий $copies," \
-  "листы: $(tr '\n' ' ' < "$work/pages.txt")" >&2
+  "листы: $(cut -d' ' -f1 "$work/pages.txt" | tr '\n' ' ')" >&2
 
 # Каждый лист растрируется отдельно - чёрно-белым или цветным. Ошибку Ghostscript отмечаем файлом:
 # в конвейере set -e видит только код последней команды.
 render() {
   {
     page=0
-    while read -r kind; do
+    while read -r kind rest; do
       page=$((page + 1))
-      if [ "$kind" = color ]; then device=ppmraw; else device=pbmraw; fi
+      if [ "$kind" = mono ]; then device=pbmraw; else device=ppmraw; fi
       gs_run -sDEVICE="$device" -r"$dpi" -dFirstPage="$page" -dLastPage="$page" -sOutputFile=- "$pdf" \
         || { touch "$work/gs-failed"; break; }
     done < "$work/pages.txt"
-  } | /usr/lib/cups/filter/fmt-rtl "$dpi" "$margin_px"
+  } | /usr/lib/cups/filter/fmt-rtl "$dpi" "$margin_px" "$work/pages.txt"
 }
 
 # Одна копия идёт на плоттер сразу, без промежуточного файла: цветной A0 в 600 dpi - это гигабайты.
