@@ -1,16 +1,10 @@
 import { Component, computed, input, output } from '@angular/core';
 import { PreviewSheet } from '../../core/api/models';
+import { t } from '../../core/i18n/i18n';
 
 /** Промежуток между листами на схеме - место линии реза, мм в координатах схемы. */
 const GAP = 60;
 const ROLL_WIDTH = 914;
-
-const KIND_LABELS: Record<PreviewSheet['kind'], string> = {
-  Single: 'как есть',
-  Rotated: 'повёрнут',
-  DuplicatePair: 'пара копий',
-  Nested: 'два чертежа',
-};
 
 @Component({
   selector: 'app-roll-preview',
@@ -22,7 +16,7 @@ export class RollPreview {
   readonly select = output<string>();
 
   protected readonly rollWidth = ROLL_WIDTH;
-  protected readonly kindLabels = KIND_LABELS;
+  protected readonly t = t;
 
   /** Каждому листу - отступ сверху; общая высота схемы. */
   protected readonly layout = computed(() => {

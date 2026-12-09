@@ -67,7 +67,11 @@ public static class PrintEndpoints
         if (!string.IsNullOrWhiteSpace(search))
         {
             var term = search.Trim();
-            var digits = term.StartsWith("ПЧ-", StringComparison.OrdinalIgnoreCase) ? term[3..] : term;
+            // Номер в интерфейсе: «ПЧ-1001» по-русски, «PJ-1001» по-английски
+            var digits = term.StartsWith("ПЧ-", StringComparison.OrdinalIgnoreCase)
+                || term.StartsWith("PJ-", StringComparison.OrdinalIgnoreCase)
+                    ? term[3..]
+                    : term;
 
             if (long.TryParse(digits, out var number))
             {
@@ -172,7 +176,7 @@ public static class PrintEndpoints
         
         var title = string.IsNullOrWhiteSpace(request.Title) ? DefaultTitle(resolved!) : request.Title.Trim();
         if (title.Length > 200)
-            return BadRequest("Название заказа слишком длинное (максимум 200 символов).");
+            return BadRequest(Lang.T("Название заказа слишком длинное (максимум 200 символов).", "The job title is too long (200 characters at most)."));
 
         var orderId = Guid.NewGuid();
         Directory.CreateDirectory(spool.OrderDirectory(orderId));
@@ -192,7 +196,7 @@ public static class PrintEndpoints
 
             return Results.Problem(
                 statusCode: StatusCodes.Status502BadGateway,
-                title: "Не удалось получить файлы чертежей из хранилища. Попробуйте ещё раз.");
+                title: Lang.T("Не удалось получить файлы чертежей из хранилища. Попробуйте ещё раз.", "Could not get the drawing files from storage. Please try again."));
         }
         catch
         {
@@ -271,13 +275,13 @@ public static class PrintEndpoints
             return Results.NotFound();
 
         if (order.CreatedById != user.GetUserId() && !user.IsAdmin())
-            return Results.Problem(statusCode: StatusCodes.Status403Forbidden, title: "Это чужой заказ.");
+            return Results.Problem(statusCode: StatusCodes.Status403Forbidden, title: Lang.T("Это чужой заказ.", "This job belongs to someone else."));
 
         if (order.Status != OrderStatus.Failed)
-            return Conflict("Повторить можно только заказ, завершившийся ошибкой.");
+            return Conflict(Lang.T("Повторить можно только заказ, завершившийся ошибкой.", "Only a job that ended with an error can be retried."));
 
         if (!Directory.Exists(spool.OrderDirectory(id)))
-            return Conflict("Файлы заказа уже удалены. Создайте заказ заново.");
+            return Conflict(Lang.T("Файлы заказа уже удалены. Создайте заказ заново.", "The job files have already been deleted. Create the job again."));
 
         // Два изменения должны случиться вместе - открываем транзакцию явно
         await using var transaction = await db.Database.BeginTransactionAsync(ct);
@@ -291,7 +295,7 @@ public static class PrintEndpoints
                 .SetProperty(o => o.CompletedAt, (DateTimeOffset?)null), ct);
 
         if (updated == 0)
-            return Conflict("Заказ уже повторяется.");
+            return Conflict(Lang.T("Заказ уже повторяется.", "The job is already being retried."));
 
         await db.Jobs
             .Where(j => j.OrderId == id && (j.Status == JobStatus.Failed || j.Status == JobStatus.Cancelled))
@@ -343,7 +347,7 @@ public static class PrintEndpoints
             return Results.NotFound();
 
         if (order.CreatedById != user.GetUserId() && !user.IsAdmin())
-            return Results.Problem(statusCode: StatusCodes.Status403Forbidden, title: "Это чужой заказ.");
+            return Results.Problem(statusCode: StatusCodes.Status403Forbidden, title: Lang.T("Это чужой заказ.", "This job belongs to someone else."));
 
         return Results.Ok(OrderDto.From(order));
     }
@@ -355,24 +359,24 @@ public static class PrintEndpoints
         var raw = request.Items ?? [];
 
         if (raw.Count == 0)
-            return (null, BadRequest("Выберите хотя бы один чертёж."));
+            return (null, BadRequest(Lang.T("Выберите хотя бы один чертёж.", "Choose at least one drawing.")));
 
         if (raw.Count > MaxItems)
-            return (null, BadRequest($"Слишком много чертежей в одном заказе (максимум {MaxItems})."));
+            return (null, BadRequest(Lang.T($"Слишком много чертежей в одном заказе (максимум {MaxItems}).", $"Too many drawings in one job ({MaxItems} at most).")));
 
         // Один чертёж в нескольких строках - складываем копии, сохраняя порядок первого появления.
         // Размер печати у одного чертежа должен быть один: в раскладке чертёж - это один лист.
         var groups = raw.GroupBy(i => i.DrawingId).ToList();
 
         if (groups.Any(g => g.Select(i => (i.PrintFormat, i.PrintWidthMm, i.PrintHeightMm)).Distinct().Count() > 1))
-            return (null, BadRequest("Один и тот же чертёж указан с разными размерами печати."));
+            return (null, BadRequest(Lang.T("Один и тот же чертёж указан с разными размерами печати.", "The same drawing is given with different print sizes.")));
 
         var items = groups
             .Select(g => g.First() with { Copies = g.Sum(i => i.Copies) })
             .ToList();
 
         if (items.Any(i => i.Copies is < 1 or > MaxCopies))
-            return (null, BadRequest($"Количество копий должно быть от 1 до {MaxCopies}."));
+            return (null, BadRequest(Lang.T($"Количество копий должно быть от 1 до {MaxCopies}.", $"The number of copies must be from 1 to {MaxCopies}.")));
 
         // Размеры печати, выбранные вручную
         var printSizes = new Dictionary<Guid, DrawingFormat>();
@@ -393,7 +397,7 @@ public static class PrintEndpoints
         if (missing.Count > 0)
             return (null, Results.Problem(
                 statusCode: StatusCodes.Status400BadRequest,
-                title: "Некоторые чертежи не найдены - возможно, их удалили.",
+                title: Lang.T("Некоторые чертежи не найдены - возможно, их удалили.", "Some drawings were not found - they may have been deleted."),
                 extensions: new Dictionary<string, object?> { ["missingDrawingIds"] = missing }));
 
         var plan = planner.Plan(items.Select(i =>
@@ -429,7 +433,7 @@ public static class PrintEndpoints
             return Results.NotFound();
 
         if (order.CreatedById != user.GetUserId() && !user.IsAdmin())
-            return Results.Problem(statusCode: StatusCodes.Status403Forbidden, title: "Это чужой заказ.");
+            return Results.Problem(statusCode: StatusCodes.Status403Forbidden, title: Lang.T("Это чужой заказ.", "This job belongs to someone else."));
 
         var now = time.GetUtcNow();
 
@@ -445,14 +449,14 @@ public static class PrintEndpoints
                         .SetProperty(o => o.CompletedAt, (DateTimeOffset?)now), ct);
 
                 if (updated == 0)
-                    return Conflict("Заказ уже начал отправляться на печать. Попробуйте отменить через несколько секунд.");
+                    return Conflict(Lang.T("Заказ уже начал отправляться на печать. Попробуйте отменить через несколько секунд.", "The job has started being sent to print. Try cancelling in a few seconds."));
 
                 spool.DeleteOrder(id);
                 return Results.NoContent();
             }
 
             case OrderStatus.Processing:
-                return Conflict("Заказ сейчас отправляется на печать. Попробуйте отменить через несколько секунд.");
+                return Conflict(Lang.T("Заказ сейчас отправляется на печать. Попробуйте отменить через несколько секунд.", "The job is being sent to print right now. Try cancelling in a few seconds."));
 
             case OrderStatus.Printing:
             {
@@ -477,7 +481,7 @@ public static class PrintEndpoints
             }
 
             default:
-                return Conflict("Заказ уже завершён.");
+                return Conflict(Lang.T("Заказ уже завершён.", "The job has already finished."));
         }
     }
     
@@ -493,7 +497,7 @@ public static class PrintEndpoints
         if (first.Length > 150)
             first = first[..150];
 
-        return files.Count == 1 ? first : $"{first} и ещё {files.Count - 1}";
+        return files.Count == 1 ? first : Lang.T($"{first} и ещё {files.Count - 1}", $"{first} and {files.Count - 1} more");
     }
 
     private static IResult Conflict(string title) =>

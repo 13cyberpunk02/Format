@@ -1,13 +1,13 @@
 <div class="flex items-baseline justify-between px-1">
-  <span class="text-[13px] text-ink-5">Файлы задания</span>
+  <span class="text-[13px] text-ink-5">{{ t().draft.files }}</span>
   @if (!draft.isEmpty()) {
-    <button type="button" class="text-xs text-ink-6 hover:text-warn" (click)="draft.clear()">очистить</button>
+    <button type="button" class="text-xs text-ink-6 hover:text-warn" (click)="draft.clear()">{{ t().draft.clear }}</button>
   }
 </div>
 
 @if (draft.isEmpty()) {
   <div class="rounded-panel border border-line-3 bg-well px-4 py-6 text-center text-[13px] text-ink-6">
-    Пока пусто - загрузите PDF или выберите из загруженных.
+    {{ t().draft.empty }}
   </div>
 }
 
@@ -30,11 +30,11 @@
                 <button
                   type="button"
                   class="chip gap-1 bg-warn-chip text-warn hover:text-ink"
-                  title="Лист больше формата: края не напечатаются. Нажмите, чтобы посмотреть."
+                  [title]="t().draft.overflowTitle"
                   (click)="viewer.showDrawing(item.drawing)"
                 >
                   <fa-icon class="icon" icon="triangle-exclamation" />
-                  выходит за лист на {{ excess }} мм
+                  {{ t().draft.overflow(excess) }}
                 </button>
               }
             </span>
@@ -48,13 +48,13 @@
           </div>
         </div>
         <div class="flex items-center gap-2">
-          <span class="text-meta text-ink-6">копии</span>
+          <span class="text-meta text-ink-6">{{ t().draft.copies }}</span>
           <app-copies-stepper [value]="item.copies" (valueChange)="draft.setCopies(item.drawing.id, $event)" />
           <button
             type="button"
             class="px-1 text-ink-6 hover:text-ink"
-            aria-label="Посмотреть чертёж"
-            title="Посмотреть чертёж"
+            [attr.aria-label]="t().common.view"
+            [title]="t().common.view"
             (click)="viewer.showDrawing(item.drawing)"
           >
             <fa-icon icon="eye" />
@@ -62,7 +62,7 @@
           <button
             type="button"
             class="px-1.5 text-lg text-ink-6 hover:text-warn"
-            aria-label="Убрать из задания"
+            [attr.aria-label]="t().draft.remove"
             (click)="draft.remove(item.drawing.id)"
           >
             <fa-icon icon="xmark" />
@@ -84,8 +84,7 @@
             <span class="flex min-w-0 flex-col gap-0.5">
               <span class="truncate text-ui font-medium">{{ group.fileName }}</span>
               <span class="text-xs text-ink-6">
-                в задании {{ group.items.length }} из {{ group.pageCount }}
-                {{ plural(group.pageCount, 'листа', 'листов', 'листов') }}
+                {{ t().draft.inJob(group.items.length, group.pageCount) }}
               </span>
             </span>
           </button>
@@ -96,7 +95,7 @@
               [mixed]="groupSize.mixed"
               (valueChange)="draft.setPrintSizeForUpload(group.uploadId, $event)"
             />
-            <span class="text-meta text-ink-6">всем</span>
+            <span class="text-meta text-ink-6">{{ t().draft.all }}</span>
             <app-copies-stepper
               [value]="groupCopies(group)"
               (valueChange)="draft.setCopiesForUpload(group.uploadId, $event)"
@@ -104,7 +103,7 @@
             <button
               type="button"
               class="px-1.5 text-lg text-ink-6 hover:text-warn"
-              aria-label="Убрать комплект из задания"
+              [attr.aria-label]="t().draft.removeSet"
               (click)="draft.removeUpload(group.uploadId)"
             >
               ×
@@ -120,7 +119,7 @@
                   <app-sheet-thumb [widthMm]="item.drawing.widthMm" [heightMm]="item.drawing.heightMm" />
                   <div class="flex min-w-0 flex-col gap-1">
                     <span class="flex flex-wrap items-center gap-1.5">
-                      <span class="mr-1 text-[13px] text-ink-3">лист {{ item.drawing.pageNumber }}</span>
+                      <span class="mr-1 text-[13px] text-ink-3">{{ t().draft.sheet(item.drawing.pageNumber) }}</span>
                       <span class="chip font-mono">{{ item.drawing.format }}</span>
                       @if (deviceLabel(item); as device) {
                         <span class="chip">{{ device }}</span>
@@ -129,11 +128,11 @@
                         <button
                           type="button"
                           class="chip gap-1 bg-warn-chip text-warn hover:text-ink"
-                          title="Лист больше формата: края не напечатаются. Нажмите, чтобы посмотреть."
+                          [title]="t().draft.overflowTitle"
                           (click)="viewer.showDrawing(item.drawing)"
                         >
                           <fa-icon class="icon" icon="triangle-exclamation" />
-                          выходит за лист на {{ excess }} мм
+                          {{ t().draft.overflow(excess) }}
                         </button>
                       }
                     </span>
@@ -151,8 +150,8 @@
                   <button
                     type="button"
                     class="px-1 text-ink-6 hover:text-ink"
-                    aria-label="Посмотреть чертёж"
-                    title="Посмотреть чертёж"
+                    [attr.aria-label]="t().common.view"
+                    [title]="t().common.view"
                     (click)="viewer.showDrawing(item.drawing)"
                   >
                     <fa-icon icon="eye" />
@@ -160,7 +159,7 @@
                   <button
                     type="button"
                     class="px-1.5 text-lg text-ink-6 hover:text-warn"
-                    aria-label="Убрать лист из задания"
+                    [attr.aria-label]="t().draft.removeSheet"
                     (click)="draft.remove(item.drawing.id)"
                   >
                     ×

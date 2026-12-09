@@ -7,12 +7,12 @@
     >
       <span class="grid size-10 place-items-center rounded-field bg-acc text-[19px] text-on-acc">+</span>
       <span class="flex flex-col gap-1">
-        <span class="font-serif text-[22px]">Отправить чертёж в печать</span>
+        <span class="font-serif text-[22px]">{{ t().home.sendTitle }}</span>
         <span class="text-ui text-pretty text-ink-5">
-          Перетащите PDF - формат и принтер сервис подберёт сам. Останется указать копии.
+          {{ t().home.sendText }}
         </span>
       </span>
-      <span class="text-[13px] text-acc-t">Открыть конфигуратор →</span>
+      <span class="text-[13px] text-acc-t">{{ t().home.sendLink }}</span>
     </a>
 
     <div class="flex min-w-[240px] flex-[1_1_260px] flex-col gap-3">
@@ -37,8 +37,8 @@
   <div class="flex flex-wrap items-start gap-4">
     <div class="min-w-[300px] flex-[1_1_400px] overflow-hidden rounded-card border border-line bg-surf-2">
       <div class="flex items-baseline justify-between gap-3 border-b border-line-3 px-5 py-4">
-        <span class="font-serif text-heading">Мои задания</span>
-        <a routerLink="/orders" class="text-meta">все задания</a>
+        <span class="font-serif text-heading">{{ t().home.myOrders }}</span>
+        <a routerLink="/orders" class="text-meta">{{ t().home.allOrders }}</a>
       </div>
 
       @if (recent.hasValue()) {
@@ -49,24 +49,24 @@
           >
             <span class="paper-grid h-11 w-[34px] shrink-0 rounded-md"></span>
             <span class="flex min-w-0 flex-1 flex-col gap-0.5">
-              <span class="truncate text-sm font-medium">{{ order.title || 'Без названия' }}</span>
+              <span class="truncate text-sm font-medium">{{ order.title || t().common.untitled }}</span>
               <span class="text-xs text-ink-6">
-                {{ orderLabel(order.number) }} · {{ order.sheetCount }} л. · {{ formatDateTime(order.createdAt) }}
+                {{ orderLabel(order.number) }} · {{ t().count.sheetsShort(order.sheetCount) }} · {{ formatDateTime(order.createdAt) }}
               </span>
             </span>
             <app-status-chip [status]="order.status" />
           </a>
         } @empty {
-          <div class="px-5 py-10 text-center text-[13px] text-ink-6">Заданий пока нет - самое время отправить первое.</div>
+          <div class="px-5 py-10 text-center text-[13px] text-ink-6">{{ t().home.noOrders }}</div>
         }
       } @else {
-        <div class="px-5 py-10 text-center text-[13px] text-ink-6">Загружаем…</div>
+        <div class="px-5 py-10 text-center text-[13px] text-ink-6">{{ t().common.loading }}</div>
       }
     </div>
 
     <div class="flex min-w-[260px] max-w-[360px] flex-[1_1_280px] flex-col gap-4">
       <div class="flex flex-col gap-4 rounded-card border border-line bg-surf-2 p-5">
-        <span class="font-serif text-heading">Цех сейчас</span>
+        <span class="font-serif text-heading">{{ t().home.workshop }}</span>
 
         @if (printStatus.status.hasValue()) {
           @for (printer of printStatus.status.value().printers; track printer.key) {
@@ -85,7 +85,7 @@
                     [icon]="stateIcons[printer.state]"
                     [animation]="printer.state === 'Printing' ? 'beat-fade' : undefined"
                   />
-                  {{ stateLabels[printer.state] }}
+                  {{ t().printer.state[printer.state] }}
                 </span>
               </div>
               <div class="h-[5px] overflow-hidden rounded-full bg-line">
@@ -105,12 +105,12 @@
 
           @let queue = printStatus.status.value().queue;
           <span class="font-mono text-xs text-ink-5">
-            в очереди {{ queue.waiting }} · печатается {{ queue.printing }}
+            {{ t().home.queueLine(queue.waiting, queue.printing) }}
           </span>
         } @else if (printStatus.status.error()) {
-          <span class="text-[13px] text-warn">Не удалось узнать состояние принтеров.</span>
+          <span class="text-[13px] text-warn">{{ t().home.statusFailed }}</span>
         } @else {
-          <span class="text-[13px] text-ink-6">Загружаем…</span>
+          <span class="text-[13px] text-ink-6">{{ t().common.loading }}</span>
         }
       </div>
 
@@ -118,7 +118,7 @@
         <div class="flex flex-col gap-2 rounded-card border border-line bg-surf-2 p-5">
           <span class="flex items-center gap-2 font-serif text-heading">
             <fa-icon class="icon text-[17px] text-acc-t" icon="location-dot" />
-            Где забрать
+            {{ t().home.pickup }}
           </span>
           <span class="text-[13px] leading-relaxed text-ink-5">
             {{ pickup.location }}

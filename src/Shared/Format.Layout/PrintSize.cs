@@ -43,7 +43,7 @@ public static class PrintSize
                 string.Equals(f.Name, formatName.Trim(), StringComparison.OrdinalIgnoreCase));
 
             if (format is null)
-                return FormatCheckResult.Fail($"Неизвестный формат печати: {formatName}.");
+                return FormatCheckResult.Fail(Lang.T($"Неизвестный формат печати: {formatName}.", $"Unknown print format: {formatName}."));
 
             return new FormatValidator(settings).Check(format);
         }
@@ -52,20 +52,23 @@ public static class PrintSize
             return new FormatCheckResult(null, null);
 
         if (widthMm is not { } width || heightMm is not { } height || double.IsNaN(width) || double.IsNaN(height))
-            return FormatCheckResult.Fail("Для своего размера печати укажите и ширину, и высоту.");
+            return FormatCheckResult.Fail(Lang.T("Для своего размера печати укажите и ширину, и высоту.", "For a custom print size, give both the width and the height."));
 
         var custom = Custom(width, height);
 
         if (custom.ShortSide < MinSideMm)
-            return FormatCheckResult.Fail($"Свой размер печати: каждая сторона - не меньше {MinSideMm:0} мм.");
+            return FormatCheckResult.Fail(Lang.T($"Свой размер печати: каждая сторона - не меньше {MinSideMm:0} мм.", $"Custom print size: each side must be at least {MinSideMm:0} mm."));
 
         if (custom.ShortSide > settings.PrintableWidth)
             return FormatCheckResult.Fail(
-                $"Свой размер печати {custom.Name} мм не помещается на рулон: короткая сторона - " +
-                $"не больше {settings.PrintableWidth:0} мм.");
+                Lang.T(
+                    $"Свой размер печати {custom.Name} мм не помещается на рулон: короткая сторона - " +
+                    $"не больше {settings.PrintableWidth:0} мм.",
+                    $"The custom print size {custom.Name} mm does not fit on the roll: the short side must be " +
+                    $"at most {settings.PrintableWidth:0} mm."));
 
         if (custom.LongSide > MaxLengthMm)
-            return FormatCheckResult.Fail($"Свой размер печати: длинная сторона - не больше {MaxLengthMm:0} мм.");
+            return FormatCheckResult.Fail(Lang.T($"Свой размер печати: длинная сторона - не больше {MaxLengthMm:0} мм.", $"Custom print size: the long side must be at most {MaxLengthMm:0} mm."));
 
         return FormatCheckResult.Ok(custom);
     }

@@ -6,7 +6,7 @@ The web app of the drawing-print service. For the service itself, the layout rul
 server, see the [root README](../README.en.md).
 
 Angular 22 (standalone components, signals), Tailwind CSS 4, pdf.js for viewing drawings,
-Font Awesome for icons, Vitest for tests. The user interface is in Russian.
+Font Awesome for icons, Vitest for tests. The user interface is in Russian and English.
 
 ## Running for development
 
@@ -82,6 +82,13 @@ the `@theme` block. Templates use only these names (`bg-surf-2`, `text-ink-5`, `
 arbitrary colours. The theme is chosen in `public/theme-init.js` before the app starts, so the screen
 does not flash.
 
+**Language.** Interface texts live in the dictionaries `core/i18n/ru.ts` and `core/i18n/en.ts`. The English
+dictionary must mirror the structure of the Russian one, or the build fails. A template takes text from the
+`t()` signal: `{{ t().nav.home }}`, with a number - `{{ t().count.sheets(3) }}` (each language has its own
+plural rules). The language switches without a reload and is remembered in the browser. Every request to
+`/api/` carries an `Accept-Language` header, and the services write errors in that language
+(`Lang.T("…", "…")` on the server).
+
 **Icons.** Every icon is first added to the list in `core/icons.ts`; after that it can be used in a template
 by name: `<fa-icon icon="eye" />`. An icon not on the list will not show.
 
@@ -122,5 +129,6 @@ Two things to keep in mind when changing things:
 ## Tests
 
 Tests currently cover the sheet-to-format matching functions (`shared/format-match.spec.ts`), the print
-size functions (`shared/print-size.spec.ts`) and creation of the root component. New tests go next to the
+size functions (`shared/print-size.spec.ts`), the dictionaries and language switching
+(`core/i18n/i18n.spec.ts`) and creation of the root component. New tests go next to the
 code, in `*.spec.ts` files.

@@ -4,15 +4,15 @@
       #search
       class="field max-w-[340px] py-2.5"
       type="search"
-      placeholder="Поиск по имени, почте или отделу"
+      [placeholder]="t().users.search"
       (input)="query.set(search.value)"
     />
     @if (users.hasValue()) {
-      <span class="text-meta text-ink-6">{{ filtered().length }} из {{ users.value().length }}</span>
+      <span class="text-meta text-ink-6">{{ t().users.shown(filtered().length, users.value().length) }}</span>
     }
     <button type="button" class="btn-primary ml-auto flex items-center gap-2 px-5 py-2.5 text-[13px]" (click)="openCreate()">
       <fa-icon class="icon" icon="user-plus" />
-      Добавить пользователя
+      {{ t().users.add }}
     </button>
   </div>
 
@@ -22,10 +22,10 @@
       @if (n.password) {
         <code class="rounded-field bg-surf-1 px-2.5 py-1 font-mono text-sm text-ink">{{ n.password }}</code>
         <button type="button" class="flex items-center gap-1 text-xs font-medium text-acc-t" (click)="copy(n.password)">
-          <fa-icon class="icon" icon="copy" /> скопировать
+          <fa-icon class="icon" icon="copy" /> {{ t().users.copy }}
         </button>
       }
-      <button type="button" class="ml-auto text-xs text-ink-6 hover:text-ink" (click)="notice.set(null)">скрыть</button>
+      <button type="button" class="ml-auto text-xs text-ink-6 hover:text-ink" (click)="notice.set(null)">{{ t().users.hide }}</button>
     </div>
   }
 
@@ -39,13 +39,13 @@
         <div
           class="grid grid-cols-[minmax(220px,1.6fr)_minmax(160px,1fr)_130px_140px_130px_170px] gap-3 border-b border-line-3 px-5 py-3.5 text-xs text-ink-6"
         >
-          <span>Сотрудник</span><span>Отдел</span><span>Роль</span><span>Статус</span><span>Последний вход</span><span></span>
+          <span>{{ t().users.employee }}</span><span>{{ t().users.department }}</span><span>{{ t().users.role }}</span><span>{{ t().users.status }}</span><span>{{ t().users.lastLogin }}</span><span></span>
         </div>
 
         @if (users.error()) {
-          <div class="px-5 py-10 text-center text-[13px] text-warn">Не удалось загрузить пользователей.</div>
+          <div class="px-5 py-10 text-center text-[13px] text-warn">{{ t().users.loadFailed }}</div>
         } @else if (!users.hasValue()) {
-          <div class="px-5 py-10 text-center text-[13px] text-ink-6">Загружаем…</div>
+          <div class="px-5 py-10 text-center text-[13px] text-ink-6">{{ t().common.loading }}</div>
         } @else {
           @for (user of filtered(); track user.id) {
             @let isSelf = user.id === currentUserId();
@@ -57,7 +57,7 @@
                 <span class="truncate text-ui font-medium">
                   {{ user.displayName }}
                   @if (isSelf) {
-                    <span class="text-xs font-normal text-acc-t">· это вы</span>
+                    <span class="text-xs font-normal text-acc-t">{{ t().users.you }}</span>
                   }
                 </span>
                 <span class="truncate text-xs text-ink-6">{{ user.email }}</span>
@@ -65,21 +65,21 @@
               <span class="truncate text-[13px] text-ink-4">{{ user.department || '-' }}</span>
               <span class="flex items-center gap-1.5 text-[13px]" [class]="user.role === 'Admin' ? 'text-acc-t' : 'text-ink-4'">
                 <fa-icon class="icon" [icon]="roleIcons[user.role]" />
-                {{ roleLabels[user.role] }}
+                {{ t().users.roleName[user.role] }}
               </span>
               <span
                 class="flex items-center gap-1.5 justify-self-start rounded-full px-[11px] py-[5px] text-[11.5px]"
                 [class]="user.status === 'Active' ? 'bg-ok-bg text-acc-t' : user.status === 'Disabled' ? 'bg-warn-chip text-warn' : 'bg-chip text-ink-4'"
               >
                 <fa-icon class="icon" [icon]="statusIcons[user.status]" />
-                {{ statusLabels[user.status] }}
+                {{ t().users.statusName[user.status] }}
               </span>
               <span class="font-mono text-xs text-ink-5">
-                {{ user.lastLoginAt ? formatDateTime(user.lastLoginAt) : 'не входил' }}
+                {{ user.lastLoginAt ? formatDateTime(user.lastLoginAt) : t().users.neverLoggedIn }}
               </span>
               <span class="flex justify-end gap-3 text-xs">
                 <button type="button" class="flex items-center gap-1 text-acc-t hover:text-acc-hi" (click)="openEdit(user)">
-                  <fa-icon class="icon" icon="pen" /> изменить
+                  <fa-icon class="icon" icon="pen" /> {{ t().users.edit }}
                 </button>
                 @if (!isSelf) {
                   <button
@@ -90,13 +90,13 @@
                     (click)="toggleBlocked(user)"
                   >
                     <fa-icon class="icon" [icon]="user.status === 'Disabled' ? 'lock-open' : 'lock'" />
-                    {{ user.status === 'Disabled' ? 'разблокировать' : 'заблокировать' }}
+                    {{ user.status === 'Disabled' ? t().users.unblock : t().users.block }}
                   </button>
                 }
               </span>
             </div>
           } @empty {
-            <div class="px-5 py-10 text-center text-[13px] text-ink-6">Никого не нашлось.</div>
+            <div class="px-5 py-10 text-center text-[13px] text-ink-6">{{ t().users.nobody }}</div>
           }
         }
       </div>
@@ -104,13 +104,13 @@
   </div>
 </section>
 
-<app-modal #createModal title="Новый пользователь">
+<app-modal #createModal [title]="t().users.createTitle">
   @if (createModal.isOpen()) {
     <app-user-create-form (created)="onCreated($event)" (cancelled)="createModal.close()" />
   }
 </app-modal>
 
-<app-modal #editModal title="Изменить пользователя">
+<app-modal #editModal [title]="t().users.editTitle">
   @if (editModal.isOpen() && editing(); as user) {
     <app-user-edit-form
       [user]="user"

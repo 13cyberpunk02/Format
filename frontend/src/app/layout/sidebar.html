@@ -1,13 +1,13 @@
 <div class="flex h-full flex-col gap-[26px] px-3.5 py-5">
   <a routerLink="/" class="flex items-center gap-2.5 px-2 py-1 text-ink no-underline hover:text-ink hover:no-underline">
-    <div class="grid size-[30px] place-items-center rounded-[9px] bg-acc font-serif text-[17px] text-on-acc">Ф</div>
+    <div class="grid size-[30px] place-items-center rounded-[9px] bg-acc font-serif text-[17px] text-on-acc">{{ t().app.letter }}</div>
     <div class="flex flex-col">
-      <span class="font-serif text-[17px] leading-tight">Формат</span>
-      <span class="text-2xs text-ink-6">внутренний сервис</span>
+      <span class="font-serif text-[17px] leading-tight">{{ t().app.name }}</span>
+      <span class="text-2xs text-ink-6">{{ t().app.tagline }}</span>
     </div>
   </a>
 
-  <nav class="flex flex-col gap-[3px]" aria-label="Основное меню">
+  <nav class="flex flex-col gap-[3px]" [attr.aria-label]="t().nav.main">
     @for (item of mainItems; track item.link) {
       <a
         class="nav-item"
@@ -18,23 +18,23 @@
       >
         <span class="flex items-center gap-2.5">
           <fa-icon class="icon text-[15px] opacity-80" [icon]="item.icon" />
-          {{ item.label }}
+          {{ item.label() }}
         </span>
       </a>
     }
   </nav>
 
   @if (auth.isAdmin()) {
-    <nav class="flex flex-col gap-[3px]" aria-label="Администрирование">
+    <nav class="flex flex-col gap-[3px]" [attr.aria-label]="t().nav.admin">
       <span class="flex items-center gap-2 px-[13px] pb-1 text-2xs tracking-wider text-ink-6 uppercase">
         <fa-icon class="icon" icon="user-shield" />
-        Администрирование
+        {{ t().nav.admin }}
       </span>
       @for (item of adminItems; track item.link) {
         <a class="nav-item" [routerLink]="item.link" routerLinkActive ariaCurrentWhenActive="page">
           <span class="flex items-center gap-2.5">
             <fa-icon class="icon text-[15px] opacity-80" [icon]="item.icon" />
-            {{ item.label }}
+            {{ item.label() }}
           </span>
         </a>
       }
@@ -67,7 +67,7 @@
         </div>
 
         <span class="font-mono text-2xs text-ink-5">
-          {{ stateLabels[plotter.state] }} · в очереди {{ queue.waiting + queue.printing }}
+          {{ t().printer.state[plotter.state] }} · {{ t().nav.inQueue(queue.waiting + queue.printing) }}
         </span>
 
         @if (plotter.message && isProblem(plotter.state)) {
@@ -80,7 +80,7 @@
       <a
         routerLink="/profile"
         class="flex min-w-0 flex-1 items-center gap-2.5 text-ink no-underline hover:text-ink hover:no-underline"
-        title="Профиль"
+        [title]="t().nav.profile"
       >
         <span class="grid size-8 shrink-0 place-items-center rounded-full bg-line text-xs text-ink">{{ initials() }}</span>
         <span class="flex min-w-0 flex-col">
@@ -90,7 +90,7 @@
       </a>
       <button type="button" class="flex items-center gap-1.5 px-1 py-0.5 text-[11.5px] text-ink-6 hover:text-ink" (click)="auth.logout()">
         <fa-icon class="icon" icon="right-from-bracket" />
-        выйти
+        {{ t().nav.logout }}
       </button>
     </div>
   </div>

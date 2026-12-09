@@ -47,7 +47,7 @@
 An employee uploads a PDF and sets the number of copies. The service detects the format of every sheet,
 decides which device prints it, lays the sheets out on the roll to use less paper, and sends them to print.
 
-The user interface is in Russian.
+The user interface is in Russian and English: switch with RU / EN in the header or on the sign-in page.
 
 | What | Where | How |
 |---|---|---|
@@ -63,19 +63,21 @@ The user interface is in Russian.
   can be printed at another format or a custom size. The drawing is fitted in whole, keeping its
   proportions, and the scale is shown next to it. For example, shrink an A1 to A3 for the MFP, or print
   a slightly-off scan at exactly A1. A4 and A3 go to the MFP; everything else, and custom sizes, to the plotter.
-- Colour for the whole job: «как в чертеже» (as in the drawing; default: sheets with colour print in
-  colour, the rest in black and white) or «чёрно-белая» (black and white: everything in greys, on both
-  the plotter and the MFP).
+- Colour for the whole job: «As in the drawing» (default: sheets with colour print in colour, the rest in
+  black and white) or «Black and white» (everything in greys, on both the plotter and the MFP).
 - In-app drawing viewer: actual size, nearest format and the deviation from it. It also works for sheets
   the service rejected, to see what is wrong with them.
 - My jobs: status, print progress, cancel, retry after a failure.
 - Shared queue: who is ahead of you on the plotter and on the printer. Read-only.
 - Administration: print-room queue, all orders, users.
 - Dark and light themes.
+- Interface language: Russian or English, with the RU / EN switch in the header and on the sign-in page.
+  Error messages from the services come in the chosen language. Job titles, names and print job
+  descriptions already stored are not translated.
 
 ## Layout rules
 
-The full format table is in [`format.xlsx`](format.xlsx); in the app, see the «Правила печати» (print rules) button.
+The full format table is in [`format.xlsx`](format.xlsx); in the app, see the «Print rules» button.
 
 1. A4 and A3 go to the office printer, all other formats to the plotter.
 2. Plotter paper is consumed along the roll length. If the long side of a sheet fits across the roll

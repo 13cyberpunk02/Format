@@ -7,15 +7,16 @@ import { formatDateTime, formatMeters, orderLabel } from '../../shared/format';
 import { StatusChip } from '../../shared/ui/status-chip';
 import { ACTIVE_STATUSES, isActive } from './order-status';
 import {FaIconComponent} from '@fortawesome/angular-fontawesome';
+import { t } from '../../core/i18n/i18n';
 
 type Filter = 'all' | 'active' | 'completed' | 'failed' | 'cancelled';
 
-const FILTERS: { value: Filter; label: string; icon: string; statuses: OrderStatus[] }[] = [
-  { value: 'all', label: 'Все', icon: 'layer-group', statuses: [] },
-  { value: 'active', label: 'В работе', icon: 'gear', statuses: ACTIVE_STATUSES },
-  { value: 'completed', label: 'Напечатано', icon: 'check', statuses: ['Completed'] },
-  { value: 'failed', label: 'С ошибкой', icon: 'triangle-exclamation', statuses: ['Failed'] },
-  { value: 'cancelled', label: 'Отменённые', icon: 'ban', statuses: ['Cancelled'] },
+const FILTERS: { value: Filter; icon: string; statuses: OrderStatus[] }[] = [
+  { value: 'all', icon: 'layer-group', statuses: [] },
+  { value: 'active', icon: 'gear', statuses: ACTIVE_STATUSES },
+  { value: 'completed', icon: 'check', statuses: ['Completed'] },
+  { value: 'failed', icon: 'triangle-exclamation', statuses: ['Failed'] },
+  { value: 'cancelled', icon: 'ban', statuses: ['Cancelled'] },
 ];
 
 /** Сетка таблицы для двух режимов. Строки целиком - иначе Tailwind не увидит классы. */
@@ -37,6 +38,7 @@ export class OrdersList {
   protected readonly isAll = computed(() => this.scope() === 'all');
   protected readonly grid = computed(() => (this.isAll() ? GRID_ALL : GRID_MINE));
 
+  protected readonly t = t;
   protected readonly filters = FILTERS;
   protected readonly filter = signal<Filter>('all');
   protected readonly page = signal(1);
@@ -67,8 +69,8 @@ export class OrdersList {
     const header = inject(PageHeader);
     effect(() =>
       this.isAll()
-        ? header.set('Администрирование', 'Все задания', 'layer-group')
-        : header.set('Печать', 'Мои задания', 'list-check'),
+        ? header.set(() => t().nav.admin, () => t().orders.allJobs, 'layer-group')
+        : header.set(() => t().orders.print, () => t().nav.myOrders, 'list-check'),
     );
 
     effect((onCleanup) => {

@@ -2,7 +2,7 @@ import { Component, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { QueueEntry } from '../../core/api/models';
 import { formatDateTime, formatMeters, orderLabel } from '../../shared/format';
-import { ORDER_STATUS_LABELS } from '../orders/order-status';
+import { t } from '../../core/i18n/i18n';
 
 /** Строка очереди одного принтера: заказ и сколько ему там осталось напечатать. */
 export interface QueueRowData {
@@ -32,7 +32,7 @@ export interface QueueRowData {
           <span class="truncate text-ui font-medium">
             @if (entry.isMine && entry.orderId) {
               <a class="text-ink no-underline hover:text-acc-hi" [routerLink]="['/orders', entry.orderId]">
-                {{ orderLabel(entry.number) }} · {{ entry.title || 'без названия' }}
+                {{ orderLabel(entry.number) }} · {{ entry.title || t().common.untitledLower }}
               </a>
             } @else {
               {{ orderLabel(entry.number) }} · {{ entry.createdByName }}
@@ -45,13 +45,13 @@ export interface QueueRowData {
 
         <span class="truncate text-xs text-ink-6">
           @if (entry.isMine) {
-            <span class="text-acc-t">ваше задание</span> ·
+            <span class="text-acc-t">{{ t().queue.mine }}</span> ·
           } @else if (entry.createdByDepartment) {
             {{ entry.createdByDepartment }} ·
           }
-          {{ statusLabels[entry.status] }} · создано {{ formatDateTime(entry.createdAt) }}
+          {{ t().orderStatus[entry.status] }} · {{ t().queue.created(formatDateTime(entry.createdAt)) }}
           @if (showRoll() && entry.status !== 'Printing') {
-            · {{ formatMeters(entry.rollLengthMm) }} рулона
+            {{ t().queue.roll(formatMeters(entry.rollLengthMm)) }}
           }
         </span>
 
@@ -78,5 +78,5 @@ export class QueueRow {
   protected readonly orderLabel = orderLabel;
   protected readonly formatDateTime = formatDateTime;
   protected readonly formatMeters = formatMeters;
-  protected readonly statusLabels = ORDER_STATUS_LABELS;
+  protected readonly t = t;
 }

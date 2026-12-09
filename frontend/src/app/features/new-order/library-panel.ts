@@ -8,6 +8,7 @@ import { DrawingViewer } from '../../shared/ui/drawing-viewer.service';
 import { SheetThumb } from '../../shared/ui/sheet-thumb';
 import { OrderDraft } from './order-draft';
 import {FaIconComponent} from '@fortawesome/angular-fontawesome';
+import { t } from '../../core/i18n/i18n';
 
 const PAGE_SIZE = 20;
 
@@ -17,6 +18,7 @@ const PAGE_SIZE = 20;
   templateUrl: './library-panel.html',
 })
 export class LibraryPanel {
+  protected readonly t = t;
   private readonly api = inject(DrawingsApi);
   protected readonly draft = inject(OrderDraft);
   protected readonly formats = inject(FormatsService);
@@ -65,7 +67,7 @@ export class LibraryPanel {
     try {
       this.draft.add(await this.api.uploadPages(drawing.uploadId));
     } catch (error) {
-      this.error.set(problemMessage(error, 'Не удалось получить листы комплекта.'));
+      this.error.set(problemMessage(error, t().library.setFailed));
     } finally {
       this.addingUpload.set(null);
     }

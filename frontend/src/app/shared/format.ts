@@ -1,41 +1,46 @@
-const numberFormat = new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 1 });
+import { locale, t } from '../core/i18n/i18n';
+
+export { plural } from '../core/i18n/ru';
+
+/** Форматы чисел и дат - по одному на локаль, создаются при первом обращении. */
+const formats = new Map<string, Intl.NumberFormat | Intl.DateTimeFormat>();
+
+function cached<T extends Intl.NumberFormat | Intl.DateTimeFormat>(key: string, create: (locale: string) => T): T {
+  const id = `${key}:${locale()}`;
+  let format = formats.get(id) as T | undefined;
+  if (!format) {
+    format = create(locale());
+    formats.set(id, format);
+  }
+  return format;
+}
+
+const numberFormat = () => cached('number', (l) => new Intl.NumberFormat(l, { maximumFractionDigits: 1 }));
 
 /** 12 979 364 → «12,4 МБ» */
 export function formatBytes(bytes: number): string {
+  const units = t().units;
   return bytes < 1024 * 1024
-    ? `${numberFormat.format(bytes / 1024)} КБ`
-    : `${numberFormat.format(bytes / 1024 / 1024)} МБ`;
+    ? `${numberFormat().format(bytes / 1024)} ${units.kb}`
+    : `${numberFormat().format(bytes / 1024 / 1024)} ${units.mb}`;
 }
-
-/** Русские окончания: plural(3, 'лист', 'листа', 'листов') → «листа» */
-export function plural(count: number, one: string, few: string, many: string): string {
-  const mod10 = count % 10;
-  const mod100 = count % 100;
-  if (mod10 === 1 && mod100 !== 11) return one;
-  if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return few;
-  return many;
-}
-
-const metersFormat = new Intl.NumberFormat('ru-RU', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 /** 4321 → «4,32 м» */
 export function formatMeters(millimeters: number): string {
-  return `${metersFormat.format(millimeters / 1000)} м`;
+  const format = cached('meters', (l) => new Intl.NumberFormat(l, { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
+  return `${format.format(millimeters / 1000)} ${t().units.m}`;
 }
 
 /** 1001 → «ПЧ-1001» */
 export function orderLabel(number: number): string {
-  return `ПЧ-${number}`;
+  return t().orderLabel(number);
 }
-
-const dateTimeFormat = new Intl.DateTimeFormat('ru-RU', {
-  day: 'numeric',
-  month: 'short',
-  hour: '2-digit',
-  minute: '2-digit',
-});
 
 /** «29 сент., 14:05» - в часовом поясе пользователя */
 export function formatDateTime(iso: string): string {
-  return dateTimeFormat.format(new Date(iso));
+  const format = cached(
+    'dateTime',
+    (l) => new Intl.DateTimeFormat(l, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }),
+  );
+  return format.format(new Date(iso));
 }

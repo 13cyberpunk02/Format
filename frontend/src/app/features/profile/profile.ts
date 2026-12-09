@@ -4,7 +4,7 @@ import { problemMessage } from '../../core/api/problem';
 import { CurrentUser } from '../../core/auth/auth.models';
 import { AuthService } from '../../core/auth/auth.service';
 import { PageHeader } from '../../core/page-header';
-import { ROLE_LABELS } from '../admin/users/user-labels';
+import { t } from '../../core/i18n/i18n';
 import { ChangePasswordForm } from './change-password-form';
 import {FaIconComponent} from '@fortawesome/angular-fontawesome';
 
@@ -28,7 +28,7 @@ export class Profile {
       .join(''),
   );
 
-  protected readonly roleLabels = ROLE_LABELS;
+  protected readonly t = t;
 
   protected readonly passwordChanged = signal(false);
   protected readonly confirmingLogoutAll = signal(false);
@@ -36,7 +36,7 @@ export class Profile {
   protected readonly logoutError = signal<string | null>(null);
 
   constructor() {
-    inject(PageHeader).set('Учётная запись', 'Профиль');
+    inject(PageHeader).set(() => t().profile.crumb, () => t().profile.title);
   }
 
   protected async logoutEverywhere(): Promise<void> {
@@ -45,7 +45,7 @@ export class Profile {
     try {
       await this.auth.logoutEverywhere();
     } catch (error) {
-      this.logoutError.set(problemMessage(error, 'Не удалось завершить сеансы.'));
+      this.logoutError.set(problemMessage(error, t().profile.logoutFailed));
       this.logoutBusy.set(false);
     }
   }

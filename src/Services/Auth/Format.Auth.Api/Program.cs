@@ -1,3 +1,4 @@
+using Format.Auth.Api;
 using System.Text.Json.Serialization;
 using System.Threading.RateLimiting;
 using Format.Auth.Api.Data;
@@ -77,6 +78,13 @@ if (app.Environment.IsDevelopment())
     using var scope = app.Services.CreateScope();
     await scope.ServiceProvider.GetRequiredService<AuthDbContext>().Database.MigrateAsync();
 }
+
+// Язык сообщений об ошибках - из заголовка Accept-Language, который ставит интерфейс
+app.Use((context, next) =>
+{
+    Lang.Use(context.Request.Headers.AcceptLanguage);
+    return next();
+});
 
 app.UseRateLimiter();
 

@@ -1,6 +1,7 @@
 import {Component, ElementRef, inject, signal, viewChild} from '@angular/core';
 import {FormatsService} from '../../core/formats.service';
 import {FaIconComponent} from '@fortawesome/angular-fontawesome';
+import { t } from '../../core/i18n/i18n';
 
 @Component({
   selector: 'app-rules-dialog',
@@ -10,6 +11,7 @@ import {FaIconComponent} from '@fortawesome/angular-fontawesome';
   ]
 })
 export class RulesDialog {
+  protected readonly t = t;
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
   private readonly formatsService = inject(FormatsService);
 

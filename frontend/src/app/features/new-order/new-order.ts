@@ -6,7 +6,8 @@ import { PrintApi } from '../../core/api/print.api';
 import { problemMessage } from '../../core/api/problem';
 import { FormatsService } from '../../core/formats.service';
 import { PageHeader } from '../../core/page-header';
-import { formatMeters, plural } from '../../shared/format';
+import { formatMeters } from '../../shared/format';
+import { t } from '../../core/i18n/i18n';
 import { DraftList } from './draft-list';
 import { LibraryPanel } from './library-panel';
 import { DraftItem, OrderDraft } from './order-draft';
@@ -31,13 +32,13 @@ export class NewOrder {
   private readonly printStatus = inject(PrintStatusService);
   private readonly router = inject(Router);
 
-  protected readonly plural = plural;
+  protected readonly t = t;
   protected readonly formatMeters = formatMeters;
 
   protected readonly source = signal<Source>('upload');
-  protected readonly sources: { value: Source; label: string; icon: string }[] = [
-    { value: 'upload', label: 'Загрузить', icon: 'cloud-arrow-up' },
-    { value: 'library', label: 'Из загруженных', icon: 'folder-open' },
+  protected readonly sources: { value: Source; label: () => string; icon: string }[] = [
+    { value: 'upload', label: () => t().newOrder.upload, icon: 'cloud-arrow-up' },
+    { value: 'library', label: () => t().newOrder.library, icon: 'folder-open' },
   ];
 
   /** Перфорация настроена на сервере. */
@@ -56,9 +57,9 @@ export class NewOrder {
 
   /** Печатать всё чёрно-белым. По умолчанию цветные листы идут в цвете. */
   protected readonly monochrome = signal(false);
-  protected readonly colorModes: { value: boolean; label: string }[] = [
-    { value: false, label: 'Как в чертеже' },
-    { value: true, label: 'Чёрно-белая' },
+  protected readonly colorModes: { value: boolean; label: () => string }[] = [
+    { value: false, label: () => t().newOrder.colorAuto },
+    { value: true, label: () => t().newOrder.colorMono },
   ];
 
   private readonly requestItems = computed<PrintItemRequest[]>(() =>
@@ -96,7 +97,7 @@ export class NewOrder {
 
   protected readonly previewError = computed(() => {
     const error = this.preview.error();
-    return error ? problemMessage(error, 'Не удалось рассчитать раскладку.') : null;
+    return error ? problemMessage(error, t().newOrder.previewFailed) : null;
   });
 
   /** Чертежи, которые удалили из хранилища, пока они лежали в черновике. */
@@ -130,9 +131,9 @@ export class NewOrder {
   /** То же название, что подставит сервер, если поле оставить пустым. */
   protected readonly defaultTitle = computed(() => {
     const groups = this.draft.groups();
-    if (groups.length === 0) return 'Название задания';
+    if (groups.length === 0) return t().newOrder.title;
     const first = groups[0].fileName.replace(/\.pdf$/i, '');
-    return groups.length === 1 ? first : `${first} и ещё ${groups.length - 1}`;
+    return groups.length === 1 ? first : t().newOrder.defaultTitle(first, groups.length - 1);
   });
 
   protected readonly submitting = signal(false);
@@ -143,7 +144,7 @@ export class NewOrder {
   );
 
   constructor() {
-    inject(PageHeader).set('Черновик задания', 'Новое задание на печать');
+    inject(PageHeader).set(() => t().newOrder.crumb, () => t().newOrder.pageTitle);
     this.formats.load();
   }
 
@@ -170,7 +171,7 @@ export class NewOrder {
       this.monochrome.set(false);
       await this.router.navigate(['/orders', order.id]);
     } catch (error) {
-      this.submitError.set(problemMessage(error, 'Не удалось отправить задание.'));
+      this.submitError.set(problemMessage(error, t().newOrder.sendFailed));
     } finally {
       this.submitting.set(false);
     }

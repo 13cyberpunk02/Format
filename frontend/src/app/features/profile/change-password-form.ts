@@ -4,6 +4,7 @@ import { problemMessage } from '../../core/api/problem';
 import { AuthService } from '../../core/auth/auth.service';
 import {Revealable} from '../../shared/ui/revealable';
 import {FaIconComponent} from '@fortawesome/angular-fontawesome';
+import { fieldMessage, t } from '../../core/i18n/i18n';
 
 @Component({
   selector: 'app-change-password-form',
@@ -14,7 +15,7 @@ import {FaIconComponent} from '@fortawesome/angular-fontawesome';
       <label class="flex flex-col gap-1.5">
         <span class="flex items-center gap-1.5 text-meta text-ink-5">
           <fa-icon class="icon" icon="key" />
-          Текущий пароль
+          {{ t().profile.current }}
         </span>
         <input
           class="field"
@@ -24,13 +25,13 @@ import {FaIconComponent} from '@fortawesome/angular-fontawesome';
           [attr.aria-invalid]="current.touched() && current.invalid()"
         />
         @if (current.touched() && current.invalid()) {
-          <span class="text-xs text-warn">{{ current.errors()[0]?.message }}</span>
+          <span class="text-xs text-warn">{{ fieldMessage(current.errors()[0]?.message) }}</span>
         }
       </label>
 
       @let next = passwordForm.newPassword();
       <label class="flex flex-col gap-1.5">
-        <span class="text-meta text-ink-5">Новый пароль</span>
+        <span class="text-meta text-ink-5">{{ t().profile.next }}</span>
         <div class="relative">
           <input
             #nextInput="revealable"
@@ -43,7 +44,7 @@ import {FaIconComponent} from '@fortawesome/angular-fontawesome';
           <button
             type="button"
             class="absolute inset-y-0 right-0 grid w-11 place-items-center text-ink-6 hover:text-ink"
-            [attr.aria-label]="nextInput.visible() ? 'Скрыть пароль' : 'Показать пароль'"
+            [attr.aria-label]="nextInput.visible() ? t().common.hidePassword : t().common.showPassword"
             [attr.aria-pressed]="nextInput.visible()"
             (click)="nextInput.toggle()"
           >
@@ -51,14 +52,14 @@ import {FaIconComponent} from '@fortawesome/angular-fontawesome';
           </button>
         </div>
         @if (next.touched() && next.invalid()) {
-          <span class="text-xs text-warn">{{ next.errors()[0]?.message }}</span>
+          <span class="text-xs text-warn">{{ fieldMessage(next.errors()[0]?.message) }}</span>
         } @else {
-          <span class="text-xs text-ink-6">Не короче 8 символов. Лучше несколько слов, чем сложные символы.</span>
+          <span class="text-xs text-ink-6">{{ t().profile.nextHint }}</span>
         }
       </label>
 
       <label class="flex flex-col gap-1.5">
-        <span class="text-meta text-ink-5">Новый пароль ещё раз</span>
+        <span class="text-meta text-ink-5">{{ t().profile.confirm }}</span>
         <div class="relative">
           <input
             #confirmInput="revealable"
@@ -71,7 +72,7 @@ import {FaIconComponent} from '@fortawesome/angular-fontawesome';
           <button
             type="button"
             class="absolute inset-y-0 right-0 grid w-11 place-items-center text-ink-6 hover:text-ink"
-            [attr.aria-label]="confirmInput.visible() ? 'Скрыть пароль' : 'Показать пароль'"
+            [attr.aria-label]="confirmInput.visible() ? t().common.hidePassword : t().common.showPassword"
             [attr.aria-pressed]="confirmInput.visible()"
             (click)="confirmInput.toggle()"
           >
@@ -80,7 +81,7 @@ import {FaIconComponent} from '@fortawesome/angular-fontawesome';
         </div>
 
         @if (mismatch()) {
-          <span class="text-xs text-warn">Пароли не совпадают</span>
+          <span class="text-xs text-warn">{{ t().profile.mismatch }}</span>
         }
       </label>
 
@@ -89,7 +90,7 @@ import {FaIconComponent} from '@fortawesome/angular-fontawesome';
       }
 
       <button type="submit" class="btn-primary" [disabled]="busy()">
-        {{ busy() ? 'Сохраняем…' : 'Сменить пароль' }}
+        {{ busy() ? t().common.saving : t().profile.submit }}
       </button>
     </form>
   `,
@@ -102,10 +103,10 @@ export class ChangePasswordForm {
   protected readonly model = signal({ currentPassword: '', newPassword: '', confirm: '' });
 
   protected readonly passwordForm = form(this.model, (path) => {
-    required(path.currentPassword, { message: 'Введите текущий пароль' });
-    required(path.newPassword, { message: 'Введите новый пароль' });
-    required(path.confirm, { message: 'Введите новый пароль еще раз' });
-    minLength(path.newPassword, 8, { message: 'Не короче 8 символов' });
+    required(path.currentPassword, { message: 'currentRequired' });
+    required(path.newPassword, { message: 'nextRequired' });
+    required(path.confirm, { message: 'confirmRequired' });
+    minLength(path.newPassword, 8, { message: 'passwordShort' });
   });
 
   /** Повтор показываем как ошибку, только когда в нём уже что-то введено. */
@@ -114,6 +115,8 @@ export class ChangePasswordForm {
     return confirm.length > 0 && confirm !== newPassword;
   });
 
+  protected readonly t = t;
+  protected readonly fieldMessage = fieldMessage;
   protected readonly busy = signal(false);
   protected readonly error = signal<string | null>(null);
 
@@ -124,7 +127,7 @@ export class ChangePasswordForm {
     await submit(this.passwordForm, async () => {
       const { currentPassword, newPassword, confirm } = this.model();
       if (confirm !== newPassword) {
-        this.error.set('Повторите новый пароль без ошибок.');
+        this.error.set(t().profile.repeatExactly);
         return undefined;
       }
 
@@ -133,7 +136,7 @@ export class ChangePasswordForm {
         await this.auth.changePassword(currentPassword, newPassword);
         this.changed.emit();
       } catch (error) {
-        this.error.set(problemMessage(error, 'Не удалось сменить пароль.'));
+        this.error.set(problemMessage(error, t().profile.failed));
       } finally {
         this.busy.set(false);
       }

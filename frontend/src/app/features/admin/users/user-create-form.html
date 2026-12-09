@@ -1,7 +1,7 @@
 <form class="flex flex-col gap-3.5" novalidate (submit)="onSubmit($event)">
   @let emailField = userForm.email();
   <label class="flex flex-col gap-1.5">
-    <span class="text-meta text-ink-5">Рабочая почта</span>
+    <span class="text-meta text-ink-5">{{ t().users.email }}</span>
     <input
       class="field"
       type="email"
@@ -11,44 +11,44 @@
       [attr.aria-invalid]="emailField.touched() && emailField.invalid()"
     />
     @if (emailField.touched() && emailField.invalid()) {
-      <span class="text-xs text-warn">{{ emailField.errors()[0]?.message }}</span>
+      <span class="text-xs text-warn">{{ fieldMessage(emailField.errors()[0]?.message) }}</span>
     }
   </label>
 
   @let nameField = userForm.displayName();
   <label class="flex flex-col gap-1.5">
-    <span class="text-meta text-ink-5">ФИО</span>
+    <span class="text-meta text-ink-5">{{ t().users.fullName }}</span>
     <input
       class="field"
-      placeholder="Иванов Иван Иванович"
+      [placeholder]="t().users.namePlaceholder"
       [formField]="userForm.displayName"
       [attr.aria-invalid]="nameField.touched() && nameField.invalid()"
     />
     @if (nameField.touched() && nameField.invalid()) {
-      <span class="text-xs text-warn">{{ nameField.errors()[0]?.message }}</span>
+      <span class="text-xs text-warn">{{ fieldMessage(nameField.errors()[0]?.message) }}</span>
     }
   </label>
 
   @let departmentField = userForm.department();
   <label class="flex flex-col gap-1.5">
-    <span class="text-meta text-ink-5">Отдел</span>
+    <span class="text-meta text-ink-5">{{ t().users.department }}</span>
     <input
       class="field"
-      placeholder="Проектный отдел · АР"
+      [placeholder]="t().users.departmentPlaceholder"
       [formField]="userForm.department"
       [attr.aria-invalid]="departmentField.touched() && departmentField.invalid()"
     />
     @if (departmentField.touched() && departmentField.invalid()) {
-      <span class="text-xs text-warn">{{ departmentField.errors()[0]?.message }}</span>
+      <span class="text-xs text-warn">{{ fieldMessage(departmentField.errors()[0]?.message) }}</span>
     }
   </label>
 
   @let passwordField = userForm.password();
   <label class="flex flex-col gap-1.5">
     <span class="flex items-baseline justify-between">
-      <span class="text-meta text-ink-5">Пароль</span>
+      <span class="text-meta text-ink-5">{{ t().users.password }}</span>
       <button type="button" class="flex items-center gap-1 text-xs text-acc-t hover:text-acc-hi" (click)="regeneratePassword()">
-        <fa-icon class="icon" icon="dice" /> сгенерировать другой
+        <fa-icon class="icon" icon="dice" /> {{ t().users.regenerate }}
       </button>
     </span>
     <input
@@ -58,15 +58,15 @@
       [attr.aria-invalid]="passwordField.touched() && passwordField.invalid()"
     />
     @if (passwordField.touched() && passwordField.invalid()) {
-      <span class="text-xs text-warn">{{ passwordField.errors()[0]?.message }}</span>
+      <span class="text-xs text-warn">{{ fieldMessage(passwordField.errors()[0]?.message) }}</span>
     }
   </label>
 
   <label class="flex flex-col gap-1.5">
-    <span class="text-meta text-ink-5">Роль</span>
+    <span class="text-meta text-ink-5">{{ t().users.role }}</span>
     <select class="field" [formField]="userForm.role">
-      <option value="User">Сотрудник</option>
-      <option value="Admin">Администратор</option>
+      <option value="User">{{ t().users.roleUser }}</option>
+      <option value="Admin">{{ t().users.roleAdmin }}</option>
     </select>
   </label>
 
@@ -77,9 +77,9 @@
   }
 
   <div class="flex gap-2.5 pt-1">
-    <button type="button" class="btn-ghost flex-1" (click)="cancelled.emit()">Отмена</button>
+    <button type="button" class="btn-ghost flex-1" (click)="cancelled.emit()">{{ t().common.cancel }}</button>
     <button type="submit" class="btn-primary flex-1" [disabled]="busy()">
-      {{ busy() ? 'Создаём…' : 'Создать' }}
+      {{ busy() ? t().users.creating : t().users.create }}
     </button>
   </div>
 </form>

@@ -16,7 +16,7 @@
         <button
           type="button"
           class="grid size-10 place-items-center rounded-field border border-line-2 text-ink-3 lg:hidden"
-          aria-label="Открыть меню"
+          [attr.aria-label]="t().nav.openMenu"
           (click)="menuOpen.set(true)"
         >
           <fa-icon icon="bars" />
@@ -37,6 +37,7 @@
       </div>
 
       <div class="flex flex-wrap items-center gap-2.5">
+        <app-lang-switch />
         <app-theme-switch />
         <button
           type="button"
@@ -44,14 +45,14 @@
           (click)="rules().open()"
         >
           <fa-icon class="icon" icon="circle-info" />
-          Правила печати
+          {{ t().nav.rules }}
         </button>
         <a
           routerLink="/new"
           class="flex items-center gap-2 rounded-full bg-acc px-[18px] py-2.5 text-[13px] font-semibold text-on-acc no-underline hover:text-on-acc hover:no-underline"
         >
           <fa-icon class="icon" icon="plus" />
-          Новое задание
+          {{ t().nav.newOrder }}
         </a>
       </div>
     </header>

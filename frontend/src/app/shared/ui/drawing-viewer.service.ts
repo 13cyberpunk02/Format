@@ -1,6 +1,7 @@
 import { Service, inject, signal } from '@angular/core';
 import { DrawingsApi } from '../../core/api/drawings.api';
 import { Drawing } from '../../core/api/models';
+import { t } from '../../core/i18n/i18n';
 
 /** Что показать в просмотре чертежа. */
 export interface ViewRequest {
@@ -35,7 +36,7 @@ export class DrawingViewer {
   showDrawing(drawing: Drawing): void {
     this.show({
       fileName:
-        drawing.pageCount > 1 ? `${drawing.fileName} · лист ${drawing.pageNumber}` : drawing.fileName,
+        drawing.pageCount > 1 ? t().order.fileWithSheet(drawing.fileName, drawing.pageNumber) : drawing.fileName,
       load: () => this.api.file(drawing.id),
       format: drawing.format,
     });

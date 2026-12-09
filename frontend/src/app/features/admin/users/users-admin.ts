@@ -9,7 +9,8 @@ import { formatDateTime } from '../../../shared/format';
 import { Modal } from '../../../shared/ui/modal';
 import { CreatedUser, UserCreateForm } from './user-create-form';
 import { UserEditForm } from './user-edit-form';
-import {ACCOUNT_STATUS_ICONS, ACCOUNT_STATUS_LABELS, ROLE_ICONS, ROLE_LABELS} from './user-labels';
+import { ACCOUNT_STATUS_ICONS, ROLE_ICONS } from './user-labels';
+import { t } from '../../../core/i18n/i18n';
 import {FaIconComponent} from '@fortawesome/angular-fontawesome';
 import {isPrinterProblem} from '../../../shared/printer-state';
 
@@ -51,12 +52,11 @@ export class UsersAdmin {
   protected readonly rowError = signal<string | null>(null);
   protected readonly busyId = signal<string | null>(null);
 
-  protected readonly roleLabels = ROLE_LABELS;
-  protected readonly statusLabels = ACCOUNT_STATUS_LABELS;
+  protected readonly t = t;
   protected readonly formatDateTime = formatDateTime;
 
   constructor() {
-    inject(PageHeader).set('Администрирование', 'Пользователи');
+    inject(PageHeader).set(() => t().nav.admin, () => t().nav.users);
   }
 
   protected openCreate(): void {
@@ -73,7 +73,7 @@ export class UsersAdmin {
   protected onCreated({ user, password }: CreatedUser): void {
     this.createModal().close();
     this.users.reload();
-    this.notice.set({ text: `${user.displayName} (${user.email}) добавлен. Передайте ему пароль:`, password });
+    this.notice.set({ text: t().users.created(user.displayName, user.email), password });
   }
 
   protected onSaved(user: AdminUser, passwordChanged: string | null): void {
@@ -81,8 +81,8 @@ export class UsersAdmin {
     this.users.reload();
     this.notice.set(
       passwordChanged
-        ? { text: `Изменения для ${user.displayName} сохранены. Новый пароль:`, password: passwordChanged }
-        : { text: `Изменения для ${user.displayName} сохранены.` },
+        ? { text: t().users.savedWithPassword(user.displayName), password: passwordChanged }
+        : { text: t().users.saved(user.displayName) },
     );
   }
 
@@ -93,7 +93,7 @@ export class UsersAdmin {
       await this.api.update(user.id, { status: user.status === 'Disabled' ? 'Active' : 'Disabled' });
       this.users.reload();
     } catch (error) {
-      this.rowError.set(problemMessage(error, 'Не удалось изменить статус.'));
+      this.rowError.set(problemMessage(error, t().users.statusFailed));
     } finally {
       this.busyId.set(null);
     }

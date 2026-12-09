@@ -1,4 +1,4 @@
-import { Component, effect, inject, input } from '@angular/core';
+import { Component, inject, input } from '@angular/core';
 import { PageHeader } from '../core/page-header';
 
 /** Временный экран: показывает, на каком шаге он появится. */
@@ -20,6 +20,6 @@ export class Placeholder {
 
   constructor() {
     const header = inject(PageHeader);
-    effect(() => header.set(this.crumb(), this.title()));
+    header.set(() => this.crumb(), () => this.title());
   }
 }

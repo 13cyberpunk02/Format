@@ -40,8 +40,8 @@ public static class DrawingEndpoints
         if (file.Length == 0 || !await HasPdfSignatureAsync(file, ct))
             return Results.Problem(
                 statusCode: StatusCodes.Status422UnprocessableEntity,
-                title: "Это не PDF",
-                detail: "Чертежи принимаются только в формате PDF.");
+                title: Lang.T("Это не PDF", "Not a PDF"),
+                detail: Lang.T("Чертежи принимаются только в формате PDF.", "Drawings are accepted only as PDF."));
 
         var uploadId = Guid.NewGuid();
         var uploadedAt = DateTimeOffset.UtcNow;
@@ -85,7 +85,7 @@ public static class DrawingEndpoints
         {
             return Results.Problem(
                 statusCode: StatusCodes.Status422UnprocessableEntity,
-                title: "Некорректный PDF",
+                title: Lang.T("Некорректный PDF", "Invalid PDF"),
                 detail: ex.Message);
         }
         catch
@@ -98,8 +98,8 @@ public static class DrawingEndpoints
         if (created.Count == 0)
             return Results.Problem(
                 statusCode: StatusCodes.Status422UnprocessableEntity,
-                title: "Нет подходящих страниц",
-                detail: "Ни одна страница файла не может быть напечатана.",
+                title: Lang.T("Нет подходящих страниц", "No suitable pages"),
+                detail: Lang.T("Ни одна страница файла не может быть напечатана.", "None of the pages in the file can be printed."),
                 extensions: new Dictionary<string, object?> { ["rejectedPages"] = rejected });
 
         db.Drawings.AddRange(created);
@@ -127,7 +127,7 @@ public static class DrawingEndpoints
         if (ids.Count > 500)
             return Results.Problem(
                 statusCode: StatusCodes.Status400BadRequest,
-                title: "Слишком много чертежей в одном запросе (максимум 500).");
+                title: Lang.T("Слишком много чертежей в одном запросе (максимум 500).", "Too many drawings in one request (500 at most)."));
 
         if (ids.Count == 0)
             return Results.Ok(Array.Empty<DrawingDto>());
@@ -187,8 +187,8 @@ public static class DrawingEndpoints
             if (known is null)
                 return Results.Problem(
                     statusCode: StatusCodes.Status400BadRequest,
-                    title: "Неизвестный формат",
-                    detail: $"Формат «{format}» не поддерживается.");
+                    title: Lang.T("Неизвестный формат", "Unknown format"),
+                    detail: Lang.T($"Формат «{format}» не поддерживается.", $"The format «{format}» is not supported."));
 
             query = query.Where(d => d.FormatName == known.Name);
         }
@@ -249,8 +249,8 @@ public static class DrawingEndpoints
 
             return Results.Problem(
                 statusCode: StatusCodes.Status404NotFound,
-                title: "Файл не найден",
-                detail: "Файл чертежа отсутствует в хранилище.");
+                title: Lang.T("Файл не найден", "File not found"),
+                detail: Lang.T("Файл чертежа отсутствует в хранилище.", "The drawing file is missing from storage."));
         }
 
         var disposition = new ContentDispositionHeaderValue(download ? "attachment" : "inline")
@@ -281,7 +281,7 @@ public static class DrawingEndpoints
         if (ownerId != user.GetUserId() && !user.IsAdmin())
             return Results.Problem(
                 statusCode: StatusCodes.Status403Forbidden,
-                title: "Нельзя удалить чужой чертёж");
+                title: Lang.T("Нельзя удалить чужой чертёж", "You cannot delete someone else’s drawing"));
 
         await db.Drawings.Where(d => d.Id == id).ExecuteDeleteAsync(ct);
         await DeleteFilesAsync(files, [id], loggerFactory);
@@ -309,7 +309,7 @@ public static class DrawingEndpoints
         if (pages.Any(p => p.UploadedById != userId) && !user.IsAdmin())
             return Results.Problem(
                 statusCode: StatusCodes.Status403Forbidden,
-                title: "Нельзя удалить чужой комплект");
+                title: Lang.T("Нельзя удалить чужой комплект", "You cannot delete someone else’s set"));
 
         await db.Drawings.Where(d => d.UploadId == uploadId).ExecuteDeleteAsync(ct);
         await DeleteFilesAsync(files, pages.Select(p => p.Id), loggerFactory);
@@ -334,6 +334,6 @@ public static class DrawingEndpoints
             return drawing.FileName;
 
         var name = Path.GetFileNameWithoutExtension(drawing.FileName);
-        return $"{name} (лист {drawing.PageNumber} из {drawing.PageCount}, {drawing.FormatName}).pdf";
+        return Lang.T($"{name} (лист {drawing.PageNumber} из {drawing.PageCount}, {drawing.FormatName}).pdf", $"{name} (sheet {drawing.PageNumber} of {drawing.PageCount}, {drawing.FormatName}).pdf");
     }
 }

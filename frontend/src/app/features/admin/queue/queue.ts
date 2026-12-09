@@ -9,12 +9,12 @@ import { PrintStatusService } from '../../../core/print-status.service';
 import { translateCupsMessage } from '../../../shared/cups-messages';
 import { formatDateTime, orderLabel } from '../../../shared/format';
 import {
-  PRINTER_STATE_LABELS,
   isPrinterProblem,
   PRINTER_STATE_ICONS,
   printerKindIcon
 } from '../../../shared/printer-state';
 import {FaIconComponent} from '@fortawesome/angular-fontawesome';
+import { t } from '../../../core/i18n/i18n';
 
 const REFRESH_MS = 5_000;
 
@@ -60,12 +60,12 @@ export class Queue {
 
   protected readonly orderLabel = orderLabel;
   protected readonly formatDateTime = formatDateTime;
-  protected readonly stateLabels = PRINTER_STATE_LABELS;
+  protected readonly t = t;
   protected readonly isProblem = isPrinterProblem;
   protected readonly translate = translateCupsMessage;
 
   constructor() {
-    inject(PageHeader).set('Администрирование', 'Очередь цеха');
+    inject(PageHeader).set(() => t().nav.admin, () => t().nav.adminQueue);
 
     // Экран оператора: обновляем постоянно, пока он открыт
     effect((onCleanup) => {
@@ -90,7 +90,7 @@ export class Queue {
       await this.printApi.retry(order.id);
       this.queue.reload();
     } catch (error) {
-      this.error.set(problemMessage(error, `Не удалось повторить ${orderLabel(order.number)}.`));
+      this.error.set(problemMessage(error, t().adminQueue.retryFailed(orderLabel(order.number))));
     } finally {
       this.retrying.set(null);
     }

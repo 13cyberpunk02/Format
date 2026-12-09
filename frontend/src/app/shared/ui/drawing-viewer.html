@@ -12,7 +12,7 @@
       <div class="flex min-w-0 flex-col gap-0.5">
         <h2 id="viewer-title" class="truncate font-serif text-heading font-normal">{{ request()?.fileName }}</h2>
         @if (pageCount() > 1) {
-          <span class="text-xs text-ink-6">лист {{ pageNumber() }} из {{ pageCount() }}</span>
+          <span class="text-xs text-ink-6">{{ t().draft.sheetOf(pageNumber(), pageCount()) }}</span>
         }
       </div>
 
@@ -22,7 +22,7 @@
             <button
               type="button"
               class="btn-ghost px-3 py-1.5 text-xs"
-              aria-label="Предыдущий лист"
+              [attr.aria-label]="t().viewer.prevSheet"
               [disabled]="pageNumber() <= 1"
               (click)="goTo(pageNumber() - 1)"
             >
@@ -31,7 +31,7 @@
             <button
               type="button"
               class="btn-ghost px-3 py-1.5 text-xs"
-              aria-label="Следующий лист"
+              [attr.aria-label]="t().viewer.nextSheet"
               [disabled]="pageNumber() >= pageCount()"
               (click)="goTo(pageNumber() + 1)"
             >
@@ -41,22 +41,22 @@
         }
 
         <div class="flex items-center gap-1">
-          <button type="button" class="btn-ghost px-3 py-1.5 text-xs" aria-label="Уменьшить" [disabled]="!canZoomOut()" (click)="zoomOut()">
+          <button type="button" class="btn-ghost px-3 py-1.5 text-xs" [attr.aria-label]="t().viewer.zoomOut" [disabled]="!canZoomOut()" (click)="zoomOut()">
             <fa-icon icon="magnifying-glass-minus" />
           </button>
-          <span class="w-14 text-center font-mono text-xs text-ink-5" title="Масштаб относительно натуральной величины листа">
+          <span class="w-14 text-center font-mono text-xs text-ink-5" [title]="t().viewer.zoomHint">
             {{ percent() === null ? '-' : percent() + '%' }}
           </span>
-          <button type="button" class="btn-ghost px-3 py-1.5 text-xs" aria-label="Увеличить" [disabled]="!canZoomIn()" (click)="zoomIn()">
+          <button type="button" class="btn-ghost px-3 py-1.5 text-xs" [attr.aria-label]="t().viewer.zoomIn" [disabled]="!canZoomIn()" (click)="zoomIn()">
             <fa-icon icon="magnifying-glass-plus" />
           </button>
           <button type="button" class="btn-ghost flex items-center gap-1.5 px-3 py-1.5 text-xs" [disabled]="!canZoomOut()" (click)="fit()">
-            <fa-icon class="icon" icon="expand" /> Вписать
+            <fa-icon class="icon" icon="expand" /> {{ t().viewer.fit }}
           </button>
         </div>
 
         <button type="button" class="btn-ghost flex items-center gap-1.5 px-3 py-1.5 text-xs" (click)="close()">
-          <fa-icon class="icon" icon="xmark" /> Закрыть
+          <fa-icon class="icon" icon="xmark" /> {{ t().common.close }}
         </button>
       </div>
     </div>
@@ -77,7 +77,7 @@
         <div #sheet class="inline-grid min-h-full min-w-full place-items-center p-4"></div>
 
         @if (status() === 'loading') {
-          <div class="absolute inset-0 grid place-items-center text-[13px] text-ink-6">Открываем чертёж…</div>
+          <div class="absolute inset-0 grid place-items-center text-[13px] text-ink-6">{{ t().viewer.opening }}</div>
         } @else if (status() === 'error') {
           <div class="absolute inset-0 grid place-items-center p-6">
             <span class="flex max-w-[420px] items-start gap-2 text-[13px] text-warn" role="alert">
@@ -92,25 +92,25 @@
       <aside class="flex max-h-[42%] w-full shrink-0 flex-col gap-4 overflow-y-auto border-t border-line-3 p-5 lg:max-h-none lg:w-[330px] lg:border-t-0 lg:border-l">
         @if (info(); as sheetInfo) {
           <div class="flex flex-col gap-1">
-            <span class="text-xs text-ink-6">Размер листа</span>
+            <span class="text-xs text-ink-6">{{ t().viewer.sheetSize }}</span>
             <span class="font-mono text-heading">{{ sheetInfo.size }}</span>
           </div>
 
           @if (sheetInfo.rejection; as reason) {
             <div class="flex flex-col gap-1.5 rounded-tile border border-warn-bd bg-warn-bg px-3.5 py-3" role="status">
               <span class="flex items-center gap-1.5 text-[13px] font-medium text-warn">
-                <fa-icon class="icon" icon="triangle-exclamation" /> Лист не принят к печати
+                <fa-icon class="icon" icon="triangle-exclamation" /> {{ t().viewer.notAccepted }}
               </span>
               <span class="text-[13px] leading-relaxed text-ink-3">{{ reason }}</span>
             </div>
           } @else if (sheetInfo.accepted; as format) {
             <div class="flex flex-col gap-2 text-[13px] text-ink-5">
               <div class="flex justify-between gap-3">
-                <span>Формат</span><span class="font-mono text-ink">{{ format.name }}</span>
+                <span>{{ t().viewer.format }}</span><span class="font-mono text-ink">{{ format.name }}</span>
               </div>
               <div class="flex justify-between gap-3">
-                <span>Печатает</span>
-                <span class="text-ink">{{ format.printer === 'office' ? 'офисный принтер' : 'плоттер' }}</span>
+                <span>{{ t().viewer.printer }}</span>
+                <span class="text-ink">{{ format.printer === 'office' ? t().viewer.office : t().viewer.plotter }}</span>
               </div>
             </div>
           }
@@ -118,17 +118,17 @@
           @if (sheetInfo.match; as match) {
             <div class="flex flex-col gap-2 rounded-tile border border-line-3 bg-surf-1 px-3.5 py-3 text-[13px] text-ink-5">
               <div class="flex justify-between gap-3">
-                <span>{{ sheetInfo.accepted ? 'Размер по формату' : 'Ближайший формат' }}</span>
+                <span>{{ sheetInfo.accepted ? t().viewer.byFormat : t().viewer.nearest }}</span>
                 <span class="text-ink">
                   <span class="font-mono">{{ match.format.name }}</span> · {{ match.format.shortSide }} × {{ match.format.longSide }}
                 </span>
               </div>
               <div class="flex justify-between gap-3">
-                <span>По короткой стороне</span>
+                <span>{{ t().viewer.shortSide }}</span>
                 <span class="font-mono" [class]="sheetInfo.differs ? 'text-ink' : 'text-ink-5'">{{ sheetInfo.deltaShort }}</span>
               </div>
               <div class="flex justify-between gap-3">
-                <span>По длинной стороне</span>
+                <span>{{ t().viewer.longSide }}</span>
                 <span class="font-mono" [class]="sheetInfo.differs ? 'text-ink' : 'text-ink-5'">{{ sheetInfo.deltaLong }}</span>
               </div>
             </div>
@@ -138,31 +138,26 @@
               <span class="text-meta leading-relaxed text-ink-5">
                 @if (sheetInfo.rejection) {
                   @if (match.format.isPrintable) {
-                    Чтобы напечатать, пересохраните лист в размере
+                    {{ t().viewer.resaveBefore }}
                     <b class="font-medium text-ink">{{ match.format.name }}
-                      ({{ match.format.shortSide }} × {{ match.format.longSide }} мм)</b>
-                    в программе, где он сделан, и загрузите заново. Если чертёж задуман другого размера, выберите
-                    подходящий формат в «Правилах печати».
+                      ({{ match.format.shortSide }} × {{ match.format.longSide }} {{ t().units.mm }})</b>
+                    {{ t().viewer.resaveAfter }}
                   } @else {
-                    Лист шире рулона плоттера. Разделите чертёж на части или уменьшите масштаб при сохранении в PDF,
-                    затем загрузите заново.
+                    {{ t().viewer.tooWide }}
                   }
                 } @else if (sheetInfo.accepted && sheetInfo.differs) {
                   @if (sheetInfo.overflow > 0) {
-                    <b class="font-medium text-warn">Лист выходит за рамки {{ match.format.name }} на
-                      {{ sheetInfo.overflow }} мм.</b>
-                    Офисный принтер печатает в масштабе 1:1 на листе {{ match.format.name }}: то, что у самых краёв,
-                    не напечатается. Проверьте, нет ли там рамки или штампа.
+                    <b class="font-medium text-warn">{{ t().viewer.overflow(match.format.name, sheetInfo.overflow) }}</b>
+                    {{ t().viewer.overflowHint(match.format.name) }}
                   } @else if (match.format.printer === 'office') {
-                    Лист чуть меньше {{ match.format.name }}. Печатается в масштабе 1:1 целиком.
+                    {{ t().viewer.smaller(match.format.name) }}
                   } @else {
-                    Размер отличается от {{ match.format.name }} - так бывает у сканов. Лист печатается в масштабе
-                    1:1 целиком: место на рулоне отводится по его настоящему размеру.
+                    {{ t().viewer.differs(match.format.name) }}
                   }
                 } @else if (sheetInfo.accepted) {
-                  Размер точно совпадает с форматом. Лист печатается в масштабе 1:1.
+                  {{ t().viewer.exact }}
                 } @else {
-                  Формат этого листа сервис определяет при загрузке по размеру страницы, с небольшим допуском.
+                  {{ t().viewer.detectHint }}
                 }
               </span>
             </div>
@@ -170,7 +165,7 @@
 
           @if (rejectedPages().length > 1) {
             <div class="flex flex-col gap-2">
-              <span class="text-xs text-ink-6">Не приняты листы</span>
+              <span class="text-xs text-ink-6">{{ t().viewer.rejectedSheets }}</span>
               <div class="flex flex-wrap gap-1.5">
                 @for (number of rejectedPages(); track number) {
                   <button
@@ -186,11 +181,11 @@
             </div>
           }
         } @else if (status() === 'loading') {
-          <span class="text-[13px] text-ink-6">Определяем размер листа…</span>
+          <span class="text-[13px] text-ink-6">{{ t().viewer.measuring }}</span>
         }
 
         <span class="mt-auto text-2xs leading-relaxed text-ink-6">
-          Перетаскивайте лист мышью. Масштаб - кнопками, клавишами + и − или Ctrl с колесом мыши.
+          {{ t().viewer.help }}
         </span>
       </aside>
     </div>

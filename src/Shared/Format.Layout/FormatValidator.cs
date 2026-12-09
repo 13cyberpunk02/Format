@@ -20,8 +20,11 @@ public sealed class FormatValidator(PlotterSettings settings)
 
         if (format.ShortSide > settings.PrintableWidth)
             return FormatCheckResult.Fail(
-                $"Формат {format.Name} ({format.ShortSide:0}×{format.LongSide:0} мм) не помещается " +
-                $"на рулон плоттера шириной {settings.RollWidth:0} мм. Плоттер не может его напечатать.",
+                Lang.T(
+                    $"Формат {format.Name} ({format.ShortSide:0}×{format.LongSide:0} мм) не помещается " +
+                    $"на рулон плоттера шириной {settings.RollWidth:0} мм. Плоттер не может его напечатать.",
+                    $"The format {format.Name} ({format.ShortSide:0}×{format.LongSide:0} mm) does not fit " +
+                    $"on the {settings.RollWidth:0} mm plotter roll. The plotter cannot print it."),
                 format);
 
         return FormatCheckResult.Ok(format);
@@ -35,7 +38,7 @@ public sealed class FormatValidator(PlotterSettings settings)
 
         if (format is null)
             return FormatCheckResult.Fail(
-                $"Размер листа {widthMm:0}×{heightMm:0} мм не соответствует ни одному поддерживаемому формату.");
+                Lang.T($"Размер листа {widthMm:0}×{heightMm:0} мм не соответствует ни одному поддерживаемому формату.", $"The sheet size {widthMm:0}×{heightMm:0} mm does not match any supported format."));
 
         var check = Check(format);
         if (!check.IsValid || format.IsOffice)
@@ -45,8 +48,11 @@ public sealed class FormatValidator(PlotterSettings settings)
         var shortSide = Math.Min(widthMm, heightMm);
         if (shortSide > settings.PrintableWidth)
             return FormatCheckResult.Fail(
-                $"Лист {widthMm:0}×{heightMm:0} мм похож на {format.Name}, но его короткая сторона больше " +
-                $"печатной ширины рулона ({settings.PrintableWidth:0} мм). Плоттер не может его напечатать.",
+                Lang.T(
+                    $"Лист {widthMm:0}×{heightMm:0} мм похож на {format.Name}, но его короткая сторона больше " +
+                    $"печатной ширины рулона ({settings.PrintableWidth:0} мм). Плоттер не может его напечатать.",
+                    $"The sheet {widthMm:0}×{heightMm:0} mm looks like {format.Name}, but its short side is wider " +
+                    $"than the printable roll width ({settings.PrintableWidth:0} mm). The plotter cannot print it."),
                 format);
 
         return check;

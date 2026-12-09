@@ -6,6 +6,7 @@ import { UsersApi } from '../../../core/api/users.api';
 import { UserRole } from '../../../core/auth/auth.models';
 import { generatePassword } from '../../../shared/password';
 import {FaIconComponent} from '@fortawesome/angular-fontawesome';
+import { fieldMessage, t } from '../../../core/i18n/i18n';
 
 export interface CreatedUser {
   user: AdminUser;
@@ -32,14 +33,16 @@ export class UserCreateForm {
   });
 
   protected readonly userForm = form(this.model, (path) => {
-    required(path.email, { message: 'Укажите рабочую почту' });
-    email(path.email, { message: 'Это не похоже на адрес почты' });
-    required(path.displayName, { message: 'Укажите ФИО' });
-    required(path.department, { message: 'Укажите отдел' });
-    required(path.password, { message: 'Задайте пароль' });
-    minLength(path.password, 8, { message: 'Не короче 8 символов' });
+    required(path.email, { message: 'emailRequired' });
+    email(path.email, { message: 'emailInvalid' });
+    required(path.displayName, { message: 'nameRequired' });
+    required(path.department, { message: 'departmentRequired' });
+    required(path.password, { message: 'passwordRequired' });
+    minLength(path.password, 8, { message: 'passwordShort' });
   });
 
+  protected readonly t = t;
+  protected readonly fieldMessage = fieldMessage;
   protected readonly busy = signal(false);
   protected readonly error = signal<string | null>(null);
 
@@ -58,7 +61,7 @@ export class UserCreateForm {
         const user = await this.api.create(request);
         this.created.emit({ user, password: request.password });
       } catch (error) {
-        this.error.set(problemMessage(error, 'Не удалось создать пользователя.'));
+        this.error.set(problemMessage(error, t().users.createFailed));
       } finally {
         this.busy.set(false);
       }

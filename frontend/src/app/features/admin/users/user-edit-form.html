@@ -5,57 +5,57 @@
 
   @let nameField = userForm.displayName();
   <label class="flex flex-col gap-1.5">
-    <span class="text-meta text-ink-5">ФИО</span>
+    <span class="text-meta text-ink-5">{{ t().users.fullName }}</span>
     <input class="field" [formField]="userForm.displayName" [attr.aria-invalid]="nameField.touched() && nameField.invalid()" />
     @if (nameField.touched() && nameField.invalid()) {
-      <span class="text-xs text-warn">{{ nameField.errors()[0]?.message }}</span>
+      <span class="text-xs text-warn">{{ fieldMessage(nameField.errors()[0]?.message) }}</span>
     }
   </label>
 
   @let departmentField = userForm.department();
   <label class="flex flex-col gap-1.5">
-    <span class="text-meta text-ink-5">Отдел</span>
+    <span class="text-meta text-ink-5">{{ t().users.department }}</span>
     <input
       class="field"
       [formField]="userForm.department"
       [attr.aria-invalid]="departmentField.touched() && departmentField.invalid()"
     />
     @if (departmentField.touched() && departmentField.invalid()) {
-      <span class="text-xs text-warn">{{ departmentField.errors()[0]?.message }}</span>
+      <span class="text-xs text-warn">{{ fieldMessage(departmentField.errors()[0]?.message) }}</span>
     }
   </label>
 
   <div class="flex flex-wrap gap-3">
     <label class="flex min-w-[160px] flex-1 flex-col gap-1.5">
-      <span class="text-meta text-ink-5">Роль</span>
+      <span class="text-meta text-ink-5">{{ t().users.role }}</span>
       <select class="field disabled:opacity-60" [formField]="userForm.role">
-        <option value="User">Сотрудник</option>
-        <option value="Admin">Администратор</option>
+        <option value="User">{{ t().users.roleUser }}</option>
+        <option value="Admin">{{ t().users.roleAdmin }}</option>
       </select>
     </label>
     <label class="flex min-w-[160px] flex-1 flex-col gap-1.5">
-      <span class="text-meta text-ink-5">Статус</span>
+      <span class="text-meta text-ink-5">{{ t().users.status }}</span>
       <select class="field disabled:opacity-60" [formField]="userForm.status">
-        <option value="Active">Активен</option>
-        <option value="Disabled">Заблокирован</option>
-        <option value="PendingActivation">Ожидает активации</option>
+        <option value="Active">{{ t().users.statusActive }}</option>
+        <option value="Disabled">{{ t().users.statusDisabled }}</option>
+        <option value="PendingActivation">{{ t().users.statusPending }}</option>
       </select>
     </label>
   </div>
   @if (isSelf()) {
-    <span class="-mt-2 text-xs text-ink-6">Свою роль и статус изменить нельзя - это защита от случайной потери доступа.</span>
+    <span class="-mt-2 text-xs text-ink-6">{{ t().users.selfHint }}</span>
   }
 
   <label class="flex flex-col gap-1.5">
     <span class="flex items-baseline justify-between">
-      <span class="text-meta text-ink-5">Новый пароль</span>
-      <button type="button" class="text-xs text-acc-t hover:text-acc-hi" (click)="generate()">сгенерировать</button>
+      <span class="text-meta text-ink-5">{{ t().users.newPassword }}</span>
+      <button type="button" class="text-xs text-acc-t hover:text-acc-hi" (click)="generate()">{{ t().users.generate }}</button>
     </span>
     <input
       #passwordInput
       class="field font-mono"
       autocomplete="off"
-      placeholder="оставьте пустым, чтобы не менять"
+      [placeholder]="t().users.newPasswordPlaceholder"
       [value]="model().newPassword"
       (input)="model.update((m) => ({ ...m, newPassword: passwordInput.value }))"
       [attr.aria-invalid]="passwordError() !== null"
@@ -63,7 +63,7 @@
     @if (passwordError(); as message) {
       <span class="text-xs text-warn">{{ message }}</span>
     } @else if (model().newPassword) {
-      <span class="text-xs text-ink-6">Пользователь выйдет со всех устройств и войдёт с новым паролем.</span>
+      <span class="text-xs text-ink-6">{{ t().users.newPasswordHint }}</span>
     }
   </label>
 
@@ -74,9 +74,9 @@
   }
 
   <div class="flex gap-2.5 pt-1">
-    <button type="button" class="btn-ghost flex-1" (click)="cancelled.emit()">Отмена</button>
+    <button type="button" class="btn-ghost flex-1" (click)="cancelled.emit()">{{ t().common.cancel }}</button>
     <button type="submit" class="btn-primary flex-1" [disabled]="busy()">
-      {{ busy() ? 'Сохраняем…' : 'Сохранить' }}
+      {{ busy() ? t().common.saving : t().common.save }}
     </button>
   </div>
 </form>

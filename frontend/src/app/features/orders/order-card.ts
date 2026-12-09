@@ -12,14 +12,13 @@ import { formatDateTime, formatMeters, orderLabel } from '../../shared/format';
 import { DrawingViewer } from '../../shared/ui/drawing-viewer.service';
 import { SheetThumb } from '../../shared/ui/sheet-thumb';
 import {
-  JOB_STATUS_LABELS,
-  ORDER_STATUS_LABELS,
   StepState,
   buildTimeline,
   isActive,
   translateCupsMessage, JOB_STATUS_ICONS,
 } from './order-status';
 import {FaIconComponent} from '@fortawesome/angular-fontawesome';
+import { t } from '../../core/i18n/i18n';
 
 const REFRESH_MS = 5_000;
 
@@ -54,8 +53,7 @@ export class OrderCard {
   protected readonly orderLabel = orderLabel;
   protected readonly formatDateTime = formatDateTime;
   protected readonly formatMeters = formatMeters;
-  protected readonly statusLabels = ORDER_STATUS_LABELS;
-  protected readonly jobLabels = JOB_STATUS_LABELS;
+  protected readonly t = t;
   protected readonly translate = translateCupsMessage;
 
   protected readonly dotStyles: Record<StepState, string> = {
@@ -74,9 +72,12 @@ export class OrderCard {
     effect(() => {
       if (this.order.hasValue()) {
         const order = this.order.value();
-        header.set('Мои задания', `${orderLabel(order.number)} · ${order.title || 'без названия'}`);
+        header.set(
+          () => t().nav.myOrders,
+          () => `${orderLabel(order.number)} · ${order.title || t().common.untitledLower}`,
+        );
       } else {
-        header.set('Мои задания', 'Задание');
+        header.set(() => t().nav.myOrders, () => t().order.title);
       }
     });
 
@@ -89,12 +90,12 @@ export class OrderCard {
   }
 
   protected async cancel(): Promise<void> {
-    await this.runAction(() => this.printApi.cancel(this.id()), 'Не удалось отменить задание.');
+    await this.runAction(() => this.printApi.cancel(this.id()), t().order.cancelFailed);
     this.confirmingCancel.set(false);
   }
 
   protected async retry(): Promise<void> {
-    await this.runAction(() => this.printApi.retry(this.id()), 'Не удалось повторить задание.');
+    await this.runAction(() => this.printApi.retry(this.id()), t().order.retryFailed);
   }
 
   protected async download(item: OrderItem): Promise<void> {
@@ -103,7 +104,7 @@ export class OrderCard {
       const file = await this.drawingsApi.fetchFile(item.drawingId, true);
       saveBlob(file.blob, file.fileName);
     } catch (error) {
-      this.fileError.set(problemMessage(error, 'Не удалось получить файл.'));
+      this.fileError.set(problemMessage(error, t().order.fileFailed));
     }
   }
 
@@ -112,7 +113,7 @@ export class OrderCard {
     this.fileError.set(null);
     this.viewer.show({
       // В заказе может быть несколько листов одного файла - различаем их по номеру
-      fileName: items.filter((other) => other.fileName === item.fileName).length > 1 ? `${item.fileName} · лист ${item.pageNumber}` : item.fileName,
+      fileName: items.filter((other) => other.fileName === item.fileName).length > 1 ? t().order.fileWithSheet(item.fileName, item.pageNumber) : item.fileName,
       load: () => this.drawingsApi.file(item.drawingId),
       format: item.format,
     });

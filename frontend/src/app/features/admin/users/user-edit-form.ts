@@ -5,6 +5,7 @@ import { problemMessage } from '../../../core/api/problem';
 import { UsersApi } from '../../../core/api/users.api';
 import { UserRole } from '../../../core/auth/auth.models';
 import { generatePassword } from '../../../shared/password';
+import { fieldMessage, t } from '../../../core/i18n/i18n';
 
 @Component({
   selector: 'app-user-edit-form',
@@ -31,8 +32,8 @@ export class UserEditForm {
   }));
 
   protected readonly userForm = form(this.model, (path) => {
-    required(path.displayName, { message: 'Укажите ФИО' });
-    required(path.department, { message: 'Укажите отдел' });
+    required(path.displayName, { message: 'nameRequired' });
+    required(path.department, { message: 'departmentRequired' });
 
     // Свою роль и статус администратор менять не может
     disabled(path.role, { when: () => this.isSelf() });
@@ -41,9 +42,11 @@ export class UserEditForm {
 
   protected readonly passwordError = computed(() => {
     const password = this.model().newPassword;
-    return password.length > 0 && password.length < 8 ? 'Не короче 8 символов' : null;
+    return password.length > 0 && password.length < 8 ? t().fields.passwordShort : null;
   });
 
+  protected readonly t = t;
+  protected readonly fieldMessage = fieldMessage;
   protected readonly busy = signal(false);
   protected readonly error = signal<string | null>(null);
 
@@ -73,7 +76,7 @@ export class UserEditForm {
 
         this.saved.emit({ passwordChanged: newPassword || null });
       } catch (error) {
-        this.error.set(problemMessage(error, 'Не удалось сохранить изменения.'));
+        this.error.set(problemMessage(error, t().users.saveFailed));
       } finally {
         this.busy.set(false);
       }

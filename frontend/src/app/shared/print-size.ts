@@ -1,4 +1,5 @@
 import { FormatInfo, PrintItemRequest } from '../core/api/models';
+import { t } from '../core/i18n/i18n';
 
 /**
  * Размер печати, выбранный вручную вместо определённого по листу: формат из каталога или свой размер.
@@ -69,11 +70,11 @@ export function printSizeRequest(
 
 /** Ошибка своего размера для пользователя или null, если размер подходит. */
 export function customSizeError(widthMm: number, heightMm: number, printableWidthMm: number): string | null {
-  if (!Number.isFinite(widthMm) || !Number.isFinite(heightMm)) return 'Укажите ширину и высоту.';
+  if (!Number.isFinite(widthMm) || !Number.isFinite(heightMm)) return t().printSize.needBoth;
   const [short, long] = sides(widthMm, heightMm);
-  if (short < CUSTOM_MIN_MM) return `Каждая сторона - не меньше ${CUSTOM_MIN_MM} мм.`;
-  if (short > printableWidthMm) return `Короткая сторона - не больше ${Math.round(printableWidthMm)} мм, иначе не войдёт в рулон.`;
-  if (long > CUSTOM_MAX_LENGTH_MM) return `Длинная сторона - не больше ${CUSTOM_MAX_LENGTH_MM} мм.`;
+  if (short < CUSTOM_MIN_MM) return t().printSize.tooSmall(CUSTOM_MIN_MM);
+  if (short > printableWidthMm) return t().printSize.tooWide(Math.round(printableWidthMm));
+  if (long > CUSTOM_MAX_LENGTH_MM) return t().printSize.tooLong(CUSTOM_MAX_LENGTH_MM);
   return null;
 }
 

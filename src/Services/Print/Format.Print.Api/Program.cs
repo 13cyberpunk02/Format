@@ -73,6 +73,13 @@ if (app.Environment.IsDevelopment())
     app.MapOpenApi();
 }
 
+// Язык сообщений об ошибках - из заголовка Accept-Language, который ставит интерфейс
+app.Use((context, next) =>
+{
+    Lang.Use(context.Request.Headers.AcceptLanguage);
+    return next();
+});
+
 app.UseAuthentication();
 app.UseAuthorization();
 

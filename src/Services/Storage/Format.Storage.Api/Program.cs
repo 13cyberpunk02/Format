@@ -52,6 +52,13 @@ builder.Services.AddSingleton<IDrawingFileStore, S3DrawingFileStore>();
 
 var app = builder.Build();
 
+// Язык сообщений об ошибках - из заголовка Accept-Language, который ставит интерфейс
+app.Use((context, next) =>
+{
+    Lang.Use(context.Request.Headers.AcceptLanguage);
+    return next();
+});
+
 app.UseAuthentication();
 app.UseAuthorization();
 

@@ -4,11 +4,13 @@ import {Router} from '@angular/router';
 import {email, form, FormField, required, submit} from '@angular/forms/signals';
 import {problemMessage} from '../../core/api/problem';
 import {ThemeSwitch} from '../../shared/ui/theme-switch';
+import { LangSwitch } from '../../shared/ui/lang-switch';
+import { t } from '../../core/i18n/i18n';
 import {FaIconComponent} from '@fortawesome/angular-fontawesome';
 import {Revealable} from '../../shared/ui/revealable';
 
 @Component({
-  imports: [FormField, ThemeSwitch, FaIconComponent, Revealable],
+  imports: [FormField, ThemeSwitch, LangSwitch, FaIconComponent, Revealable],
   selector: 'app-login',
   templateUrl: './login.html',
 })
@@ -22,10 +24,19 @@ export class Login {
   protected readonly model = signal({ email: '', password: '' });
 
   protected readonly loginForm = form(this.model, (path) => {
-    required(path.email, { message: 'Укажите рабочую почту' });
-    email(path.email, { message: 'Это не похоже на адрес почты' });
-    required(path.password, { message: 'Введите пароль' });
+    required(path.email);
+    email(path.email);
+    required(path.password);
   });
+
+  protected readonly t = t;
+
+  /** Текст ошибки поля - по её виду, на языке интерфейса. */
+  protected fieldError(kind: string | undefined, password = false): string {
+    const text = t().login;
+    if (password) return text.passwordRequired;
+    return kind === 'email' ? text.emailInvalid : text.emailRequired;
+  }
 
   protected readonly busy = signal(false);
   protected readonly serverError = signal<string | null>(null);
@@ -41,7 +52,7 @@ export class Login {
         await this.auth.login(email, password);
         await this.router.navigateByUrl(this.safeReturnUrl());
       } catch (error) {
-        this.serverError.set(problemMessage(error, 'Не удалось войти. Попробуйте ещё раз.'));
+        this.serverError.set(problemMessage(error, t().login.failed));
       } finally {
         this.busy.set(false);
       }

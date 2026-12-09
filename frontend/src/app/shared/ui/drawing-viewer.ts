@@ -14,6 +14,7 @@ import {
 import { FaIconComponent } from '@fortawesome/angular-fontawesome';
 import type { PDFDocumentProxy, PDFPageProxy, RenderTask } from 'pdfjs-dist';
 import { problemMessage } from '../../core/api/problem';
+import { t } from '../../core/i18n/i18n';
 import { FormatsService } from '../../core/formats.service';
 import { formatDelta, nearestFormat, overflowMm } from '../format-match';
 import { POINTS_PER_MM, isPasswordError, isRenderCancelled, openPdf } from '../pdf/pdf-loader';
@@ -38,6 +39,7 @@ const CSS_PX_PER_POINT = 96 / 72;
   imports: [FaIconComponent],
 })
 export class DrawingViewerDialog {
+  protected readonly t = t;
   private readonly viewer = inject(DrawingViewer);
   private readonly formats = inject(FormatsService);
 
@@ -80,7 +82,7 @@ export class DrawingViewerDialog {
     const match = nearestFormat(size.width, size.height, accepted ? [accepted] : catalog);
 
     return {
-      size: `${Math.round(size.width)} × ${Math.round(size.height)} мм`,
+      size: `${Math.round(size.width)} × ${Math.round(size.height)} ${t().units.mm}`,
       rejection,
       accepted,
       match,
@@ -281,10 +283,10 @@ export class DrawingViewerDialog {
     this.status.set('error');
     this.error.set(
       isPasswordError(error)
-        ? 'PDF защищён паролем - показать его нельзя.'
+        ? t().viewer.password
         : error instanceof HttpErrorResponse && error.status === 404
-          ? 'Этого чертежа больше нет в хранилище: его удалили.'
-          : problemMessage(error, 'Не удалось открыть чертёж. Возможно, файл повреждён.'),
+          ? t().viewer.deleted
+          : problemMessage(error, t().viewer.failed),
     );
   }
 

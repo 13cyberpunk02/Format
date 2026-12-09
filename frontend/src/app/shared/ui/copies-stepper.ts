@@ -1,5 +1,6 @@
 import { Component, input, output } from '@angular/core';
 import {FaIconComponent} from '@fortawesome/angular-fontawesome';
+import { t } from '../../core/i18n/i18n';
 
 export const MIN_COPIES = 1;
 export const MAX_COPIES = 100;
@@ -11,7 +12,7 @@ export const MAX_COPIES = 100;
       <button
         type="button"
         class="grid size-[30px] place-items-center rounded-full bg-chip text-[15px] text-ink-2 disabled:opacity-40"
-        aria-label="Меньше копий"
+        [attr.aria-label]="t().copies.less"
         [disabled]="(value() ?? min) <= min"
         (click)="step(-1)"
       >
@@ -21,7 +22,7 @@ export const MAX_COPIES = 100;
       <button
         type="button"
         class="grid size-[30px] place-items-center rounded-full bg-chip text-[15px] text-ink-2 disabled:opacity-40"
-        aria-label="Больше копий"
+        [attr.aria-label]="t().copies.more"
         [disabled]="(value() ?? 0) >= max"
         (click)="step(1)"
       >
@@ -34,6 +35,7 @@ export const MAX_COPIES = 100;
   ]
 })
 export class CopiesStepper {
+  protected readonly t = t;
   /** null - у группы листов разное количество копий. */
   readonly value = input.required<number | null>();
   readonly valueChange = output<number>();

@@ -30,13 +30,13 @@ public sealed class PdfPageSplitter(FormatValidator validator)
         }
         catch (Exception ex)
         {
-            throw new InvalidPdfException("Файл не удалось прочитать как PDF: он повреждён или защищён паролем.", ex);
+            throw new InvalidPdfException(Lang.T("Файл не удалось прочитать как PDF: он повреждён или защищён паролем.", "The file could not be read as a PDF: it is damaged or password-protected."), ex);
         }
 
         using (source)
         {
             if (source.PageCount == 0)
-                throw new InvalidPdfException("В PDF нет ни одной страницы.");
+                throw new InvalidPdfException(Lang.T("В PDF нет ни одной страницы.", "The PDF has no pages."));
 
             for (var i = 0; i < source.PageCount; i++)
             {

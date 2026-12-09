@@ -1,7 +1,7 @@
 import { Component, inject, signal } from '@angular/core';
 import { FormatsService } from '../../core/formats.service';
 import { Drawing } from '../../core/api/models';
-import { plural } from '../../shared/format';
+import { t } from '../../core/i18n/i18n';
 import { overflowMm } from '../../shared/format-match';
 import { PrintSize, printSizePrinter, samePrintSize } from '../../shared/print-size';
 import { CopiesStepper } from '../../shared/ui/copies-stepper';
@@ -20,7 +20,7 @@ export class DraftList {
   protected readonly draft = inject(OrderDraft);
   protected readonly formats = inject(FormatsService);
   protected readonly viewer = inject(DrawingViewer);
-  protected readonly plural = plural;
+  protected readonly t = t;
 
   /** Свёрнутые комплекты. По умолчанию все развёрнуты. */
   protected readonly collapsed = signal<ReadonlySet<string>>(new Set());
@@ -66,6 +66,6 @@ export class DraftList {
     const printer = item.printSize
       ? printSizePrinter(item.printSize, this.formats.byName())
       : this.formats.printerOf(item.drawing.format);
-    return printer === 'office' ? 'принтер' : printer === 'plotter' ? 'плоттер' : '';
+    return printer === 'office' ? t().printer.office : printer === 'plotter' ? t().printer.plotter : '';
   }
 }

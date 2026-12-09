@@ -1,28 +1,12 @@
 import { JobStatus, Order, OrderStatus } from '../../core/api/models';
+import { t } from '../../core/i18n/i18n';
 export { translateCupsMessage } from '../../shared/cups-messages';
-
-export const ORDER_STATUS_LABELS: Record<OrderStatus, string> = {
-  Queued: 'в очереди',
-  Processing: 'отправляется',
-  Printing: 'печатается',
-  Completed: 'напечатано',
-  Failed: 'ошибка',
-  Cancelled: 'отменено',
-};
 
 export const ACTIVE_STATUSES: OrderStatus[] = ['Queued', 'Processing', 'Printing'];
 
 export function isActive(status: OrderStatus): boolean {
   return ACTIVE_STATUSES.includes(status);
 }
-
-export const JOB_STATUS_LABELS: Record<JobStatus, string> = {
-  Pending: 'в очереди принтера',
-  Completed: 'напечатано',
-  Failed: 'ошибка',
-  Cancelled: 'отменено',
-  Replaced: 'заменено при повторе',
-};
 
 export const JOB_STATUS_ICONS: Record<JobStatus, string> = {
   Pending: 'clock',
@@ -44,18 +28,19 @@ export interface TimelineStep {
 /** Ход выполнения заказа - из статуса и отметок времени. */
 export function buildTimeline(order: Order): TimelineStep[] {
   const { status } = order;
+  const text = t().timeline;
   const somethingPrinted = order.jobs.some((job) => job.status === 'Completed');
 
   const steps: TimelineStep[] = [
-    { label: 'Задание создано', time: order.createdAt, state: 'done' },
+    { label: text.created, time: order.createdAt, state: 'done' },
     {
       label:
-        status === 'Queued' ? 'Ждёт в очереди' : status === 'Processing' ? 'Собираем листы' : 'Листы собраны и отправлены',
+        status === 'Queued' ? text.waiting : status === 'Processing' ? text.composing : text.sent,
       time: order.startedAt,
       state: status === 'Queued' || status === 'Processing' ? 'now' : order.startedAt ? 'done' : 'next',
     },
     {
-      label: 'Печать',
+      label: text.printing,
       time: null,
       state: status === 'Printing' ? 'now' : status === 'Completed' || somethingPrinted ? 'done' : 'next',
     },
@@ -63,16 +48,16 @@ export function buildTimeline(order: Order): TimelineStep[] {
 
   switch (status) {
     case 'Completed':
-      steps.push({ label: 'Напечатано', time: order.completedAt, state: 'done' });
+      steps.push({ label: text.printed, time: order.completedAt, state: 'done' });
       break;
     case 'Failed':
-      steps.push({ label: 'Ошибка', time: order.completedAt, state: 'failed', note: order.error });
+      steps.push({ label: text.failed, time: order.completedAt, state: 'failed', note: order.error });
       break;
     case 'Cancelled':
-      steps.push({ label: 'Отменено', time: order.completedAt, state: 'cancelled' });
+      steps.push({ label: text.cancelled, time: order.completedAt, state: 'cancelled' });
       break;
     default:
-      steps.push({ label: 'Напечатано', time: null, state: 'next' });
+      steps.push({ label: text.printed, time: null, state: 'next' });
   }
 
   return steps;

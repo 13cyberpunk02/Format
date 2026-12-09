@@ -7,7 +7,8 @@ import { PageHeader } from '../../core/page-header';
 import { PrintStatusService } from '../../core/print-status.service';
 import { translateCupsMessage } from '../../shared/cups-messages';
 import { formatDateTime, formatMeters, orderLabel } from '../../shared/format';
-import {PRINTER_STATE_LABELS, isPrinterProblem, PRINTER_STATE_ICONS, printerKindIcon} from '../../shared/printer-state';
+import { isPrinterProblem, PRINTER_STATE_ICONS, printerKindIcon } from '../../shared/printer-state';
+import { t } from '../../core/i18n/i18n';
 import { StatusChip } from '../../shared/ui/status-chip';
 import { isActive } from '../orders/order-status';
 import {FaIconComponent} from '@fortawesome/angular-fontawesome';
@@ -42,22 +43,26 @@ export class Home {
 
   protected readonly stats = computed(() => {
     const summary = this.summary.hasValue() ? this.summary.value() : null;
+    const text = t().home;
     return [
-      { label: 'В работе', note: 'мои задания', icon: 'gear', value: summary ? String(summary.active) : '-', accent: true },
-      { label: 'Напечатано', note: 'за этот месяц', icon: 'circle-check', value: summary ? String(summary.completedSince) : '-', accent: false },
-      { label: 'Расход рулона', note: 'за этот месяц', icon: 'scroll', value: summary ? formatMeters(summary.rollMmSince) : '-', accent: false },
+      { label: text.active, note: text.activeNote, icon: 'gear', value: summary ? String(summary.active) : '-', accent: true },
+      { label: text.printed, note: text.thisMonth, icon: 'circle-check', value: summary ? String(summary.completedSince) : '-', accent: false },
+      { label: text.rollUsage, note: text.thisMonth, icon: 'scroll', value: summary ? formatMeters(summary.rollMmSince) : '-', accent: false },
     ];
   });
 
   protected readonly orderLabel = orderLabel;
   protected readonly formatDateTime = formatDateTime;
-  protected readonly stateLabels = PRINTER_STATE_LABELS;
+  protected readonly t = t;
   protected readonly isProblem = isPrinterProblem;
   protected readonly translate = translateCupsMessage;
 
   constructor() {
     const user = inject(AuthService).user();
-    inject(PageHeader).set(`${greeting()}, ${firstName(user?.displayName ?? '')}`, 'Печать чертежей');
+    inject(PageHeader).set(
+      () => t().home.crumb(greeting(), firstName(user?.displayName ?? '')),
+      () => t().home.title,
+    );
 
     // Пока среди последних заказов есть незавершённые - обновляем и список, и сводку
     effect((onCleanup) => {
@@ -75,10 +80,11 @@ export class Home {
 
 function greeting(): string {
   const hour = new Date().getHours();
-  if (hour < 5) return 'Доброй ночи';
-  if (hour < 12) return 'Доброе утро';
-  if (hour < 18) return 'Добрый день';
-  return 'Добрый вечер';
+  const text = t().home;
+  if (hour < 5) return text.night;
+  if (hour < 12) return text.morning;
+  if (hour < 18) return text.day;
+  return text.evening;
 }
 
 function firstName(displayName: string): string {

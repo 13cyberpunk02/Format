@@ -3,7 +3,8 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { DrawingsApi } from '../../core/api/drawings.api';
 import { RejectedPage } from '../../core/api/models';
 import { problemMessage } from '../../core/api/problem';
-import { formatBytes, plural } from '../../shared/format';
+import { formatBytes } from '../../shared/format';
+import { t } from '../../core/i18n/i18n';
 import { DrawingViewer } from '../../shared/ui/drawing-viewer.service';
 import { OrderDraft } from './order-draft';
 import {FaIconComponent} from '@fortawesome/angular-fontawesome';
@@ -43,7 +44,7 @@ export class UploadPanel {
   private nextKey = 0;
 
   protected readonly formatBytes = formatBytes;
-  protected readonly plural = plural;
+  protected readonly t = t;
 
   protected onDragEnter(event: DragEvent): void {
     event.preventDefault();
@@ -122,7 +123,7 @@ export class UploadPanel {
     } catch (error) {
       this.patch(key, {
         state: 'failed',
-        error: problemMessage(error, 'Не удалось загрузить файл.'),
+        error: problemMessage(error, t().upload.failed),
         rejected: rejectedFrom(error),
       });
     }
@@ -135,8 +136,8 @@ export class UploadPanel {
 
 function validate(file: File): string | null {
   const isPdf = file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf');
-  if (!isPdf) return 'Принимаются только PDF.';
-  if (file.size > MAX_FILE_BYTES) return 'Файл больше 200 МБ.';
+  if (!isPdf) return t().upload.onlyPdf;
+  if (file.size > MAX_FILE_BYTES) return t().upload.tooBig;
   return null;
 }
 

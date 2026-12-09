@@ -8,18 +8,18 @@
         (click)="setFilter(item.value)"
       >
         <fa-icon class="icon" [icon]="item.icon" />
-        {{ item.label }}
+        {{ t().orders.filter[item.value] }}
       </button>
     }
     @if (orders.hasValue()) {
-      <span class="ml-auto text-meta text-ink-6">всего: {{ orders.value().total }}</span>
+      <span class="ml-auto text-meta text-ink-6">{{ t().orders.total(orders.value().total) }}</span>
     }
   </div>
 
   @if (isAll()) {
     <form class="flex max-w-[480px] gap-2" (submit)="$event.preventDefault(); applySearch(searchInput.value)">
-      <input #searchInput class="field py-2.5" type="search" placeholder="Номер, название, автор или отдел" />
-      <button type="submit" class="btn-ghost shrink-0 py-2.5 text-[13px]">Найти</button>
+      <input #searchInput class="field py-2.5" type="search" [placeholder]="t().orders.search" />
+      <button type="submit" class="btn-ghost shrink-0 py-2.5 text-[13px]">{{ t().orders.find }}</button>
     </form>
   }
 
@@ -27,21 +27,21 @@
     <div class="overflow-x-auto">
       <div class="min-w-[900px]">
         <div class="gap-3 border-b border-line-3 px-5 py-3.5 text-xs text-ink-6" [class]="grid()">
-          <span>Номер</span>
-          <span>Задание</span>
+          <span>{{ t().orders.number }}</span>
+          <span>{{ t().orders.job }}</span>
           @if (isAll()) {
-            <span>Автор</span>
+            <span>{{ t().orders.author }}</span>
           }
-          <span>Листов</span>
-          <span>Форматы</span>
-          <span>Рулон</span>
-          <span>Статус</span>
+          <span>{{ t().orders.sheets }}</span>
+          <span>{{ t().orders.formats }}</span>
+          <span>{{ t().orders.roll }}</span>
+          <span>{{ t().orders.status }}</span>
         </div>
 
         @if (orders.error()) {
-          <div class="px-5 py-10 text-center text-[13px] text-warn">Не удалось загрузить задания.</div>
+          <div class="px-5 py-10 text-center text-[13px] text-warn">{{ t().orders.loadFailed }}</div>
         } @else if (!orders.hasValue()) {
-          <div class="px-5 py-10 text-center text-[13px] text-ink-6">Загружаем…</div>
+          <div class="px-5 py-10 text-center text-[13px] text-ink-6">{{ t().common.loading }}</div>
         } @else {
           @for (order of orders.value().items; track order.id) {
             <a
@@ -52,7 +52,7 @@
               <span class="font-mono text-meta text-acc-t">{{ orderLabel(order.number) }}</span>
 
               <span class="flex min-w-0 flex-col">
-                <span class="truncate text-ui font-medium">{{ order.title || 'Без названия' }}</span>
+                <span class="truncate text-ui font-medium">{{ order.title || t().common.untitled }}</span>
                 <span class="text-xs text-ink-6">{{ formatDateTime(order.createdAt) }}</span>
               </span>
 
@@ -66,7 +66,7 @@
               <span class="font-mono text-meta text-ink-5">
                 {{ order.sheetCount }}
                 @if (order.officeJobCount > 0) {
-                  <span class="text-ink-6" title="Документов на офисный принтер">+{{ order.officeJobCount }}</span>
+                  <span class="text-ink-6" [title]="t().orders.officeDocs">+{{ order.officeJobCount }}</span>
                 }
               </span>
 
@@ -82,10 +82,10 @@
             <div class="flex flex-col items-center gap-2 px-5 py-12 text-center">
               <fa-icon class="text-2xl text-ink-6" icon="inbox" />
               @if (isAll()) {
-                <span class="text-[13px] text-ink-6">Ничего не найдено.</span>
+                <span class="text-[13px] text-ink-6">{{ t().orders.nothing }}</span>
               } @else {
-                <span class="text-[13px] text-ink-6">Здесь пока пусто.</span>
-                <a routerLink="/new" class="text-[13px]">Отправить чертёж в печать →</a>
+                <span class="text-[13px] text-ink-6">{{ t().orders.empty }}</span>
+                <a routerLink="/new" class="text-[13px]">{{ t().orders.sendFirst }}</a>
               }
             </div>
           }
@@ -97,7 +97,7 @@
   @if (totalPages() > 1) {
     <div class="flex items-center justify-center gap-3">
       <button type="button" class="btn-ghost py-2 text-xs" [disabled]="page() === 1" (click)="page.set(page() - 1)">
-        <fa-icon class="icon" icon="chevron-left" /> Назад
+        <fa-icon class="icon" icon="chevron-left" /> {{ t().orders.prev }}
       </button>
       <span class="font-mono text-xs text-ink-6">{{ page() }} / {{ totalPages() }}</span>
       <button
@@ -106,7 +106,7 @@
         [disabled]="page() >= totalPages()"
         (click)="page.set(page() + 1)"
       >
-        Вперёд <fa-icon class="icon" icon="chevron-right" />
+        {{ t().orders.next }} <fa-icon class="icon" icon="chevron-right" />
       </button>
     </div>
   }

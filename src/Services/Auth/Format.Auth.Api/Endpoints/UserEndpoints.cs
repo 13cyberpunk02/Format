@@ -119,7 +119,7 @@ public static class UserEndpoints
         // Защита от того, чтобы единственный администратор случайно лишил себя доступа
         var isSelf = id == principal.GetUserId();
         if (isSelf && (request.Role is { } r && r != UserRole.Admin || request.Status is { } s && s != UserStatus.Active))
-            return BadRequest("Нельзя снять с себя роль администратора или заблокировать себя.");
+            return BadRequest(Lang.T("Нельзя снять с себя роль администратора или заблокировать себя.", "You cannot remove your own administrator role or block yourself."));
 
         if (request.DisplayName is not null)
         {
@@ -187,5 +187,5 @@ public static class UserEndpoints
         Results.Problem(statusCode: StatusCodes.Status400BadRequest, title: title);
 
     private static IResult EmailTaken() =>
-        Results.Problem(statusCode: StatusCodes.Status409Conflict, title: "Пользователь с такой почтой уже существует.");
+        Results.Problem(statusCode: StatusCodes.Status409Conflict, title: Lang.T("Пользователь с такой почтой уже существует.", "A user with this e-mail already exists."));
 }

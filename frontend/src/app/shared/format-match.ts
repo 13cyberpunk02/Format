@@ -1,4 +1,5 @@
 import { FormatInfo } from '../core/api/models';
+import { t } from '../core/i18n/i18n';
 
 /** Насколько лист отличается от формата из каталога. */
 export interface FormatMatch {
@@ -40,8 +41,9 @@ export function nearestFormat(
 /** +6 → «+6 мм», -3.4 → «−3 мм», 0.2 → «0 мм» */
 export function formatDelta(deltaMm: number): string {
   const rounded = Math.round(deltaMm);
-  if (rounded === 0) return '0 мм';
-  return `${rounded > 0 ? '+' : '−'}${Math.abs(rounded)} мм`;
+  const mm = t().units.mm;
+  if (rounded === 0) return `0 ${mm}`;
+  return `${rounded > 0 ? '+' : '−'}${Math.abs(rounded)} ${mm}`;
 }
 
 /** Меньше этого отличие от формата не считаем: погрешность экспорта в PDF. */

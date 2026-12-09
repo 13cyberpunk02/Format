@@ -15,21 +15,21 @@
 
       <div class="flex flex-col gap-2 text-[13px] text-ink-5">
         <div class="flex justify-between gap-3">
-          <span>Отдел</span><span class="text-right text-ink">{{ user.department || '-' }}</span>
+          <span>{{ t().profile.department }}</span><span class="text-right text-ink">{{ user.department || '-' }}</span>
         </div>
         <div class="flex justify-between gap-3">
-          <span>Роль</span><span class="text-ink">{{ roleLabels[user.role] }}</span>
+          <span>{{ t().profile.role }}</span><span class="text-ink">{{ t().users.roleName[user.role] }}</span>
         </div>
       </div>
 
       <div class="flex gap-2.5">
         <span class="w-1 shrink-0 self-stretch rounded-full bg-acc-bd-strong"></span>
-        <span class="text-meta leading-relaxed text-ink-5">Изменить ФИО или отдел может администратор сервиса.</span>
+        <span class="text-meta leading-relaxed text-ink-5">{{ t().profile.adminHint }}</span>
       </div>
     } @else if (me.error()) {
-      <span class="text-[13px] text-warn">Не удалось загрузить профиль.</span>
+      <span class="text-[13px] text-warn">{{ t().profile.loadFailed }}</span>
     } @else {
-      <span class="text-[13px] text-ink-6">Загружаем…</span>
+      <span class="text-[13px] text-ink-6">{{ t().common.loading }}</span>
     }
   </div>
 
@@ -38,16 +38,16 @@
     <div class="flex flex-col gap-4 rounded-card border border-line bg-surf-2 p-[22px]">
       <span class="flex items-center gap-2 font-serif text-heading">
         <fa-icon class="icon text-[17px] text-acc-t" icon="key" />
-        Смена пароля
+        {{ t().profile.changePassword }}
       </span>
 
       @if (passwordChanged()) {
         <div class="flex flex-col gap-3 rounded-tile border border-acc-bd-2 bg-acc-soft px-4 py-3.5">
           <span class="text-[13px] text-ink-2">
-            Пароль изменён. Все остальные сеансы завершены - на других устройствах нужно будет войти заново.
+            {{ t().profile.changed }}
           </span>
           <button type="button" class="self-start text-xs font-medium text-acc-t" (click)="passwordChanged.set(false)">
-            Сменить ещё раз
+            {{ t().profile.changeAgain }}
           </button>
         </div>
       } @else {
@@ -59,10 +59,10 @@
     <div class="flex flex-col gap-3 rounded-card border border-line bg-surf-2 p-[22px]">
       <span class="flex items-center gap-2 font-serif text-heading">
         <fa-icon class="icon text-[17px] text-acc-t" icon="right-from-bracket" />
-        Сеансы
+        {{ t().profile.sessions }}
       </span>
       <span class="text-[13px] leading-relaxed text-ink-5">
-        Если вы входили с чужого компьютера или потеряли ноутбук - завершите все сеансы. Выйти придётся и здесь.
+        {{ t().profile.sessionsHint }}
       </span>
 
       @if (logoutError(); as message) {
@@ -77,7 +77,7 @@
             [disabled]="logoutBusy()"
             (click)="confirmingLogoutAll.set(false)"
           >
-            Отмена
+            {{ t().common.cancel }}
           </button>
           <button
             type="button"
@@ -86,13 +86,13 @@
             (click)="logoutEverywhere()"
           >
             <fa-icon class="icon" icon="right-from-bracket" />
-            {{ logoutBusy() ? 'Завершаем…' : 'Да, выйти везде' }}
+            {{ logoutBusy() ? t().profile.ending : t().profile.yesEverywhere }}
           </button>
         </div>
       } @else {
         <button type="button" class="btn-ghost flex items-center justify-center gap-2 text-[13px]" (click)="confirmingLogoutAll.set(true)">
           <fa-icon class="icon" icon="right-from-bracket" />
-          Выйти на всех устройствах
+          {{ t().profile.logoutAll }}
         </button>
       }
     </div>

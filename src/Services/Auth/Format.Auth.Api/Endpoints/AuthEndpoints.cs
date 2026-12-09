@@ -57,7 +57,7 @@ public static class AuthEndpoints
         if (string.IsNullOrWhiteSpace(request.Email) || string.IsNullOrEmpty(request.Password))
             return Results.Problem(
                 statusCode: StatusCodes.Status400BadRequest,
-                title: "Укажите почту и пароль");
+                title: Lang.T("Укажите почту и пароль", "Enter your e-mail and password"));
 
         var email = User.NormalizeEmail(request.Email);
         var user = await db.Users.FirstOrDefaultAsync(u => u.Email == email, ct);
@@ -77,14 +77,14 @@ public static class AuthEndpoints
         if (user.Status == UserStatus.PendingActivation)
             return Results.Problem(
                 statusCode: StatusCodes.Status403Forbidden,
-                title: "Учётная запись не активирована",
-                detail: "Перейдите по ссылке из письма, которое пришло на вашу почту.");
+                title: Lang.T("Учётная запись не активирована", "The account is not activated"),
+                detail: Lang.T("Перейдите по ссылке из письма, которое пришло на вашу почту.", "Follow the link in the e-mail sent to you."));
 
         if (user.Status == UserStatus.Disabled)
             return Results.Problem(
                 statusCode: StatusCodes.Status403Forbidden,
-                title: "Учётная запись заблокирована",
-                detail: "Обратитесь к администратору.");
+                title: Lang.T("Учётная запись заблокирована", "The account is blocked"),
+                detail: Lang.T("Обратитесь к администратору.", "Contact the administrator."));
 
         // Алгоритм хэширования обновился (например, стало больше итераций) - перехэшируем по новым правилам
         if (check == PasswordVerificationResult.SuccessRehashNeeded)
@@ -171,7 +171,7 @@ public static class AuthEndpoints
     private static IResult InvalidCredentials() =>
         Results.Problem(
             statusCode: StatusCodes.Status401Unauthorized,
-            title: "Неверная почта или пароль");
+            title: Lang.T("Неверная почта или пароль", "Wrong e-mail or password"));
 
     private static async Task<IResult> GetMe(ClaimsPrincipal principal, AuthDbContext db, CancellationToken ct)
     {
@@ -198,7 +198,7 @@ public static class AuthEndpoints
             hasher.VerifyHashedPassword(user, user.PasswordHash, request.CurrentPassword) ==
             PasswordVerificationResult.Failed)
             return Results.Problem(statusCode: StatusCodes.Status400BadRequest,
-                title: "Текущий пароль указан неверно.");
+                title: Lang.T("Текущий пароль указан неверно.", "The current password is wrong."));
 
         var error = UserRules.ValidatePassword(request.NewPassword, user.Email);
         if (error is not null)
@@ -239,5 +239,5 @@ public static class AuthEndpoints
         });
 
     private static IResult SessionExpired() =>
-        Results.Problem(statusCode: StatusCodes.Status401Unauthorized, title: "Сессия истекла, войдите заново.");
+        Results.Problem(statusCode: StatusCodes.Status401Unauthorized, title: Lang.T("Сессия истекла, войдите заново.", "The session has expired, please sign in again."));
 }

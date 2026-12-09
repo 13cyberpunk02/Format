@@ -1,15 +1,15 @@
 <div class="flex flex-col gap-3 rounded-card border border-line bg-surf-2 p-4">
   <div class="flex flex-wrap gap-2">
     <form class="flex min-w-[200px] flex-1 gap-2" (submit)="$event.preventDefault(); applySearch(query.value)">
-      <input #query class="field py-2.5" type="search" placeholder="Поиск по имени файла" />
+      <input #query class="field py-2.5" type="search" [placeholder]="t().library.search" />
       <button type="submit" class="btn-ghost flex shrink-0 items-center gap-2 py-2.5 text-[13px]">
         <fa-icon class="icon" icon="magnifying-glass" />
-        Найти
+        {{ t().library.find }}
       </button>
     </form>
 
     <select #formatSelect class="field w-auto py-2.5" (change)="applyFormat(formatSelect.value)">
-      <option value="">Все форматы</option>
+      <option value="">{{ t().library.allFormats }}</option>
       @for (item of formats.all(); track item.name) {
         @if (item.isPrintable) {
           <option [value]="item.name">{{ item.name }}</option>
@@ -23,14 +23,14 @@
   }
 
   @if (drawings.isLoading()) {
-    <div class="py-8 text-center text-[13px] text-ink-6">Загружаем…</div>
+    <div class="py-8 text-center text-[13px] text-ink-6">{{ t().common.loading }}</div>
   } @else if (drawings.error()) {
-    <div class="py-8 text-center text-[13px] text-warn">Не удалось загрузить список чертежей.</div>
+    <div class="py-8 text-center text-[13px] text-warn">{{ t().library.loadFailed }}</div>
   } @else if (drawings.hasValue()) {
     @let result = drawings.value();
 
     @if (result.items.length === 0) {
-      <div class="py-8 text-center text-[13px] text-ink-6">Ничего не найдено.</div>
+      <div class="py-8 text-center text-[13px] text-ink-6">{{ t().library.nothing }}</div>
     }
 
     <div class="flex flex-col">
@@ -42,7 +42,7 @@
             <span class="truncate text-ui font-medium">{{ drawing.fileName }}</span>
             <span class="truncate text-xs text-ink-6">
               @if (drawing.pageCount > 1) {
-                лист {{ drawing.pageNumber }} из {{ drawing.pageCount }} ·
+                {{ t().draft.sheetOf(drawing.pageNumber, drawing.pageCount) }} ·
               }
               {{ drawing.uploadedByName }}
             </span>
@@ -53,8 +53,8 @@
           <button
             type="button"
             class="px-1 text-ink-6 hover:text-ink"
-            aria-label="Посмотреть чертёж"
-            title="Посмотреть чертёж"
+            [attr.aria-label]="t().common.view"
+            [title]="t().common.view"
             (click)="viewer.showDrawing(drawing)"
           >
             <fa-icon icon="eye" />
@@ -64,12 +64,12 @@
             @if (draft.drawingIds().has(drawing.id)) {
               <span class="flex items-center gap-1 text-xs text-acc-t">
                 <fa-icon class="icon" icon="check" />
-                в задании
+                {{ t().library.inJob }}
               </span>
             } @else {
               <button type="button" class="flex items-center gap-1 text-xs font-medium text-acc-t hover:text-acc-hi" (click)="draft.add([drawing])">
                 <fa-icon class="icon" icon="plus" />
-                Добавить
+                {{ t().library.add }}
               </button>
             }
             @if (drawing.pageCount > 1) {
@@ -79,7 +79,7 @@
                 [disabled]="addingUpload() === drawing.uploadId"
                 (click)="addWholeUpload(drawing)"
               >
-                весь комплект
+                {{ t().library.wholeSet }}
               </button>
             }
           </div>
@@ -90,7 +90,7 @@
     @if (totalPages() > 1) {
       <div class="flex items-center justify-between gap-3 border-t border-line-3 pt-3">
         <button type="button" class="btn-ghost py-2 text-xs" [disabled]="page() === 1" (click)="page.set(page() - 1)">
-          ← Назад
+          {{ t().library.prev }}
         </button>
         <span class="font-mono text-xs text-ink-6">{{ page() }} / {{ totalPages() }}</span>
         <button
@@ -99,7 +99,7 @@
           [disabled]="page() >= totalPages()"
           (click)="page.set(page() + 1)"
         >
-          Вперёд →
+          {{ t().library.next }}
         </button>
       </div>
     }

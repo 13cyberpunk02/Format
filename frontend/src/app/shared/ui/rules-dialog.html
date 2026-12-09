@@ -7,59 +7,41 @@
   <div class="flex max-h-[85vh] flex-col gap-5 overflow-y-auto p-6 *:shrink-0">
     <div class="flex items-start justify-between gap-4">
       <div class="flex flex-col gap-1">
-        <h2 id="rules-title" class="font-serif text-[24px] font-normal">Правила печати</h2>
-        <p class="text-[13px] text-ink-5">Как сервис раскладывает чертежи, чтобы тратить меньше бумаги.</p>
+        <h2 id="rules-title" class="font-serif text-[24px] font-normal">{{ t().rules.title }}</h2>
+        <p class="text-[13px] text-ink-5">{{ t().rules.subtitle }}</p>
       </div>
       <button type="button" class="btn-ghost flex items-center gap-1.5 px-3 py-1.5 text-xs" (click)="close()">
-        <fa-icon class="icon" icon="xmark" /> Закрыть
+        <fa-icon class="icon" icon="xmark" /> {{ t().common.close }}
       </button>
     </div>
 
     <ol class="flex flex-col gap-3 text-[13.5px] leading-relaxed text-ink-3">
-      <li class="flex gap-3">
-        <span class="font-mono text-acc-t">1</span>
-        <span><b class="font-medium text-ink">A4 и A3</b> печатаются на офисном принтере, остальные форматы - на плоттере Canon TM-300 с рулоном 914 мм.</span>
-      </li>
-      <li class="flex gap-3">
-        <span class="font-mono text-acc-t">2</span>
-        <span>Бумага на плоттере расходуется по длине рулона. Если длинная сторона чертежа помещается поперёк рулона (A4x3, A4x4, A3x3, A2, A1), чертёж <b class="font-medium text-ink">поворачивается</b>.</span>
-      </li>
-      <li class="flex gap-3">
-        <span class="font-mono text-acc-t">3</span>
-        <span>Несколько копий одного чертежа <b class="font-medium text-ink">печатаются парами</b> на одном листе - удобно резать. Две A2 дают лист A1. Исключение - A4x3.</span>
-      </li>
-      <li class="flex gap-3">
-        <span class="font-mono text-acc-t">4</span>
-        <span>Разные чертежи с одинаковой короткой стороной (A4x4–A4x9, A2, A3x4–A3x7) кладутся <b class="font-medium text-ink">рядом на один лист</b>, если это экономит бумагу. Более короткий центрируется по длине.</span>
-      </li>
-      <li class="flex gap-3">
-        <span class="font-mono text-acc-t">5</span>
-        <span>Масштаб всегда 1:1. Раскладку и расход рулона видно в конфигураторе ещё до отправки в печать.</span>
-      </li>
-      <li class="flex gap-3">
-        <span class="font-mono text-acc-t">6</span>
-        <span><b class="font-medium text-ink">Отсканированные чертежи</b> принимаются с отклонением до 50 мм от формата по каждой стороне. На плоттере такой лист печатается целиком: место на рулоне отводится по его настоящему размеру. Для A4 и A3 допуск меньше - 15 мм: офисный принтер не печатает больше листа, и если чертёж выходит за его рамки, сервис предупредит. Посмотреть лист и его отклонение можно кнопкой с глазом.</span>
-      </li>
+      @for (rule of t().rules.items; track $index) {
+        <li class="flex gap-3">
+          <span class="font-mono text-acc-t">{{ $index + 1 }}</span>
+          <span>{{ rule[0] }}@if (rule[1]) {<b class="font-medium text-ink">{{ rule[1] }}</b>}{{ rule[2] }}</span>
+        </li>
+      }
     </ol>
 
     <div class="overflow-hidden rounded-panel border border-line-3">
       <div class="grid grid-cols-[90px_1fr_1fr] gap-3 border-b border-line-3 bg-surf-1 px-4 py-2.5 text-xs text-ink-6">
-        <span>Формат</span><span>Размер, мм</span><span>Где печатается</span>
+        <span>{{ t().rules.format }}</span><span>{{ t().rules.size }}</span><span>{{ t().rules.where }}</span>
       </div>
 
       @if (formats.isLoading()) {
-        <div class="px-4 py-6 text-center text-[13px] text-ink-6">Загружаем форматы…</div>
+        <div class="px-4 py-6 text-center text-[13px] text-ink-6">{{ t().rules.loading }}</div>
       } @else if (formats.error()) {
-        <div class="px-4 py-6 text-center text-[13px] text-warn">Не удалось загрузить список форматов.</div>
+        <div class="px-4 py-6 text-center text-[13px] text-warn">{{ t().rules.loadFailed }}</div>
       } @else {
         @for (format of formats.value() ?? []; track format.name) {
           <div class="grid grid-cols-[90px_1fr_1fr] items-baseline gap-3 border-t border-line-4 px-4 py-2 first:border-t-0">
             <span class="font-mono text-meta" [class.text-ink-6]="!format.isPrintable">{{ format.name }}</span>
             <span class="font-mono text-xs text-ink-5">{{ format.shortSide }} × {{ format.longSide }}</span>
             @if (format.isPrintable) {
-              <span class="text-meta text-ink-4">{{ format.printer === 'office' ? 'офисный принтер' : 'плоттер' }}</span>
+              <span class="text-meta text-ink-4">{{ format.printer === 'office' ? t().rules.office : t().rules.plotter }}</span>
             } @else {
-              <span class="text-meta text-warn" [title]="format.reason ?? ''">не печатается</span>
+              <span class="text-meta text-warn" [title]="format.reason ?? ''">{{ t().rules.notPrinted }}</span>
             }
           </div>
         }

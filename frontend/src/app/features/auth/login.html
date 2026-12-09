@@ -4,28 +4,28 @@
   >
     <div class="flex flex-wrap items-center gap-3.5">
       <div class="flex items-center gap-2.5">
-        <div class="grid size-[30px] place-items-center rounded-[9px] bg-acc font-serif text-[17px] text-on-acc">Ф</div>
-        <span class="font-serif text-[21px]">Формат</span>
+        <div class="grid size-[30px] place-items-center rounded-[9px] bg-acc font-serif text-[17px] text-on-acc">{{ t().app.letter }}</div>
+        <span class="font-serif text-[21px]">{{ t().app.name }}</span>
       </div>
+      <app-lang-switch />
       <app-theme-switch />
     </div>
 
     <div class="flex max-w-[420px] flex-col gap-3">
-      <h1 class="font-serif text-display leading-[1.15] font-normal tracking-tight">Печать чертежей<br />для своих</h1>
+      <h1 class="font-serif text-display leading-[1.15] font-normal tracking-tight">{{ t().login.headline1 }}<br />{{ t().login.headline2 }}</h1>
       <p class="max-w-[360px] text-[15px] text-pretty text-ink-5">
-        Внутренний сервис печати: загрузите PDF и укажите число копий - формат, поворот и раскладку на рулоне
-        сервис подберёт сам.
+        {{ t().login.intro }}
       </p>
     </div>
 
     <div class="flex max-w-[420px] flex-wrap gap-2.5">
       <div class="flex flex-[1_1_120px] flex-col gap-0.5 rounded-tile border border-line bg-surf-3 px-4 py-3.5">
         <span class="font-mono text-[19px] text-acc-t">TM-300</span>
-        <span class="text-meta text-ink-5">рулон 914 мм</span>
+        <span class="text-meta text-ink-5">{{ t().login.roll }}</span>
       </div>
       <div class="flex flex-[1_1_120px] flex-col gap-0.5 rounded-tile border border-line bg-surf-3 px-4 py-3.5">
         <span class="font-mono text-[19px] text-acc-t">A4 → A0</span>
-        <span class="text-meta text-ink-5">формат определяется сам</span>
+        <span class="text-meta text-ink-5">{{ t().login.formatAuto }}</span>
       </div>
     </div>
   </div>
@@ -38,8 +38,8 @@
       (submit)="onSubmit($event)"
     >
       <div class="flex flex-col gap-1">
-        <h2 class="font-serif text-[25px] font-normal">Вход для сотрудников</h2>
-        <p class="text-[13px] text-ink-5">Рабочая почта и пароль от учётной записи сервиса.</p>
+        <h2 class="font-serif text-[25px] font-normal">{{ t().login.title }}</h2>
+        <p class="text-[13px] text-ink-5">{{ t().login.subtitle }}</p>
       </div>
 
       @if (serverError(); as message) {
@@ -52,7 +52,7 @@
       <div class="flex flex-col gap-3">
         @let emailField = loginForm.email();
         <label class="flex flex-col gap-1.5">
-          <span class="text-meta text-ink-5">Рабочая почта</span>
+          <span class="text-meta text-ink-5">{{ t().login.email }}</span>
           <input
             class="field"
             type="email"
@@ -62,13 +62,13 @@
             [attr.aria-invalid]="emailField.touched() && emailField.invalid()"
           />
           @if (emailField.touched() && emailField.invalid()) {
-            <span class="text-xs text-warn">{{ emailField.errors()[0]?.message }}</span>
+            <span class="text-xs text-warn">{{ fieldError(emailField.errors()[0]?.kind) }}</span>
           }
         </label>
 
         @let passwordField = loginForm.password();
         <label class="flex flex-col gap-1.5">
-          <span class="text-meta text-ink-5">Пароль</span>
+          <span class="text-meta text-ink-5">{{ t().login.password }}</span>
           <div class="relative">
             <input
               #passwordInput="revealable"
@@ -82,7 +82,7 @@
             <button
               type="button"
               class="absolute inset-y-0 right-0 grid w-11 place-items-center text-ink-6 hover:text-ink"
-              [attr.aria-label]="passwordInput.visible() ? 'Скрыть пароль' : 'Показать пароль'"
+              [attr.aria-label]="passwordInput.visible() ? t().common.hidePassword : t().common.showPassword"
               [attr.aria-pressed]="passwordInput.visible()"
               (click)="passwordInput.toggle()"
             >
@@ -90,17 +90,17 @@
             </button>
           </div>
           @if (passwordField.touched() && passwordField.invalid()) {
-            <span class="text-xs text-warn">{{ passwordField.errors()[0]?.message }}</span>
+            <span class="text-xs text-warn">{{ fieldError(passwordField.errors()[0]?.kind, true) }}</span>
           }
         </label>
       </div>
 
       <button type="submit" class="btn-primary flex items-center justify-center gap-2" [disabled]="busy()">
         <fa-icon class="icon" icon="arrow-right-to-bracket" />
-        {{ busy() ? 'Входим…' : 'Войти' }}
+        {{ busy() ? t().login.submitting : t().login.submit }}
       </button>
 
-      <p class="text-center text-xs text-ink-6">Доступ только для сотрудников · сервис бесплатный</p>
+      <p class="text-center text-xs text-ink-6">{{ t().login.footer }}</p>
     </form>
   </div>
 </section>

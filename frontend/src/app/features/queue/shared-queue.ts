@@ -5,8 +5,9 @@ import { PrinterStatus, QueueEntry, SharedQueue as SharedQueueData } from '../..
 import { PageHeader } from '../../core/page-header';
 import { PrintStatusService } from '../../core/print-status.service';
 import { translateCupsMessage } from '../../shared/cups-messages';
-import { orderLabel, plural } from '../../shared/format';
-import { PRINTER_STATE_LABELS, isPrinterProblem } from '../../shared/printer-state';
+import { orderLabel } from '../../shared/format';
+import { isPrinterProblem } from '../../shared/printer-state';
+import { t } from '../../core/i18n/i18n';
 import { QueueRow, QueueRowData } from './queue-row';
 
 const REFRESH_MS = 10_000;
@@ -52,13 +53,12 @@ export class SharedQueue {
   });
 
   protected readonly orderLabel = orderLabel;
-  protected readonly plural = plural;
-  protected readonly stateLabels = PRINTER_STATE_LABELS;
+  protected readonly t = t;
   protected readonly isProblem = isPrinterProblem;
   protected readonly translate = translateCupsMessage;
 
   constructor() {
-    inject(PageHeader).set('Печать', 'Очередь печати', 'hourglass-half');
+    inject(PageHeader).set(() => t().orders.print, () => t().nav.queue, 'hourglass-half');
 
     // Пока экран открыт, очередь обновляется сама
     effect((onCleanup) => {

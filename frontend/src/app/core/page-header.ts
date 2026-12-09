@@ -1,19 +1,35 @@
-import { Service, inject, signal } from '@angular/core';
+import { Service, computed, effect, inject, signal } from '@angular/core';
 import { Title } from '@angular/platform-browser';
+import { t } from './i18n/i18n';
 
-/** Текст шапки текущего экрана. Каждый экран задаёт его сам. */
+type Text = () => string;
+
+/**
+ * Текст шапки текущего экрана. Каждый экран задаёт его сам - функциями, которые читают словарь t(),
+ * чтобы шапка и заголовок вкладки менялись вместе с языком.
+ */
 @Service()
 export class PageHeader {
   private readonly documentTitle = inject(Title);
 
-  readonly crumb = signal('');
-  readonly title = signal('');
+  private readonly crumbText = signal<Text>(() => '');
+  private readonly titleText = signal<Text>(() => '');
+
+  readonly crumb = computed(() => this.crumbText()());
+  readonly title = computed(() => this.titleText()());
   readonly icon = signal<string | null>(null);
 
-  set(crumb: string, title: string, icon: string | null = null): void {
-    this.crumb.set(crumb);
-    this.title.set(title);
+  constructor() {
+    effect(() => {
+      const title = this.title();
+      const app = t().app.name;
+      this.documentTitle.setTitle(title ? `${title} · ${app}` : app);
+    });
+  }
+
+  set(crumb: Text, title: Text, icon: string | null = null): void {
+    this.crumbText.set(crumb);
+    this.titleText.set(title);
     this.icon.set(icon);
-    this.documentTitle.setTitle(title ? `${title} · Формат` : 'Формат');
   }
 }

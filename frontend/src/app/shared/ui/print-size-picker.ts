@@ -8,6 +8,7 @@ import {
   printScale,
   printSizeName,
 } from '../print-size';
+import { t } from '../../core/i18n/i18n';
 
 /** Ширина печати плоттера: рулон 914 мм без полей по 3 мм. Окончательно проверяет сервер. */
 const PRINTABLE_WIDTH_MM = 908;
@@ -24,38 +25,38 @@ const PRINTABLE_WIDTH_MM = 908;
         <select
           #select
           class="max-w-[190px] cursor-pointer rounded-full border border-line-2 bg-surf-1 py-1 pr-2 pl-2.5 text-xs text-ink-2 outline-none hover:bg-surf-hover focus:border-acc-bd-strong"
-          aria-label="Размер печати"
-          title="Размер печати: чертёж впишется в выбранный размер с сохранением пропорций"
+          [attr.aria-label]="t().printSize.label"
+          [title]="t().printSize.hint"
           (change)="choose(select.value); select.value = selectedKey()"
         >
           @if (mixed()) {
-            <option value="mixed" disabled [selected]="selectedKey() === 'mixed'">печать: разная</option>
+            <option value="mixed" disabled [selected]="selectedKey() === 'mixed'">{{ t().printSize.mixed }}</option>
           }
           <option value="auto" [selected]="selectedKey() === 'auto'">
-            печать: {{ detected() ? 'как лист · ' + detected() : 'как лист' }}
+            {{ detected() ? t().printSize.asSheetFormat(detected()) : t().printSize.asSheet }}
           </option>
           @if (customName(); as name) {
-            <option value="custom-current" [selected]="selectedKey() === 'custom-current'">печать: {{ name }} мм</option>
+            <option value="custom-current" [selected]="selectedKey() === 'custom-current'">{{ t().printSize.custom(name) }}</option>
           }
-          <optgroup label="Принтер">
+          <optgroup [label]="t().printSize.office">
             @for (format of officeFormats(); track format.name) {
               <option [value]="'format:' + format.name" [selected]="selectedKey() === 'format:' + format.name">
-                печать: {{ format.name }}
+                {{ t().printSize.format(format.name) }}
               </option>
             }
           </optgroup>
-          <optgroup label="Плоттер">
+          <optgroup [label]="t().printSize.plotter">
             @for (format of plotterFormats(); track format.name) {
               <option [value]="'format:' + format.name" [selected]="selectedKey() === 'format:' + format.name">
-                печать: {{ format.name }}
+                {{ t().printSize.format(format.name) }}
               </option>
             }
           </optgroup>
-          <option value="custom">свой размер…</option>
+          <option value="custom">{{ t().printSize.own }}</option>
         </select>
 
         @if (scaleLabel(); as label) {
-          <span class="chip font-mono" title="Масштаб чертежа при печати">{{ label }}</span>
+          <span class="chip font-mono" [title]="t().printSize.scale">{{ label }}</span>
         }
       </div>
 
@@ -70,8 +71,8 @@ const PRINTABLE_WIDTH_MM = 908;
             inputmode="numeric"
             min="50"
             class="w-[72px] rounded-field border border-line-2 bg-surf-2 px-2 py-1 font-mono text-xs outline-none focus:border-acc-bd-strong"
-            aria-label="Ширина, мм"
-            placeholder="ширина"
+            [attr.aria-label]="t().printSize.width"
+            [placeholder]="t().printSize.widthShort"
             [value]="draftWidth()"
           />
           <span class="text-xs text-ink-6">×</span>
@@ -81,18 +82,18 @@ const PRINTABLE_WIDTH_MM = 908;
             inputmode="numeric"
             min="50"
             class="w-[72px] rounded-field border border-line-2 bg-surf-2 px-2 py-1 font-mono text-xs outline-none focus:border-acc-bd-strong"
-            aria-label="Высота, мм"
-            placeholder="высота"
+            [attr.aria-label]="t().printSize.height"
+            [placeholder]="t().printSize.heightShort"
             [value]="draftHeight()"
           />
-          <span class="text-xs text-ink-6">мм</span>
-          <button type="submit" class="rounded-full bg-acc px-2.5 py-1 text-xs font-medium text-on-acc">ОК</button>
-          <button type="button" class="px-1 text-xs text-ink-6 hover:text-ink" (click)="editing.set(false)">отмена</button>
+          <span class="text-xs text-ink-6">{{ t().units.mm }}</span>
+          <button type="submit" class="rounded-full bg-acc px-2.5 py-1 text-xs font-medium text-on-acc">{{ t().printSize.ok }}</button>
+          <button type="button" class="px-1 text-xs text-ink-6 hover:text-ink" (click)="editing.set(false)">{{ t().printSize.cancel }}</button>
           @if (error(); as message) {
             <span class="basis-full text-xs text-warn" role="alert">{{ message }}</span>
           } @else {
             <span class="basis-full text-[11px] text-ink-6">
-              Печатается на плоттере. Короткая сторона - до {{ printableWidth }} мм.
+              {{ t().printSize.plotterHint(printableWidth) }}
             </span>
           }
         </form>
@@ -101,6 +102,7 @@ const PRINTABLE_WIDTH_MM = 908;
   `,
 })
 export class PrintSizePicker {
+  protected readonly t = t;
   private readonly formats = inject(FormatsService);
 
   /** Выбранный размер; null - авто. */

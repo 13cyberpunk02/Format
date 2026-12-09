@@ -1,5 +1,6 @@
 import { Component, ElementRef, input, signal, viewChild } from '@angular/core';
 import {FaIconComponent} from '@fortawesome/angular-fontawesome';
+import { t } from '../../core/i18n/i18n';
 
 /**
  * Модальное окно на основе <dialog>.
@@ -19,7 +20,7 @@ import {FaIconComponent} from '@fortawesome/angular-fontawesome';
           <h2 class="font-serif text-[24px] font-normal">{{ title() }}</h2>
           <button type="button" class="btn-ghost flex items-center gap-1.5 px-3 py-1.5 text-xs" (click)="close()">
             <fa-icon class="icon" icon="xmark"/>
-            Закрыть
+            {{ t().common.close }}
           </button>
         </div>
         <ng-content/>
@@ -31,6 +32,7 @@ import {FaIconComponent} from '@fortawesome/angular-fontawesome';
   ]
 })
 export class Modal {
+  protected readonly t = t;
   readonly title = input.required<string>();
   readonly isOpen = signal(false);
 

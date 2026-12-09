@@ -1,20 +1,20 @@
 <div class="max-h-[560px] overflow-y-auto rounded-panel bg-well px-4 pb-4">
   <div class="sticky top-0 z-10 flex justify-between bg-well py-2 font-mono text-2xs text-ink-6">
-    <span>← рулон {{ rollWidth }} мм →</span>
-    <span>подача ↓</span>
+    <span>{{ t().roll.width(rollWidth) }}</span>
+    <span>{{ t().roll.feed }}</span>
   </div>
 
   <svg
     class="block w-full"
     role="img"
-    aria-label="Схема раскладки листов на рулоне"
+    [attr.aria-label]="t().roll.label"
     [attr.viewBox]="'0 0 ' + rollWidth + ' ' + layout().height"
   >
     @for (item of layout().items; track item.sheet.index) {
       <g [attr.transform]="'translate(0 ' + item.top + ')'">
         <!-- Подпись листа над ним -->
         <text x="0" y="-18" class="fill-ink-6 font-mono" font-size="30">
-          {{ item.sheet.index }} · {{ item.sheet.lengthMm }} мм · {{ kindLabels[item.sheet.kind] }}
+          {{ t().roll.sheetLine(item.sheet.index, item.sheet.lengthMm, t().roll.kind[item.sheet.kind]) }}
         </text>
 
         <!-- Кусок рулона -->
@@ -59,7 +59,7 @@
               text-anchor="middle"
               dominant-baseline="central"
             >
-              лист {{ placement.pageNumber }}
+              {{ t().roll.sheet(placement.pageNumber) }}
             </text>
           </g>
         }
