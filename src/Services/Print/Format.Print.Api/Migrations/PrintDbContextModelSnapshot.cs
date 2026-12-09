@@ -131,6 +131,10 @@ namespace Format.Print.Api.Migrations
                         .HasColumnType("character varying(2000)")
                         .HasColumnName("error");
 
+                    b.Property<bool>("Monochrome")
+                        .HasColumnType("boolean")
+                        .HasColumnName("monochrome");
+
                     b.Property<long>("Number")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("bigint")

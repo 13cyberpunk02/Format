@@ -7,6 +7,7 @@
 # Цвет выбирается для каждого листа сам: лист, где есть хоть что-то цветное, печатается в цвете,
 # остальные - чёрно-белыми (1 бит, быстрее и меньше данных). Цветной лист передаётся палитрой -
 # номер цвета на точку, если цветов не больше 255 (обычный чертёж), иначе полным RGB.
+# Опция задания print-color-mode=monochrome печатает все листы чёрно-белыми: цветные - оттенками серого.
 # Лист печатается 1:1, размер берётся из самого PDF. Копии делает этот фильтр: задание
 # конвертируется один раз и отправляется на плоттер нужное число раз.
 set -e
@@ -46,6 +47,16 @@ if [ ! -s "$work/pages.txt" ]; then
   exit 1
 fi
 
+# Пользователь выбрал чёрно-белую печать (print-color-mode=monochrome в опциях задания): цветные листы
+# идут оттенками серого (gray). Серый передаётся плоттеру палитрой, и в капли его переводит сам плоттер:
+# если перевести цвет в чёрные точки здесь, тонкие цветные линии рвутся в пунктир.
+case " $5 " in
+  *" print-color-mode=monochrome "*)
+    sed -i '/^mono$/!s/.*/gray/' "$work/pages.txt"
+    echo "INFO: fmt-hpgl: задание чёрно-белое по выбору пользователя" >&2
+    ;;
+esac
+
 echo "INFO: fmt-hpgl: $dpi dpi, поле $margin_mm мм ($margin_px пикселей), копий $copies," \
   "листы: $(cut -d' ' -f1 "$work/pages.txt" | tr '\n' ' ')" >&2
 
@@ -56,7 +67,11 @@ render() {
     page=0
     while read -r kind rest; do
       page=$((page + 1))
-      if [ "$kind" = mono ]; then device=pbmraw; else device=ppmraw; fi
+      case "$kind" in
+        mono) device=pbmraw ;;
+        gray) device=pgmraw ;;
+        *) device=ppmraw ;;
+      esac
       gs_run -sDEVICE="$device" -r"$dpi" -dFirstPage="$page" -dLastPage="$page" -sOutputFile=- "$pdf" \
         || { touch "$work/gs-failed"; break; }
     done < "$work/pages.txt"

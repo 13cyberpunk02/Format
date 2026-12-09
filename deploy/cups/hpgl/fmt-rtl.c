@@ -15,6 +15,8 @@
  *   fmt-rtl <dpi> <поле, пикселей> [описание листов]  < листы  > задание
  *     На входе одна или несколько картинок подряд (так их пишет Ghostscript), каждая - отдельный лист:
  *       P4 (pbmraw) - чёрно-белый лист, 1 бит на точку;
+ *       P5 (pgmraw) - лист в оттенках серого (чёрно-белая печать по выбору пользователя): точки
+ *                     передаются номерами из палитры 256 оттенков серого, 1 байт на точку;
  *       P6 (ppmraw) - цветной лист. Если в описании для него есть палитра, точки передаются номерами
  *                     цветов палитры (1 байт на точку), иначе - полным RGB (3 байта на точку).
  *     Каждый лист выводится отдельным заданием HP-GL/2 (от UEL до UEL), чтобы настройки цвета одного
@@ -75,7 +77,7 @@ static long read_number(FILE *in)
   return value;
 }
 
-/* Заголовок следующего листа: 4 (PBM) или 6 (PPM), 0 - вход кончился, -1 - ошибка */
+/* Заголовок следующего листа: 4 (PBM), 5 (PGM) или 6 (PPM), 0 - вход кончился, -1 - ошибка */
 static int read_header(long *width, long *height)
 {
   int c1 = getc(stdin);
@@ -85,15 +87,15 @@ static int read_header(long *width, long *height)
     return 0;
 
   int c2 = getc(stdin);
-  if (c1 != 'P' || (c2 != '4' && c2 != '6'))
+  if (c1 != 'P' || (c2 != '4' && c2 != '5' && c2 != '6'))
   {
-    fputs("ERROR: fmt-rtl: на входе не PBM P4 и не PPM P6\n", stderr);
+    fputs("ERROR: fmt-rtl: на входе не PBM P4, не PGM P5 и не PPM P6\n", stderr);
     return -1;
   }
 
   *width = read_number(stdin);
   *height = read_number(stdin);
-  if (*width <= 0 || *height <= 0 || (c2 == '6' && read_number(stdin) != 255))
+  if (*width <= 0 || *height <= 0 || (c2 != '4' && read_number(stdin) != 255))
   {
     fputs("ERROR: fmt-rtl: повреждён заголовок растра\n", stderr);
     return -1;
@@ -349,7 +351,7 @@ int main(int argc, char *argv[])
 
   while ((kind = read_header(&width, &height)) > 0)
   {
-    int color = kind == 6, indexed = 0;
+    int color = kind == 6, gray = kind == 5, indexed = gray;
 
     /* Строка описания этого листа (у чёрно-белых тоже есть строка - пропускаем её) */
     if (description && fgets(line, sizeof line, description) && color && strncmp(line, "palette", 7) == 0)
@@ -370,7 +372,15 @@ int main(int argc, char *argv[])
       return 1;
     }
 
-    size_t in_bytes = color ? (size_t)width * 3 : (size_t)(width + 7) / 8;
+    /* Серый лист - палитра из 256 оттенков: номер i - серый 255 - i, белый - номер 0 */
+    if (gray)
+    {
+      palette.count = PALETTE_SIZE;
+      for (int i = 0; i < PALETTE_SIZE; i++)
+        palette.rgb[i] = (uint32_t)(255 - i) * 0x010101;
+    }
+
+    size_t in_bytes = color ? (size_t)width * 3 : gray ? (size_t)width : (size_t)(width + 7) / 8;
     size_t out_bytes = indexed ? (size_t)out_width : color ? (size_t)out_width * 3 : (size_t)(out_width + 7) / 8;
     /* +1: crop_bits читает байт за концом нужного участка */
     unsigned char *row = calloc(in_bytes + 1, 1);
@@ -385,7 +395,9 @@ int main(int argc, char *argv[])
     }
 
     pages++;
-    if (indexed)
+    if (gray)
+      fprintf(stderr, "INFO: fmt-rtl: лист %d, оттенки серого", pages);
+    else if (indexed)
       fprintf(stderr, "INFO: fmt-rtl: лист %d, цветной, палитра %d цветов", pages, palette.count);
     else
       fprintf(stderr, "INFO: fmt-rtl: лист %d, %s", pages, color ? "цветной, RGB" : "чёрно-белый");
@@ -422,7 +434,17 @@ int main(int argc, char *argv[])
 
       size_t used;
 
-      if (indexed)
+      if (gray)
+      {
+        const unsigned char *src = row + margin;
+        for (long x = 0; x < out_width; x++)
+          cropped[x] = (unsigned char)(255 - src[x]);
+
+        used = out_bytes;
+        while (used > 0 && cropped[used - 1] == 0)
+          used--;
+      }
+      else if (indexed)
       {
         const unsigned char *src = row + margin * 3;
         for (long x = 0; x < out_width; x++, src += 3)

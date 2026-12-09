@@ -54,6 +54,13 @@ export class NewOrder {
 
   protected readonly punch = signal(false);
 
+  /** Печатать всё чёрно-белым. По умолчанию цветные листы идут в цвете. */
+  protected readonly monochrome = signal(false);
+  protected readonly colorModes: { value: boolean; label: string }[] = [
+    { value: false, label: 'Как в чертеже' },
+    { value: true, label: 'Чёрно-белая' },
+  ];
+
   private readonly requestItems = computed<PrintItemRequest[]>(() =>
     this.draft.entries().map((entry) => ({
       drawingId: entry.drawing.id,
@@ -155,10 +162,12 @@ export class NewOrder {
         this.requestItems(),
         this.title().trim() || null,
         this.punch() && this.hasA4(),
+        this.monochrome(),
       );
       this.draft.clear();
       this.title.set('');
       this.punch.set(false);
+      this.monochrome.set(false);
       await this.router.navigate(['/orders', order.id]);
     } catch (error) {
       this.submitError.set(problemMessage(error, 'Не удалось отправить задание.'));

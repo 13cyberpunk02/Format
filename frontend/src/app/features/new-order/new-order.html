@@ -115,6 +115,30 @@
         />
       </label>
 
+      <div class="flex flex-col gap-1.5">
+        <span id="color-mode-label" class="text-meta text-ink-5">Цвет</span>
+        <div class="flex gap-1 self-start rounded-full bg-surf-1 p-1" role="radiogroup" aria-labelledby="color-mode-label">
+          @for (mode of colorModes; track mode.value) {
+            <button
+              type="button"
+              role="radio"
+              class="rounded-full px-3.5 py-1.5 text-[13px] font-medium text-ink-6 transition-colors aria-checked:bg-chip aria-checked:text-ink"
+              [attr.aria-checked]="monochrome() === mode.value"
+              (click)="monochrome.set(mode.value)"
+            >
+              {{ mode.label }}
+            </button>
+          }
+        </div>
+        <span class="text-xs leading-relaxed text-ink-6">
+          {{
+            monochrome()
+              ? 'Все листы - чёрно-белыми, цвет передаётся оттенками серого.'
+              : 'Листы с цветом печатаются в цвете, остальные - чёрно-белыми.'
+          }}
+        </span>
+      </div>
+
       @if (punchAvailable() && hasA4()) {
         <label class="flex cursor-pointer items-start gap-3 rounded-tile border border-line-3 bg-surf-1 px-3.5 py-3">
           <input

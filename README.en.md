@@ -63,6 +63,9 @@ The user interface is in Russian.
   can be printed at another format or a custom size. The drawing is fitted in whole, keeping its
   proportions, and the scale is shown next to it. For example, shrink an A1 to A3 for the MFP, or print
   a slightly-off scan at exactly A1. A4 and A3 go to the MFP; everything else, and custom sizes, to the plotter.
+- Colour for the whole job: «как в чертеже» (as in the drawing; default: sheets with colour print in
+  colour, the rest in black and white) or «чёрно-белая» (black and white: everything in greys, on both
+  the plotter and the MFP).
 - In-app drawing viewer: actual size, nearest format and the deviation from it. It also works for sheets
   the service rejected, to see what is wrong with them.
 - My jobs: status, print progress, cancel, retry after a failure.
@@ -207,6 +210,7 @@ These settings must match between `storage` and `print`; in compose they are def
 | `Cups__Plotter__JobOptions__*` | Options for every plotter job: feed, quality, cutting |
 | `Cups__Office__JobOptions__*` | Options for every MFP job |
 | `Cups__Office__PunchJobOptions__*` | What to add to a job when hole punching is ordered. Empty: punching is not offered in the UI |
+| `Cups__*__MonochromeJobOptions__*` | What to add to a job for black-and-white printing, besides the standard `print-color-mode=monochrome`. MFP: `SelectColor=Grayscale` |
 
 ### Other
 
@@ -274,7 +278,9 @@ For other services use their project path. No need to apply them by hand: the se
     and white (1 bit, greys dithered). A colour sheet is sent with a palette - one colour index per
     pixel - when it has no more than 255 colours (a typical CAD drawing). The plotter decodes full RGB
     slower than it prints, and on large colour sheets the carriage kept stopping; a palette is several
-    times less data. A sheet with more colours (a photo, a colour scan) is sent as full RGB;
+    times less data. A sheet with more colours (a photo, a colour scan) is sent as full RGB. When the job
+    is set to black and white, a colour sheet is sent with a palette of 256 greys, and the plotter does
+    the dithering itself: dithering colour to black dots on the server breaks thin coloured lines into dots;
   - a 3 mm unprintable margin is cropped at each roll edge (`*FmtSideMargin` in
     `deploy/cups/hpgl/format-plotter.ppd`): the plotter starts the raster at the edge of the printable area;
   - feed, quality and cutting come from the plotter's panel settings. HP-GL/2 print quality on the panel

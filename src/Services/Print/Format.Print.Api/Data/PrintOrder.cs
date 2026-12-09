@@ -33,6 +33,9 @@ public sealed class PrintOrder
     /// <summary>Перфорировать листы A4 на офисном принтере.</summary>
     public bool Punch { get; init; }
 
+    /// <summary>Печатать всё чёрно-белым. false - цветные листы в цвете, остальные чёрно-белыми.</summary>
+    public bool Monochrome { get; init; }
+
     /// <summary>Оценка по раскладке в момент заказа - для списка заказов.</summary>
     public double TotalRollLengthMm { get; init; }
     public int SheetCount { get; init; }

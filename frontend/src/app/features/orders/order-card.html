@@ -143,6 +143,9 @@
           @if (o.punch) {
             <div class="flex justify-between gap-3"><span>Перфорация A4</span><span class="text-ink">да</span></div>
           }
+          <div class="flex justify-between gap-3">
+            <span>Цвет</span><span class="text-ink">{{ o.monochrome ? 'чёрно-белая' : 'как в чертеже' }}</span>
+          </div>
         </div>
 
         @if (actionError(); as message) {

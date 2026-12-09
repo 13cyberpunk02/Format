@@ -14,7 +14,9 @@ public sealed record PrintItemRequest(
     double? PrintWidthMm = null,
     double? PrintHeightMm = null);
 
-public sealed record PrintRequest(IReadOnlyList<PrintItemRequest>? Items, string? Title = null, bool Punch = false);
+/// <summary>Monochrome - печатать всё чёрно-белым; по умолчанию цветные листы печатаются в цвете.</summary>
+public sealed record PrintRequest(
+    IReadOnlyList<PrintItemRequest>? Items, string? Title = null, bool Punch = false, bool Monochrome = false);
 
 public sealed record PlacementDto(
     Guid DrawingId,

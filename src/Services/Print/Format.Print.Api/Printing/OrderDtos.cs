@@ -19,6 +19,7 @@ public sealed record OrderDto(
     int SheetCount,
     int OfficeJobCount,
     bool Punch,
+    bool Monochrome,
     DateTimeOffset? StartedAt,
     DateTimeOffset? CompletedAt,
     string? Error,
@@ -27,7 +28,7 @@ public sealed record OrderDto(
 {
     public static OrderDto From(PrintOrder o) => new(
         o.Id, o.Number, o.Title, o.Status, o.CreatedAt, o.CreatedById, o.CreatedByName, o.CreatedByDepartment,
-        o.TotalRollLengthMm, o.SheetCount, o.OfficeJobCount, o.Punch,
+        o.TotalRollLengthMm, o.SheetCount, o.OfficeJobCount, o.Punch, o.Monochrome,
         o.StartedAt, o.CompletedAt, o.Error,
         [
             .. o.Items

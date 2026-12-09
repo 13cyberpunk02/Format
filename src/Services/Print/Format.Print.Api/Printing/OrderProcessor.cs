@@ -156,6 +156,8 @@ public sealed class OrderProcessor(
             var punch = order.Punch && batch.Format.Name == CupsClient.PunchableFormat;
             if (punch)
                 description += " · перфорация";
+            if (order.Monochrome)
+                description += " · ч/б";
 
             // Один лист - файл из спула как есть; несколько - склеиваем в один документ
             var path = files[batch.Pages[0].DrawingId];
@@ -172,7 +174,7 @@ public sealed class OrderProcessor(
                 await using var pdf = File.OpenRead(path);
                 var cupsJobId = await cups.PrintOfficeAsync(
                     batch.Format, pdf, batch.Copies, batch.Pages.Count,
-                    $"Заказ {orderLabel}: {description}", punch, ct);
+                    $"Заказ {orderLabel}: {description}", punch, order.Monochrome, ct);
 
                 await RecordJobAsync(order, cupsJobId, batch.Key, "office", description, batch.Copies);
             }
@@ -199,6 +201,8 @@ public sealed class OrderProcessor(
             var sheet = sheetGroups[n].First();
             var copies = sheetGroups[n].Count();
             var description = $"Лист {n + 1} из {sheetGroups.Count}: {Describe(sheet)}";
+            if (order.Monochrome)
+                description += " · ч/б";
             var path = Path.Combine(sheetsDirectory, $"sheet-{n + 1:000}.pdf");
 
             await using (var output = File.Create(path))
@@ -210,7 +214,7 @@ public sealed class OrderProcessor(
             {
                 await using var pdf = File.OpenRead(path);
                 var cupsJobId = await cups.PrintPlotterSheetAsync(
-                    sheet, pdf, copies, $"Заказ {orderLabel}: {description}", ct);
+                    sheet, pdf, copies, $"Заказ {orderLabel}: {description}", order.Monochrome, ct);
 
                 await RecordJobAsync(order, cupsJobId, key, "plotter", description, copies);
             }

@@ -216,6 +216,7 @@ public static class PrintEndpoints
             OfficeJobCount = OfficeBatch.Group(resolved.Plan.OfficeJobs).Count,
             Punch = request.Punch
                     && resolved.Plan.OfficeJobs.Any(j => j.Format.Name == CupsClient.PunchableFormat),
+            Monochrome = request.Monochrome,
             Items =
             [
                 .. resolved.Items.Select((item, index) =>

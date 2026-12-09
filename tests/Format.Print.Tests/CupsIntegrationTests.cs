@@ -49,7 +49,7 @@ public class CupsIntegrationTests(ITestOutputHelper output)
         pdf.Position = 0;
 
         var client = new CupsClient(http, options, NullLogger<CupsClient>.Instance);
-        var jobId = await client.PrintPlotterSheetAsync(sheet, pdf, copies: 1, "Тест A3x4", CancellationToken.None);
+        var jobId = await client.PrintPlotterSheetAsync(sheet, pdf, copies: 1, "Тест A3x4", monochrome: false, CancellationToken.None);
 
         output.WriteLine($"CUPS принял задание {jobId}");
         Assert.True(jobId > 0);

@@ -45,7 +45,7 @@ public sealed class CupsClient(HttpClient http, IOptions<CupsOptions> options, I
 
     /// <summary>Отправить лист рулона на плоттер. Возвращает номер задания в CUPS.</summary>
     public Task<int> PrintPlotterSheetAsync(
-        PlotterSheet sheet, Stream pdf, int copies, string jobName, CancellationToken ct)
+        PlotterSheet sheet, Stream pdf, int copies, string jobName, bool monochrome, CancellationToken ct)
     {
         var jobOptions = new Dictionary<string, string>(_options.Plotter.JobOptions)
         {
@@ -53,7 +53,21 @@ public sealed class CupsClient(HttpClient http, IOptions<CupsOptions> options, I
                 $"Custom.{Math.Round(sheet.Width)}x{Math.Round(sheet.Length)}mm"),
         };
 
+        if (monochrome)
+            AddMonochrome(jobOptions, _options.Plotter);
+
         return PrintAsync(_options.Plotter.Queue, jobName, pdf, copies, jobOptions, ct);
+    }
+
+    /// <summary>
+    /// Чёрно-белая печать: стандартная опция IPP (её понимают фильтр плоттера и печать без драйвера)
+    /// и опции драйвера из настроек.
+    /// </summary>
+    private static void AddMonochrome(Dictionary<string, string> jobOptions, QueueOptions queue)
+    {
+        jobOptions["print-color-mode"] = "monochrome";
+        foreach (var (name, value) in queue.MonochromeJobOptions)
+            jobOptions[name] = value;
     }
 
     /// <summary>
@@ -61,7 +75,8 @@ public sealed class CupsClient(HttpClient http, IOptions<CupsOptions> options, I
     /// pageCount - сколько в документе листов.
     /// </summary>
     public Task<int> PrintOfficeAsync(
-        DrawingFormat format, Stream pdf, int copies, int pageCount, string jobName, bool punch, CancellationToken ct)
+        DrawingFormat format, Stream pdf, int copies, int pageCount, string jobName, bool punch, bool monochrome,
+        CancellationToken ct)
     {
         var jobOptions = new Dictionary<string, string>(_options.Office.JobOptions)
         {
@@ -77,6 +92,9 @@ public sealed class CupsClient(HttpClient http, IOptions<CupsOptions> options, I
             foreach (var (name, value) in _options.Office.PunchJobOptions)
                 jobOptions[name] = value;
         }
+
+        if (monochrome)
+            AddMonochrome(jobOptions, _options.Office);
 
         return PrintAsync(_options.Office.Queue, jobName, pdf, copies, jobOptions, ct);
     }

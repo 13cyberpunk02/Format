@@ -27,4 +27,11 @@ public sealed class QueueOptions
     /// Имена и значения - из PPD-файла МФУ. Пусто - перфорация недоступна.
     /// </summary>
     public Dictionary<string, string> PunchJobOptions { get; set; } = new();
+
+    /// <summary>
+    /// Опции, которые добавляются к заданию, когда пользователь выбрал чёрно-белую печать, - вдобавок
+    /// к стандартной print-color-mode=monochrome. Нужны, если драйвер принтера понимает только свою опцию
+    /// (у Konica Minolta - SelectColor=Grayscale).
+    /// </summary>
+    public Dictionary<string, string> MonochromeJobOptions { get; set; } = new();
 }

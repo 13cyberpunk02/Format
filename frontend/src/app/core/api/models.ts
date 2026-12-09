@@ -130,6 +130,7 @@ export interface Order {
   sheetCount: number;
   officeJobCount: number;
   punch: boolean;
+  monochrome: boolean;
   startedAt: string | null;
   completedAt: string | null;
   error: string | null;
