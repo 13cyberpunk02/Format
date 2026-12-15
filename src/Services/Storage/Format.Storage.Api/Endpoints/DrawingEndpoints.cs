@@ -166,7 +166,9 @@ public static class DrawingEndpoints
         }
     }
     
-     private static async Task<IResult> List(
+    /// <summary>Библиотека чертежей: обычный пользователь видит только свои загрузки, администратор - все.</summary>
+    private static async Task<IResult> List(
+        ClaimsPrincipal user,
         StorageDbContext db,
         CancellationToken ct,
         int page = 1,
@@ -178,6 +180,12 @@ public static class DrawingEndpoints
         pageSize = Math.Clamp(pageSize, 1, 200);
 
         var query = db.Drawings.AsNoTracking();
+
+        if (!user.IsAdmin())
+        {
+            var userId = user.GetUserId();
+            query = query.Where(d => d.UploadedById == userId);
+        }
 
         if (!string.IsNullOrWhiteSpace(format))
         {
@@ -217,13 +225,18 @@ public static class DrawingEndpoints
         return drawing is null ? Results.NotFound() : Results.Ok(DrawingDto.From(drawing));
     }
 
-    private static async Task<IResult> GetUpload(Guid uploadId, StorageDbContext db, CancellationToken ct)
+    /// <summary>Все листы комплекта. Чужой комплект видит только администратор.</summary>
+    private static async Task<IResult> GetUpload(Guid uploadId, ClaimsPrincipal user, StorageDbContext db, CancellationToken ct)
     {
         var pages = await db.Drawings
             .AsNoTracking()
             .Where(d => d.UploadId == uploadId)
             .OrderBy(d => d.PageNumber)
             .ToListAsync(ct);
+
+        var userId = user.GetUserId();
+        if (pages.Any(p => p.UploadedById != userId) && !user.IsAdmin())
+            return Results.NotFound();
 
         return pages.Count == 0 ? Results.NotFound() : Results.Ok(pages.Select(DrawingDto.From).ToList());
     }
