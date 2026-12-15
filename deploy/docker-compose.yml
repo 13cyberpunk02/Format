@@ -118,7 +118,8 @@ services:
       OFFICE_URI: ipp://192.168.0.42:631/ipp
       OFFICE_MODEL: /usr/share/cups/model/format/KMbeuC754ux.ppd
       OFFICE_INFO: Konica Minolta bizhub C654
-      OFFICE_OPTIONS: "KMFinisher=FS535 KMPunchUnit=PK520"
+      # Установленные опции МФУ - имена и значения как в PPD (lpoptions -p office -l)
+      OFFICE_OPTIONS: "Finisher=FS535 KOPunch=PK520"
     logging: *logging
 
   auth:
@@ -184,7 +185,8 @@ services:
       Cups__Office__DisplayName: Konica Minolta bizhub C654
       Cups__Office__JobOptions__print-scaling: none
       Cups__Office__JobOptions__sides: one-sided
-      Cups__Office__PunchJobOptions__KMPunch: 2Hole
+      # Перфорация A4: опция Punch из PPD Konica Minolta (2holes / 3holes / 4holes)
+      Cups__Office__PunchJobOptions__Punch: 2holes
       # Чёрно-белая печать по выбору пользователя: к заданию всегда добавляется print-color-mode=monochrome,
       # а драйверу Konica Minolta нужна ещё своя опция
       Cups__Office__MonochromeJobOptions__SelectColor: Grayscale
