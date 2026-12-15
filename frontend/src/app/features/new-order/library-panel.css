@@ -33,8 +33,10 @@
   flex-direction: column;
 }
 
-.row {
-  min-block-size: 4.5rem;
+/* Внутри карточки Taiga даёт ячейкам отрицательные отступы, и строки наезжают друг на друга. */
+.list > .row {
+  margin-block: 0;
+  --t-pad: 0.75rem var(--tui-padding-inline);
 }
 
 .row + .row {

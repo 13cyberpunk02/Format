@@ -46,11 +46,13 @@
 .list {
   display: flex;
   flex-direction: column;
-  margin-inline: -0.5rem;
+  gap: 0.25rem;
 }
 
-.row {
-  padding: 0.625rem 0.5rem;
+/* Внутри карточки Taiga даёт ячейкам отрицательные отступы, и строки наезжают друг на друга. */
+.list > .row {
+  margin-block: 0;
+  --t-pad: 0.625rem 0.5rem;
   border-radius: var(--tui-radius-m);
   color: inherit;
   text-decoration: none;
