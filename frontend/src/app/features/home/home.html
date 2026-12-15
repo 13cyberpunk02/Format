@@ -48,11 +48,11 @@
             <app-status-chip [status]="order.status" />
           </a>
         } @empty {
-          <div tuiBlockStatus>
+          <tui-block-status>
             <tui-icon tuiSlot="top" icon="@tui.inbox" class="empty-icon" />
             <p>{{ t().home.noOrders }}</p>
             <a tuiButton appearance="primary" size="m" routerLink="/new" iconStart="@tui.plus">{{ t().nav.newOrder }}</a>
-          </div>
+          </tui-block-status>
         }
       </div>
     } @else {

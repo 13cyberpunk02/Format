@@ -69,6 +69,7 @@ a.row:hover {
 }
 
 .empty-icon {
+  --tui-icon-size: 3rem;
   font-size: 3rem;
   color: var(--tui-text-tertiary);
 }

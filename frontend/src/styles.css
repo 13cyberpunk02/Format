@@ -133,3 +133,22 @@ a.app-item:hover {
 form[tuiForm][data-size] > div > tui-error {
   margin-block-start: 0.25rem;
 }
+
+/*
+ * Таблицы внутри карточек - как в примерах Taiga: только горизонтальные разделители,
+ * без боковых рамок и без линии над шапкой и под последней строкой.
+ */
+[tuiTable] [tuiTh],
+[tuiTable] [tuiTd] {
+  border-inline: none;
+  background: transparent;
+}
+
+[tuiTable] thead [tuiTh] {
+  border-block-start: none;
+  background: transparent;
+}
+
+[tuiTable] tbody tr:last-child [tuiTd] {
+  border-block-end: none;
+}

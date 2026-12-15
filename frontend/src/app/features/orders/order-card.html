@@ -1,11 +1,11 @@
 @if (order.error()) {
   <section tuiCardLarge appearance="floating">
-    <div tuiBlockStatus>
+    <tui-block-status>
       <tui-icon tuiSlot="top" icon="@tui.file-question" class="empty-icon" />
       <h4>{{ t().order.notFound }}</h4>
       <p>{{ t().order.notFoundHint }}</p>
       <a tuiButton size="m" appearance="secondary" routerLink="/orders" iconStart="@tui.chevron-left">{{ t().order.backToList }}</a>
-    </div>
+    </tui-block-status>
   </section>
 } @else if (!order.hasValue()) {
   <tui-loader size="l" [textContent]="t().order.loading" />

@@ -26,15 +26,13 @@
   @if (orders.error()) {
     <div tuiNotification appearance="negative">{{ t().orders.loadFailed }}</div>
   } @else if (orders.hasValue() && orders.value().items.length === 0) {
-    <div tuiBlockStatus>
+    <tui-block-status>
       <tui-icon tuiSlot="top" icon="@tui.inbox" class="empty-icon" />
-      @if (isAll()) {
-        <p>{{ t().orders.nothing }}</p>
-      } @else {
-        <p>{{ t().orders.empty }}</p>
+      {{ isAll() ? t().orders.nothing : t().orders.empty }}
+      @if (!isAll()) {
         <a tuiButton size="m" routerLink="/new" iconStart="@tui.plus">{{ t().orders.sendFirst }}</a>
       }
-    </div>
+    </tui-block-status>
   } @else {
     <div class="scroll">
       <table tuiTable size="l" class="table">
