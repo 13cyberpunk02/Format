@@ -1,122 +1,130 @@
-<section class="flex flex-col gap-4 px-[30px] pb-11">
-  <div class="flex flex-wrap items-center gap-2.5">
-    <input
-      #search
-      class="field max-w-[340px] py-2.5"
-      type="search"
-      [placeholder]="t().users.search"
-      (input)="query.set(search.value)"
-    />
-    @if (users.hasValue()) {
-      <span class="text-meta text-ink-6">{{ t().users.shown(filtered().length, users.value().length) }}</span>
-    }
-    <button type="button" class="btn-primary ml-auto flex items-center gap-2 px-5 py-2.5 text-[13px]" (click)="openCreate()">
-      <fa-icon class="icon" icon="user-plus" />
-      {{ t().users.add }}
-    </button>
-  </div>
+<div class="toolbar">
+  <tui-textfield tuiTextfieldSize="m" iconStart="@tui.search" class="search">
+    <input #search tuiInput type="search" [placeholder]="t().users.search" (input)="query.set(search.value)" />
+  </tui-textfield>
+  @if (users.hasValue()) {
+    <span class="total">{{ t().users.shown(filtered().length, users.value().length) }}</span>
+  }
+  <button tuiButton type="button" size="m" iconStart="@tui.user-plus" class="add" (click)="openCreate()">{{ t().users.add }}</button>
+</div>
 
-  @if (notice(); as n) {
-    <div class="flex flex-wrap items-center gap-3 rounded-tile border border-acc-bd-2 bg-acc-soft px-4 py-3" role="status">
-      <span class="text-[13px] text-ink-2">{{ n.text }}</span>
+@if (notice(); as n) {
+  <div tuiNotification appearance="positive" role="status">
+    <span class="notice">
+      <span>{{ n.text }}</span>
       @if (n.password) {
-        <code class="rounded-field bg-surf-1 px-2.5 py-1 font-mono text-sm text-ink">{{ n.password }}</code>
-        <button type="button" class="flex items-center gap-1 text-xs font-medium text-acc-t" (click)="copy(n.password)">
-          <fa-icon class="icon" icon="copy" /> {{ t().users.copy }}
-        </button>
+        <code class="password">{{ n.password }}</code>
+        <button tuiButton type="button" size="xs" appearance="secondary" iconStart="@tui.copy" (click)="copy(n.password)">{{ t().users.copy }}</button>
       }
-      <button type="button" class="ml-auto text-xs text-ink-6 hover:text-ink" (click)="notice.set(null)">{{ t().users.hide }}</button>
-    </div>
-  }
-
-  @if (rowError(); as message) {
-    <div class="rounded-tile border border-warn-bd bg-warn-bg px-4 py-3 text-[13px] text-ink-2" role="alert">{{ message }}</div>
-  }
-
-  <div class="overflow-hidden rounded-card border border-line bg-surf-2">
-    <div class="overflow-x-auto">
-      <div class="min-w-[860px]">
-        <div
-          class="grid grid-cols-[minmax(220px,1.6fr)_minmax(160px,1fr)_130px_140px_130px_170px] gap-3 border-b border-line-3 px-5 py-3.5 text-xs text-ink-6"
-        >
-          <span>{{ t().users.employee }}</span><span>{{ t().users.department }}</span><span>{{ t().users.role }}</span><span>{{ t().users.status }}</span><span>{{ t().users.lastLogin }}</span><span></span>
-        </div>
-
-        @if (users.error()) {
-          <div class="px-5 py-10 text-center text-[13px] text-warn">{{ t().users.loadFailed }}</div>
-        } @else if (!users.hasValue()) {
-          <div class="px-5 py-10 text-center text-[13px] text-ink-6">{{ t().common.loading }}</div>
-        } @else {
-          @for (user of filtered(); track user.id) {
-            @let isSelf = user.id === currentUserId();
-            <div
-              class="grid grid-cols-[minmax(220px,1.6fr)_minmax(160px,1fr)_130px_140px_130px_170px] items-center gap-3 border-t border-line-4 px-5 py-3.5 first:border-t-0"
-              [class.opacity-60]="user.status === 'Disabled'"
-            >
-              <span class="flex min-w-0 flex-col">
-                <span class="truncate text-ui font-medium">
-                  {{ user.displayName }}
-                  @if (isSelf) {
-                    <span class="text-xs font-normal text-acc-t">{{ t().users.you }}</span>
-                  }
-                </span>
-                <span class="truncate text-xs text-ink-6">{{ user.email }}</span>
-              </span>
-              <span class="truncate text-[13px] text-ink-4">{{ user.department || '-' }}</span>
-              <span class="flex items-center gap-1.5 text-[13px]" [class]="user.role === 'Admin' ? 'text-acc-t' : 'text-ink-4'">
-                <fa-icon class="icon" [icon]="roleIcons[user.role]" />
-                {{ t().users.roleName[user.role] }}
-              </span>
-              <span
-                class="flex items-center gap-1.5 justify-self-start rounded-full px-[11px] py-[5px] text-[11.5px]"
-                [class]="user.status === 'Active' ? 'bg-ok-bg text-acc-t' : user.status === 'Disabled' ? 'bg-warn-chip text-warn' : 'bg-chip text-ink-4'"
-              >
-                <fa-icon class="icon" [icon]="statusIcons[user.status]" />
-                {{ t().users.statusName[user.status] }}
-              </span>
-              <span class="font-mono text-xs text-ink-5">
-                {{ user.lastLoginAt ? formatDateTime(user.lastLoginAt) : t().users.neverLoggedIn }}
-              </span>
-              <span class="flex justify-end gap-3 text-xs">
-                <button type="button" class="flex items-center gap-1 text-acc-t hover:text-acc-hi" (click)="openEdit(user)">
-                  <fa-icon class="icon" icon="pen" /> {{ t().users.edit }}
-                </button>
-                @if (!isSelf) {
-                  <button
-                    type="button"
-                    class="hover:text-ink disabled:opacity-50"
-                    [class]="user.status === 'Disabled' ? 'text-acc-t' : 'text-ink-6'"
-                    [disabled]="busyId() === user.id"
-                    (click)="toggleBlocked(user)"
-                  >
-                    <fa-icon class="icon" [icon]="user.status === 'Disabled' ? 'lock-open' : 'lock'" />
-                    {{ user.status === 'Disabled' ? t().users.unblock : t().users.block }}
-                  </button>
-                }
-              </span>
-            </div>
-          } @empty {
-            <div class="px-5 py-10 text-center text-[13px] text-ink-6">{{ t().users.nobody }}</div>
-          }
-        }
-      </div>
-    </div>
+    </span>
+    <button tuiIconButton type="button" iconStart="@tui.x" (click)="notice.set(null)">{{ t().users.hide }}</button>
   </div>
+}
+
+@if (rowError(); as message) {
+  <div tuiNotification appearance="negative" role="alert">{{ message }}</div>
+}
+
+<section tuiCardLarge appearance="floating" class="card">
+  @if (users.error()) {
+    <div tuiNotification appearance="negative">{{ t().users.loadFailed }}</div>
+  } @else {
+    <div class="scroll">
+      <table tuiTable size="l" class="table">
+        <thead>
+          <tr>
+            <th tuiTh>{{ t().users.employee }}</th>
+            <th tuiTh>{{ t().users.department }}</th>
+            <th tuiTh>{{ t().users.role }}</th>
+            <th tuiTh>{{ t().users.status }}</th>
+            <th tuiTh>{{ t().users.lastLogin }}</th>
+            <th tuiTh></th>
+          </tr>
+        </thead>
+        <tbody tuiTbody>
+          @if (users.hasValue()) {
+            @for (user of filtered(); track user.id) {
+              @let isSelf = user.id === currentUserId();
+              <tr [class.disabled]="user.status === 'Disabled'">
+                <td tuiTd>
+                  <div tuiCell="m">
+                    <span tuiAvatar size="s" [round]="true" appearance="secondary">{{ initials(user.displayName) }}</span>
+                    <span tuiTitle>
+                      <span>
+                        {{ user.displayName }}
+                        @if (isSelf) {
+                          <span tuiBadge size="s" appearance="info">{{ t().users.you }}</span>
+                        }
+                      </span>
+                      <span tuiSubtitle>{{ user.email }}</span>
+                    </span>
+                  </div>
+                </td>
+                <td tuiTd class="app-muted">{{ user.department || '-' }}</td>
+                <td tuiTd>
+                  <span tuiBadge size="m" [appearance]="user.role === 'Admin' ? 'info' : 'neutral'" [iconStart]="user.role === 'Admin' ? '@tui.shield-user' : '@tui.user'">
+                    {{ t().users.roleName[user.role] }}
+                  </span>
+                </td>
+                <td tuiTd>
+                  <span tuiBadge tuiStatus size="m" [appearance]="statusAppearance[user.status]">{{ t().users.statusName[user.status] }}</span>
+                </td>
+                <td tuiTd class="app-muted nums">
+                  {{ user.lastLoginAt ? formatDateTime(user.lastLoginAt) : t().users.neverLoggedIn }}
+                </td>
+                <td tuiTd>
+                  <span class="actions">
+                    <button tuiIconButton type="button" size="s" appearance="flat-grayscale" iconStart="@tui.pencil" [tuiHint]="t().users.edit" (click)="openEdit(user)">
+                      {{ t().users.edit }}
+                    </button>
+                    @if (!isSelf) {
+                      <button
+                        tuiIconButton
+                        type="button"
+                        size="s"
+                        appearance="flat-grayscale"
+                        [iconStart]="user.status === 'Disabled' ? '@tui.lock-open' : '@tui.lock'"
+                        [tuiHint]="user.status === 'Disabled' ? t().users.unblock : t().users.block"
+                        [loading]="busyId() === user.id"
+                        (click)="toggleBlocked(user)"
+                      >
+                        {{ user.status === 'Disabled' ? t().users.unblock : t().users.block }}
+                      </button>
+                    }
+                  </span>
+                </td>
+              </tr>
+            } @empty {
+              <tr>
+                <td tuiTd colspan="6" class="empty">{{ t().users.nobody }}</td>
+              </tr>
+            }
+          } @else {
+            @for (i of skeletonRows; track i) {
+              <tr>
+                @for (c of [0, 1, 2, 3, 4, 5]; track c) {
+                  <td tuiTd><span [tuiSkeleton]="true">Иван Иванов</span></td>
+                }
+              </tr>
+            }
+          }
+        </tbody>
+      </table>
+    </div>
+  }
 </section>
 
-<app-modal #createModal [title]="t().users.createTitle">
-  @if (createModal.isOpen()) {
-    <app-user-create-form (created)="onCreated($event)" (cancelled)="createModal.close()" />
-  }
-</app-modal>
+<ng-template [tuiDialogOptions]="{ label: t().users.createTitle, size: 'm' }" [(tuiDialog)]="createOpen">
+  <app-user-create-form (created)="onCreated($event)" (cancelled)="createOpen.set(false)" />
+</ng-template>
 
-<app-modal #editModal [title]="t().users.editTitle">
-  @if (editModal.isOpen() && editing(); as user) {
+<ng-template [tuiDialogOptions]="{ label: t().users.editTitle, size: 'm' }" [(tuiDialog)]="editOpen">
+  @if (editing(); as user) {
     <app-user-edit-form
       [user]="user"
       [isSelf]="user.id === currentUserId()"
       (saved)="onSaved(user, $event.passwordChanged)"
-      (cancelled)="editModal.close()"
+      (cancelled)="editOpen.set(false)"
     />
   }
-</app-modal>
+</ng-template>

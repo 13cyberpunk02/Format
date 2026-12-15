@@ -1,43 +1,25 @@
-<div class="flex items-baseline justify-between px-1">
-  <span class="text-[13px] text-ink-5">{{ t().draft.files }}</span>
+<div class="head">
+  <span class="caption">{{ t().draft.files }}</span>
   @if (!draft.isEmpty()) {
-    <button type="button" class="text-xs text-ink-6 hover:text-warn" (click)="draft.clear()">{{ t().draft.clear }}</button>
+    <button tuiButton type="button" size="xs" appearance="flat-grayscale" iconStart="@tui.trash-2" (click)="draft.clear()">{{ t().draft.clear }}</button>
   }
 </div>
 
 @if (draft.isEmpty()) {
-  <div class="rounded-panel border border-line-3 bg-well px-4 py-6 text-center text-[13px] text-ink-6">
-    {{ t().draft.empty }}
-  </div>
+  <div class="app-empty">{{ t().draft.empty }}</div>
 }
 
-<div class="flex flex-col gap-2.5">
+<div class="app-stack">
   @for (group of draft.groups(); track group.uploadId) {
     @if (group.pageCount === 1) {
       <!-- Одностраничный файл: одна строка -->
       @let item = group.items[0];
-      <div class="flex flex-wrap items-center gap-3 rounded-panel border border-line bg-surf-2 p-3">
-        <div class="flex min-w-[200px] flex-1 items-center gap-3">
+      <div class="entry">
+        <div class="main">
           <app-sheet-thumb [widthMm]="item.drawing.widthMm" [heightMm]="item.drawing.heightMm" />
-          <div class="flex min-w-0 flex-col gap-1">
-            <span class="truncate text-ui font-medium">{{ item.drawing.fileName }}</span>
-            <span class="flex flex-wrap gap-1.5">
-              <span class="chip font-mono">{{ item.drawing.format }}</span>
-              @if (deviceLabel(item); as device) {
-                <span class="chip">{{ device }}</span>
-              }
-              @if (overflow(item); as excess) {
-                <button
-                  type="button"
-                  class="chip gap-1 bg-warn-chip text-warn hover:text-ink"
-                  [title]="t().draft.overflowTitle"
-                  (click)="viewer.showDrawing(item.drawing)"
-                >
-                  <fa-icon class="icon" icon="triangle-exclamation" />
-                  {{ t().draft.overflow(excess) }}
-                </button>
-              }
-            </span>
+          <div class="info">
+            <span class="name truncate">{{ item.drawing.fileName }}</span>
+            <ng-container *ngTemplateOutlet="badges; context: { $implicit: item }" />
             <app-print-size-picker
               [value]="item.printSize ?? null"
               [detected]="item.drawing.format"
@@ -47,95 +29,53 @@
             />
           </div>
         </div>
-        <div class="flex items-center gap-2">
-          <span class="text-meta text-ink-6">{{ t().draft.copies }}</span>
+        <div class="controls">
+          <span class="app-muted small">{{ t().draft.copies }}</span>
           <app-copies-stepper [value]="item.copies" (valueChange)="draft.setCopies(item.drawing.id, $event)" />
-          <button
-            type="button"
-            class="px-1 text-ink-6 hover:text-ink"
-            [attr.aria-label]="t().common.view"
-            [title]="t().common.view"
-            (click)="viewer.showDrawing(item.drawing)"
-          >
-            <fa-icon icon="eye" />
+          <button tuiIconButton type="button" size="s" appearance="flat-grayscale" iconStart="@tui.eye" [tuiHint]="t().common.view" (click)="viewer.showDrawing(item.drawing)">
+            {{ t().common.view }}
           </button>
-          <button
-            type="button"
-            class="px-1.5 text-lg text-ink-6 hover:text-warn"
-            [attr.aria-label]="t().draft.remove"
-            (click)="draft.remove(item.drawing.id)"
-          >
-            <fa-icon icon="xmark" />
+          <button tuiIconButton type="button" size="s" appearance="flat-grayscale" iconStart="@tui.x" [tuiHint]="t().draft.remove" (click)="draft.remove(item.drawing.id)">
+            {{ t().draft.remove }}
           </button>
         </div>
       </div>
     } @else {
       <!-- Комплект: заголовок и листы -->
       @let isOpen = !collapsed().has(group.uploadId);
-      <div class="overflow-hidden rounded-panel border border-line bg-surf-2">
-        <div class="flex flex-wrap items-center gap-3 p-3">
-          <button
-            type="button"
-            class="flex min-w-[200px] flex-1 items-center gap-3 text-left"
-            [attr.aria-expanded]="isOpen"
-            (click)="toggle(group.uploadId)"
-          >
-            <fa-icon class="icon text-xs text-ink-6" [icon]="isOpen ? 'chevron-down' : 'chevron-right'" />
-            <span class="flex min-w-0 flex-col gap-0.5">
-              <span class="truncate text-ui font-medium">{{ group.fileName }}</span>
-              <span class="text-xs text-ink-6">
-                {{ t().draft.inJob(group.items.length, group.pageCount) }}
-              </span>
+      <div class="entry set">
+        <div class="set-head">
+          <button type="button" class="toggle" [attr.aria-expanded]="isOpen" (click)="toggle(group.uploadId)">
+            <tui-icon [icon]="isOpen ? '@tui.chevron-down' : '@tui.chevron-right'" />
+            <span tuiTitle>
+              <span class="name truncate">{{ group.fileName }}</span>
+              <span tuiSubtitle>{{ t().draft.inJob(group.items.length, group.pageCount) }}</span>
             </span>
           </button>
-          <div class="flex flex-wrap items-center gap-2">
+          <div class="controls">
             @let groupSize = groupPrintSize(group);
             <app-print-size-picker
               [value]="groupSize.value"
               [mixed]="groupSize.mixed"
               (valueChange)="draft.setPrintSizeForUpload(group.uploadId, $event)"
             />
-            <span class="text-meta text-ink-6">{{ t().draft.all }}</span>
-            <app-copies-stepper
-              [value]="groupCopies(group)"
-              (valueChange)="draft.setCopiesForUpload(group.uploadId, $event)"
-            />
-            <button
-              type="button"
-              class="px-1.5 text-lg text-ink-6 hover:text-warn"
-              [attr.aria-label]="t().draft.removeSet"
-              (click)="draft.removeUpload(group.uploadId)"
-            >
-              ×
+            <span class="app-muted small">{{ t().draft.all }}</span>
+            <app-copies-stepper [value]="groupCopies(group)" (valueChange)="draft.setCopiesForUpload(group.uploadId, $event)" />
+            <button tuiIconButton type="button" size="s" appearance="flat-grayscale" iconStart="@tui.x" [tuiHint]="t().draft.removeSet" (click)="draft.removeUpload(group.uploadId)">
+              {{ t().draft.removeSet }}
             </button>
           </div>
         </div>
 
         @if (isOpen) {
-          <div class="flex flex-col border-t border-line-3 bg-surf-1">
+          <div class="sheets">
             @for (item of group.items; track item.drawing.id) {
-              <div class="flex flex-wrap items-center gap-3 border-t border-line-4 px-3 py-2 pl-10 first:border-t-0">
-                <div class="flex min-w-[200px] flex-1 items-center gap-3">
+              <div class="sheet">
+                <div class="main">
                   <app-sheet-thumb [widthMm]="item.drawing.widthMm" [heightMm]="item.drawing.heightMm" />
-                  <div class="flex min-w-0 flex-col gap-1">
-                    <span class="flex flex-wrap items-center gap-1.5">
-                      <span class="mr-1 text-[13px] text-ink-3">{{ t().draft.sheet(item.drawing.pageNumber) }}</span>
-                      <span class="chip font-mono">{{ item.drawing.format }}</span>
-                      @if (deviceLabel(item); as device) {
-                        <span class="chip">{{ device }}</span>
-                      }
-                      @if (overflow(item); as excess) {
-                        <button
-                          type="button"
-                          class="chip gap-1 bg-warn-chip text-warn hover:text-ink"
-                          [title]="t().draft.overflowTitle"
-                          (click)="viewer.showDrawing(item.drawing)"
-                        >
-                          <fa-icon class="icon" icon="triangle-exclamation" />
-                          {{ t().draft.overflow(excess) }}
-                        </button>
-                      }
-                    </span>
+                  <div class="info">
+                    <span class="sheet-name">{{ t().draft.sheet(item.drawing.pageNumber) }}</span>
+                    <ng-container *ngTemplateOutlet="badges; context: { $implicit: item }" />
                     <app-print-size-picker
                       [value]="item.printSize ?? null"
                       [detected]="item.drawing.format"
@@ -145,24 +85,13 @@
                     />
                   </div>
                 </div>
-                <div class="flex items-center gap-2">
+                <div class="controls">
                   <app-copies-stepper [value]="item.copies" (valueChange)="draft.setCopies(item.drawing.id, $event)" />
-                  <button
-                    type="button"
-                    class="px-1 text-ink-6 hover:text-ink"
-                    [attr.aria-label]="t().common.view"
-                    [title]="t().common.view"
-                    (click)="viewer.showDrawing(item.drawing)"
-                  >
-                    <fa-icon icon="eye" />
+                  <button tuiIconButton type="button" size="s" appearance="flat-grayscale" iconStart="@tui.eye" [tuiHint]="t().common.view" (click)="viewer.showDrawing(item.drawing)">
+                    {{ t().common.view }}
                   </button>
-                  <button
-                    type="button"
-                    class="px-1.5 text-lg text-ink-6 hover:text-warn"
-                    [attr.aria-label]="t().draft.removeSheet"
-                    (click)="draft.remove(item.drawing.id)"
-                  >
-                    ×
+                  <button tuiIconButton type="button" size="s" appearance="flat-grayscale" iconStart="@tui.x" [tuiHint]="t().draft.removeSheet" (click)="draft.remove(item.drawing.id)">
+                    {{ t().draft.removeSheet }}
                   </button>
                 </div>
               </div>
@@ -173,3 +102,17 @@
     }
   }
 </div>
+
+<ng-template #badges let-item>
+  <span class="badges">
+    <span tuiBadge size="s" appearance="neutral">{{ item.drawing.format }}</span>
+    @if (deviceLabel(item); as device) {
+      <span tuiBadge size="s" appearance="info">{{ device }}</span>
+    }
+    @if (overflow(item); as excess) {
+      <button tuiChip type="button" size="xxs" appearance="warning" iconStart="@tui.triangle-alert" [tuiHint]="t().draft.overflowTitle" (click)="viewer.showDrawing(item.drawing)">
+        {{ t().draft.overflow(excess) }}
+      </button>
+    }
+  </span>
+</ng-template>

@@ -1,4 +1,7 @@
-import { Component, computed, inject, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
+import { TuiTitle } from '@taiga-ui/core';
+import { TuiBadge } from '@taiga-ui/kit';
+import { TuiCardLarge, TuiHeader } from '@taiga-ui/layout';
 import { FormatsService } from '../../core/formats.service';
 import { formatScale, isCustom, printScale, printSizeName } from '../../shared/print-size';
 import { DraftItem } from './order-draft';
@@ -9,46 +12,46 @@ const BOX_HEIGHT = 260;
 
 @Component({
   selector: 'app-sheet-card',
+  imports: [TuiBadge, TuiCardLarge, TuiHeader, TuiTitle],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  styleUrl: './sheet-card.css',
   template: `
     @let drawing = item().drawing;
-    <div class="overflow-hidden rounded-card border border-line bg-surf-2">
-      <div class="flex items-center justify-between gap-3 border-b border-line-3 px-4 py-3.5">
-        <span class="truncate text-[13px] text-ink-2">{{ drawing.fileName }}</span>
-        <span class="shrink-0 text-xs text-acc-t">{{ t().sheetCard.recognized }}</span>
-      </div>
+    <section tuiCardLarge appearance="floating" class="card">
+      <header tuiHeader="h6">
+        <hgroup tuiTitle>
+          <h2 class="truncate">{{ drawing.fileName }}</h2>
+          <p tuiSubtitle>{{ t().draft.sheetOf(drawing.pageNumber, drawing.pageCount) }}</p>
+        </hgroup>
+        <aside tuiAccessories>
+          <span tuiBadge size="s" appearance="positive" iconStart="@tui.check">{{ t().sheetCard.recognized }}</span>
+        </aside>
+      </header>
 
-      <div class="flex justify-center bg-well p-5">
-        <div
-          class="paper-grid relative rounded-md shadow-paper"
-          [style.width.px]="size().width"
-          [style.height.px]="size().height"
-        >
-          <div class="absolute inset-2 border border-paper-line"></div>
-          <div
-            class="absolute right-2 bottom-2 flex w-[44%] flex-col justify-between border-t border-l border-paper-line bg-paper px-2 py-1.5 font-mono text-[9.5px] leading-snug text-paper-ink"
-          >
+      <div class="stage">
+        <div class="paper paper-grid" [style.width.px]="size().width" [style.height.px]="size().height">
+          <div class="frame"></div>
+          <div class="stamp">
             <span class="truncate">{{ drawing.fileName }}</span>
             <span>{{ t().draft.sheetOf(drawing.pageNumber, drawing.pageCount) }}</span>
           </div>
-          <div class="absolute top-2 left-2 rounded-full bg-acc px-2.5 py-1 font-mono text-[10.5px] text-on-acc">
+          <span tuiBadge size="s" appearance="primary" class="dims nums">
             {{ drawing.widthMm }} × {{ drawing.heightMm }} {{ t().units.mm }}
-          </div>
+          </span>
         </div>
       </div>
 
-      <div class="flex flex-col gap-2 border-t border-line-3 px-4 py-3.5 text-[13px] text-ink-5">
-        <div class="flex justify-between gap-3"><span>{{ t().sheetCard.format }}</span><span class="text-ink">{{ drawing.format }}</span></div>
-        <div class="flex justify-between gap-3">
-          <span>{{ t().sheetCard.printSize }}</span>
-          <span class="text-ink">{{ printSize() ?? t().sheetCard.asSheet }}</span>
-        </div>
-        <div class="flex justify-between gap-3">
-          <span>{{ t().sheetCard.printer }}</span>
-          <span class="text-ink">{{ printer() === 'office' ? t().sheetCard.office : t().sheetCard.plotter }}</span>
-        </div>
-        <div class="flex justify-between gap-3"><span>{{ t().sheetCard.copies }}</span><span class="text-ink">{{ item().copies }}</span></div>
-      </div>
-    </div>
+      <dl class="facts">
+        <dt>{{ t().sheetCard.format }}</dt>
+        <dd>{{ drawing.format }}</dd>
+        <dt>{{ t().sheetCard.printSize }}</dt>
+        <dd>{{ printSize() ?? t().sheetCard.asSheet }}</dd>
+        <dt>{{ t().sheetCard.printer }}</dt>
+        <dd>{{ printer() === 'office' ? t().sheetCard.office : t().sheetCard.plotter }}</dd>
+        <dt>{{ t().sheetCard.copies }}</dt>
+        <dd class="nums">{{ item().copies }}</dd>
+      </dl>
+    </section>
   `,
 })
 export class SheetCard {

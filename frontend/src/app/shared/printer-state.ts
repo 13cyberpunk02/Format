@@ -10,15 +10,13 @@ export function isPrinterProblem(state: PrinterState): boolean {
   return state === 'Stopped' || state === 'NotAccepting' || state === 'Unavailable';
 }
 
-export const PRINTER_STATE_ICONS: Record<PrinterState, string> = {
-  Idle: 'circle-check',
-  Printing: 'print',
-  Stopped: 'triangle-exclamation',
-  NotAccepting: 'ban',
-  Unavailable: 'link-slash',
-};
+/** Цвет состояния принтера - appearance Taiga */
+export function printerAppearance(state: PrinterState): string {
+  if (isPrinterProblem(state)) return 'negative';
+  return state === 'Printing' ? 'info' : 'positive';
+}
 
 /** Свиток - рулонный плоттер, принтер - МФУ. */
 export function printerKindIcon(key: 'plotter' | 'office'): string {
-  return key === 'plotter' ? 'scroll' : 'print';
+  return key === 'plotter' ? '@tui.scroll-text' : '@tui.printer';
 }

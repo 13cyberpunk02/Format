@@ -1,113 +1,103 @@
-<section class="flex flex-col gap-4 px-[30px] pb-11">
-  <div class="flex flex-wrap items-center gap-2">
+<div class="toolbar">
+  <tui-segmented size="m" class="filters" [activeItemIndex]="filterIndex()">
     @for (item of filters; track item.value) {
-      <button
-        type="button"
-        class="flex items-center gap-2 rounded-full border border-line-2 px-[15px] py-[9px] text-[13px] text-ink-4 transition-colors aria-pressed:border-acc aria-pressed:bg-acc aria-pressed:text-on-acc"
-        [attr.aria-pressed]="filter() === item.value"
-        (click)="setFilter(item.value)"
-      >
-        <fa-icon class="icon" [icon]="item.icon" />
+      <button type="button" (click)="setFilter(item.value)">
+        <tui-icon [icon]="item.icon" />
         {{ t().orders.filter[item.value] }}
       </button>
     }
-    @if (orders.hasValue()) {
-      <span class="ml-auto text-meta text-ink-6">{{ t().orders.total(orders.value().total) }}</span>
-    }
-  </div>
+  </tui-segmented>
 
   @if (isAll()) {
-    <form class="flex max-w-[480px] gap-2" (submit)="$event.preventDefault(); applySearch(searchInput.value)">
-      <input #searchInput class="field py-2.5" type="search" [placeholder]="t().orders.search" />
-      <button type="submit" class="btn-ghost shrink-0 py-2.5 text-[13px]">{{ t().orders.find }}</button>
+    <form class="search" (submit.prevent)="applySearch(searchInput.value)">
+      <tui-textfield tuiTextfieldSize="m" iconStart="@tui.search">
+        <input #searchInput tuiInput type="search" [placeholder]="t().orders.search" />
+      </tui-textfield>
+      <button tuiButton type="submit" size="m" appearance="secondary">{{ t().orders.find }}</button>
     </form>
   }
 
-  <div class="overflow-hidden rounded-card border border-line bg-surf-2">
-    <div class="overflow-x-auto">
-      <div class="min-w-[900px]">
-        <div class="gap-3 border-b border-line-3 px-5 py-3.5 text-xs text-ink-6" [class]="grid()">
-          <span>{{ t().orders.number }}</span>
-          <span>{{ t().orders.job }}</span>
-          @if (isAll()) {
-            <span>{{ t().orders.author }}</span>
-          }
-          <span>{{ t().orders.sheets }}</span>
-          <span>{{ t().orders.formats }}</span>
-          <span>{{ t().orders.roll }}</span>
-          <span>{{ t().orders.status }}</span>
-        </div>
+  @if (orders.hasValue()) {
+    <span class="total">{{ t().orders.total(orders.value().total) }}</span>
+  }
+</div>
 
-        @if (orders.error()) {
-          <div class="px-5 py-10 text-center text-[13px] text-warn">{{ t().orders.loadFailed }}</div>
-        } @else if (!orders.hasValue()) {
-          <div class="px-5 py-10 text-center text-[13px] text-ink-6">{{ t().common.loading }}</div>
-        } @else {
-          @for (order of orders.value().items; track order.id) {
-            <a
-              class="items-center gap-3 border-t border-line-4 px-5 py-[15px] text-ink no-underline first:border-t-0 hover:bg-surf-hover hover:text-ink hover:no-underline"
-              [class]="grid()"
-              [routerLink]="['/orders', order.id]"
-            >
-              <span class="font-mono text-meta text-acc-t">{{ orderLabel(order.number) }}</span>
-
-              <span class="flex min-w-0 flex-col">
-                <span class="truncate text-ui font-medium">{{ order.title || t().common.untitled }}</span>
-                <span class="text-xs text-ink-6">{{ formatDateTime(order.createdAt) }}</span>
-              </span>
-
-              @if (isAll()) {
-                <span class="flex min-w-0 flex-col">
-                  <span class="truncate text-[13px]">{{ order.createdByName }}</span>
-                  <span class="truncate text-xs text-ink-6">{{ order.createdByDepartment }}</span>
-                </span>
-              }
-
-              <span class="font-mono text-meta text-ink-5">
-                {{ order.sheetCount }}
-                @if (order.officeJobCount > 0) {
-                  <span class="text-ink-6" [title]="t().orders.officeDocs">+{{ order.officeJobCount }}</span>
-                }
-              </span>
-
-              <span class="truncate font-mono text-xs text-ink-5">{{ formatsOf(order) }}</span>
-
-              <span class="font-mono text-xs text-ink-5">
-                {{ order.totalRollLengthMm > 0 ? formatMeters(order.totalRollLengthMm) : '-' }}
-              </span>
-
-              <app-status-chip class="justify-self-start" [status]="order.status" />
-            </a>
-          } @empty {
-            <div class="flex flex-col items-center gap-2 px-5 py-12 text-center">
-              <fa-icon class="text-2xl text-ink-6" icon="inbox" />
-              @if (isAll()) {
-                <span class="text-[13px] text-ink-6">{{ t().orders.nothing }}</span>
-              } @else {
-                <span class="text-[13px] text-ink-6">{{ t().orders.empty }}</span>
-                <a routerLink="/new" class="text-[13px]">{{ t().orders.sendFirst }}</a>
-              }
-            </div>
-          }
-        }
-      </div>
+<section tuiCardLarge appearance="floating" class="card">
+  @if (orders.error()) {
+    <div tuiNotification appearance="negative">{{ t().orders.loadFailed }}</div>
+  } @else if (orders.hasValue() && orders.value().items.length === 0) {
+    <div tuiBlockStatus>
+      <tui-icon tuiSlot="top" icon="@tui.inbox" class="empty-icon" />
+      @if (isAll()) {
+        <p>{{ t().orders.nothing }}</p>
+      } @else {
+        <p>{{ t().orders.empty }}</p>
+        <a tuiButton size="m" routerLink="/new" iconStart="@tui.plus">{{ t().orders.sendFirst }}</a>
+      }
     </div>
-  </div>
-
-  @if (totalPages() > 1) {
-    <div class="flex items-center justify-center gap-3">
-      <button type="button" class="btn-ghost py-2 text-xs" [disabled]="page() === 1" (click)="page.set(page() - 1)">
-        <fa-icon class="icon" icon="chevron-left" /> {{ t().orders.prev }}
-      </button>
-      <span class="font-mono text-xs text-ink-6">{{ page() }} / {{ totalPages() }}</span>
-      <button
-        type="button"
-        class="btn-ghost py-2 text-xs"
-        [disabled]="page() >= totalPages()"
-        (click)="page.set(page() + 1)"
-      >
-        {{ t().orders.next }} <fa-icon class="icon" icon="chevron-right" />
-      </button>
+  } @else {
+    <div class="scroll">
+      <table tuiTable size="l" class="table">
+        <thead>
+          <tr>
+            <th tuiTh>{{ t().orders.number }}</th>
+            <th tuiTh>{{ t().orders.job }}</th>
+            @if (isAll()) {
+              <th tuiTh>{{ t().orders.author }}</th>
+            }
+            <th tuiTh>{{ t().orders.sheets }}</th>
+            <th tuiTh>{{ t().orders.formats }}</th>
+            <th tuiTh>{{ t().orders.roll }}</th>
+            <th tuiTh>{{ t().orders.status }}</th>
+          </tr>
+        </thead>
+        <tbody tuiTbody>
+          @if (orders.hasValue()) {
+            @for (order of orders.value().items; track order.id) {
+              <tr class="row" tabindex="0" (click)="open(order)" (keydown.enter)="open(order)">
+                <td tuiTd class="nums number">{{ orderLabel(order.number) }}</td>
+                <td tuiTd>
+                  <span tuiTitle>
+                    <a class="title-link" [routerLink]="['/orders', order.id]" (click.stop)="(0)">{{ order.title || t().common.untitled }}</a>
+                    <span tuiSubtitle>{{ formatDateTime(order.createdAt) }}</span>
+                  </span>
+                </td>
+                @if (isAll()) {
+                  <td tuiTd>
+                    <span tuiTitle>
+                      {{ order.createdByName }}
+                      <span tuiSubtitle>{{ order.createdByDepartment }}</span>
+                    </span>
+                  </td>
+                }
+                <td tuiTd class="nums">
+                  {{ order.sheetCount }}
+                  @if (order.officeJobCount > 0) {
+                    <span class="app-muted" [title]="t().orders.officeDocs">+{{ order.officeJobCount }}</span>
+                  }
+                </td>
+                <td tuiTd class="app-muted">{{ formatsOf(order) }}</td>
+                <td tuiTd class="nums app-muted">
+                  {{ order.totalRollLengthMm > 0 ? formatMeters(order.totalRollLengthMm) : '-' }}
+                </td>
+                <td tuiTd><app-status-chip [status]="order.status" /></td>
+              </tr>
+            }
+          } @else {
+            @for (i of skeletonRows; track i) {
+              <tr>
+                @for (c of skeletonCols(); track c) {
+                  <td tuiTd><span [tuiSkeleton]="true">ПЧ-0000</span></td>
+                }
+              </tr>
+            }
+          }
+        </tbody>
+      </table>
     </div>
   }
 </section>
+
+@if (totalPages() > 1) {
+  <tui-pagination class="pager" [length]="totalPages()" [index]="page() - 1" (indexChange)="page.set($event + 1)" />
+}

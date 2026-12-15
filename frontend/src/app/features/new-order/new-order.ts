@@ -1,5 +1,9 @@
 import { HttpErrorResponse, httpResource } from '@angular/common/http';
-import { Component, computed, inject, linkedSignal, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, linkedSignal, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { TuiButton, TuiHint, TuiIcon, TuiInput, TuiLabel, TuiLink, TuiLoader, TuiNotification, TuiNotificationService, TuiTextfield, TuiTitle } from '@taiga-ui/core';
+import { TuiBadge, TuiButtonLoading, TuiChip, TuiSegmented, TuiSwitch } from '@taiga-ui/kit';
+import { TuiCardLarge, TuiHeader } from '@taiga-ui/layout';
 import { Router } from '@angular/router';
 import { PrintItemRequest, PrintPreview } from '../../core/api/models';
 import { PrintApi } from '../../core/api/print.api';
@@ -16,14 +20,39 @@ import { RollPreview } from './roll-preview';
 import { SheetCard } from './sheet-card';
 import { UploadPanel } from './upload-panel';
 import {PrintStatusService} from '../../core/print-status.service';
-import {FaIconComponent} from '@fortawesome/angular-fontawesome';
 
 type Source = 'upload' | 'library';
 
 @Component({
   selector: 'app-new-order',
-  imports: [UploadPanel, LibraryPanel, DraftList, RollPreview, SheetCard, FaIconComponent],
+  imports: [
+    FormsModule,
+    UploadPanel,
+    LibraryPanel,
+    DraftList,
+    RollPreview,
+    SheetCard,
+    TuiButton,
+    TuiButtonLoading,
+    TuiHint,
+    TuiIcon,
+    TuiInput,
+    TuiLabel,
+    TuiLink,
+    TuiLoader,
+    TuiNotification,
+    TuiTextfield,
+    TuiTitle,
+    TuiBadge,
+    TuiChip,
+    TuiSegmented,
+    TuiSwitch,
+    TuiCardLarge,
+    TuiHeader,
+  ],
   templateUrl: './new-order.html',
+  styleUrl: './new-order.css',
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class NewOrder {
   protected readonly draft = inject(OrderDraft);
@@ -31,14 +60,15 @@ export class NewOrder {
   private readonly printApi = inject(PrintApi);
   private readonly printStatus = inject(PrintStatusService);
   private readonly router = inject(Router);
+  private readonly toasts = inject(TuiNotificationService);
 
   protected readonly t = t;
   protected readonly formatMeters = formatMeters;
 
   protected readonly source = signal<Source>('upload');
   protected readonly sources: { value: Source; label: () => string; icon: string }[] = [
-    { value: 'upload', label: () => t().newOrder.upload, icon: 'cloud-arrow-up' },
-    { value: 'library', label: () => t().newOrder.library, icon: 'folder-open' },
+    { value: 'upload', label: () => t().newOrder.upload, icon: '@tui.cloud-upload' },
+    { value: 'library', label: () => t().newOrder.library, icon: '@tui.folder-open' },
   ];
 
   /** Перфорация настроена на сервере. */
@@ -57,9 +87,9 @@ export class NewOrder {
 
   /** Печатать всё чёрно-белым. По умолчанию цветные листы идут в цвете. */
   protected readonly monochrome = signal(false);
-  protected readonly colorModes: { value: boolean; label: () => string }[] = [
-    { value: false, label: () => t().newOrder.colorAuto },
-    { value: true, label: () => t().newOrder.colorMono },
+  protected readonly colorModes: { value: boolean; label: () => string; icon: string }[] = [
+    { value: false, label: () => t().newOrder.colorAuto, icon: '@tui.palette' },
+    { value: true, label: () => t().newOrder.colorMono, icon: '@tui.contrast' },
   ];
 
   private readonly requestItems = computed<PrintItemRequest[]>(() =>
@@ -169,6 +199,7 @@ export class NewOrder {
       this.title.set('');
       this.punch.set(false);
       this.monochrome.set(false);
+      this.toasts.open(t().newOrder.sent, { appearance: 'positive' }).subscribe();
       await this.router.navigate(['/orders', order.id]);
     } catch (error) {
       this.submitError.set(problemMessage(error, t().newOrder.sendFailed));

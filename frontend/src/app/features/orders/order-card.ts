@@ -1,6 +1,12 @@
 import { httpResource } from '@angular/common/http';
-import { Component, computed, effect, inject, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { TuiButton, TuiCell, TuiDialogService, TuiHint, TuiIcon, TuiLoader, TuiNotification, TuiTitle } from '@taiga-ui/core';
+import { TUI_CONFIRM, TuiBadge, TuiButtonLoading, TuiConfirmData, TuiStatus } from '@taiga-ui/kit';
+import { TuiBlockStatus, TuiCardLarge, TuiHeader } from '@taiga-ui/layout';
+import { firstValueFrom } from 'rxjs';
+import { JobStatus } from '../../core/api/models';
+import { StatusChip } from '../../shared/ui/status-chip';
 import { DrawingsApi } from '../../core/api/drawings.api';
 import { Order, OrderItem } from '../../core/api/models';
 import { PrintApi } from '../../core/api/print.api';
@@ -11,21 +17,34 @@ import { saveBlob } from '../../shared/files';
 import { formatDateTime, formatMeters, orderLabel } from '../../shared/format';
 import { DrawingViewer } from '../../shared/ui/drawing-viewer.service';
 import { SheetThumb } from '../../shared/ui/sheet-thumb';
-import {
-  StepState,
-  buildTimeline,
-  isActive,
-  translateCupsMessage, JOB_STATUS_ICONS,
-} from './order-status';
-import {FaIconComponent} from '@fortawesome/angular-fontawesome';
+import { buildTimeline, isActive, translateCupsMessage } from './order-status';
 import { t } from '../../core/i18n/i18n';
 
 const REFRESH_MS = 5_000;
 
 @Component({
   selector: 'app-order-card',
-  imports: [RouterLink, SheetThumb, FaIconComponent],
+  imports: [
+    RouterLink,
+    SheetThumb,
+    StatusChip,
+    TuiButton,
+    TuiButtonLoading,
+    TuiCell,
+    TuiHint,
+    TuiIcon,
+    TuiLoader,
+    TuiNotification,
+    TuiTitle,
+    TuiBadge,
+    TuiStatus,
+    TuiBlockStatus,
+    TuiCardLarge,
+    TuiHeader,
+  ],
   templateUrl: './order-card.html',
+  styleUrl: './order-card.css',
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class OrderCard {
   /** Из адреса /orders/:id */
@@ -35,7 +54,15 @@ export class OrderCard {
   private readonly drawingsApi = inject(DrawingsApi);
   private readonly viewer = inject(DrawingViewer);
   protected readonly formats = inject(FormatsService);
-  protected readonly jobIcons = JOB_STATUS_ICONS;
+  private readonly dialogs = inject(TuiDialogService);
+
+  protected readonly jobAppearance: Record<JobStatus, string> = {
+    Pending: 'neutral',
+    Completed: 'positive',
+    Failed: 'negative',
+    Cancelled: 'neutral',
+    Replaced: 'neutral',
+  };
 
   protected readonly order = httpResource<Order>(() => `/api/print/orders/${this.id()}`);
 
@@ -45,7 +72,6 @@ export class OrderCard {
   );
   protected readonly canRetry = computed(() => this.order.hasValue() && this.order.value().status === 'Failed');
 
-  protected readonly confirmingCancel = signal(false);
   protected readonly busy = signal(false);
   protected readonly actionError = signal<string | null>(null);
   protected readonly fileError = signal<string | null>(null);
@@ -55,14 +81,6 @@ export class OrderCard {
   protected readonly formatMeters = formatMeters;
   protected readonly t = t;
   protected readonly translate = translateCupsMessage;
-
-  protected readonly dotStyles: Record<StepState, string> = {
-    done: 'border-acc bg-acc',
-    now: 'border-acc bg-acc-t animate-blink',
-    next: 'border-line-2 bg-transparent',
-    failed: 'border-warn bg-warn',
-    cancelled: 'border-line-2 bg-line-2',
-  };
 
   constructor() {
     const header = inject(PageHeader);
@@ -89,9 +107,21 @@ export class OrderCard {
     });
   }
 
-  protected async cancel(): Promise<void> {
-    await this.runAction(() => this.printApi.cancel(this.id()), t().order.cancelFailed);
-    this.confirmingCancel.set(false);
+  /** Отмена - только после подтверждения: уже напечатанное останется, а остальное не вернуть */
+  protected async confirmCancel(): Promise<void> {
+    const data: TuiConfirmData = {
+      content: t().order.cancelConfirm,
+      yes: t().order.yesCancel,
+      no: t().order.no,
+      appearance: 'primary-destructive',
+    };
+    const confirmed = await firstValueFrom(
+      this.dialogs.open<boolean>(TUI_CONFIRM, { label: t().order.cancel, size: 's', data }),
+      { defaultValue: false },
+    );
+    if (confirmed) {
+      await this.runAction(() => this.printApi.cancel(this.id()), t().order.cancelFailed);
+    }
   }
 
   protected async retry(): Promise<void> {

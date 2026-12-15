@@ -1,4 +1,4 @@
-import { Component, computed, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { PreviewSheet } from '../../core/api/models';
 import { t } from '../../core/i18n/i18n';
 
@@ -9,6 +9,8 @@ const ROLL_WIDTH = 914;
 @Component({
   selector: 'app-roll-preview',
   templateUrl: './roll-preview.html',
+  styleUrl: './roll-preview.css',
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class RollPreview {
   readonly sheets = input.required<PreviewSheet[]>();

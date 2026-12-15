@@ -1,0 +1,118 @@
+:host {
+  display: block;
+  padding-block-end: 2rem;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  gap: 1rem;
+  align-items: start;
+}
+
+.hero {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  min-block-size: 100%;
+}
+
+.hero footer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-block-start: auto;
+}
+
+.stats {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-around;
+  gap: 0.25rem;
+}
+
+.stats [tuiTitle] {
+  flex: 1;
+}
+
+.stat-value {
+  font: var(--tui-typography-heading-h5);
+}
+
+.orders {
+  padding-block-end: 0.5rem;
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  margin-inline: -0.5rem;
+}
+
+.row {
+  padding: 0.625rem 0.5rem;
+  border-radius: var(--tui-radius-m);
+  color: inherit;
+  text-decoration: none;
+}
+
+a.row:hover {
+  background: var(--tui-background-neutral-1);
+}
+
+.thumb {
+  flex-shrink: 0;
+  inline-size: 2rem;
+  block-size: 2.625rem;
+  border-radius: 0.375rem;
+  box-shadow: inset 0 0 0 1px var(--tui-border-normal);
+}
+
+.empty-icon {
+  font-size: 3rem;
+  color: var(--tui-text-tertiary);
+}
+
+.side {
+  display: grid;
+  gap: 1rem;
+}
+
+.printers {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.problem {
+  color: var(--tui-text-negative);
+}
+
+.progress {
+  margin-block-end: 0.5rem;
+}
+
+.queue {
+  margin: 0;
+  font: var(--tui-typography-body-s);
+  color: var(--tui-text-secondary);
+}
+
+.pickup-icon {
+  color: var(--tui-text-action);
+}
+
+.pickup {
+  margin: 0;
+  font: var(--tui-typography-body-m);
+}
+
+.hours {
+  color: var(--tui-text-secondary);
+}
+
+@media (max-width: 64em) {
+  .grid {
+    grid-template-columns: 1fr;
+  }
+}

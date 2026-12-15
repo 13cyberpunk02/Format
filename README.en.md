@@ -15,6 +15,7 @@
   <img alt="EF Core" src="https://img.shields.io/badge/EF_Core-PostgreSQL-512BD4?logo=dotnet&logoColor=white">
   <img alt="Angular 22" src="https://img.shields.io/badge/Angular-22-DD0031?logo=angular&logoColor=white">
   <img alt="TypeScript 6" src="https://img.shields.io/badge/TypeScript-6-3178C6?logo=typescript&logoColor=white">
+  <img alt="Taiga UI 5" src="https://img.shields.io/badge/Taiga_UI-5-FF7043">
   <img alt="Tailwind CSS 4" src="https://img.shields.io/badge/Tailwind_CSS-4-06B6D4?logo=tailwindcss&logoColor=white">
 </p>
 <p align="center">
@@ -114,7 +115,7 @@ browser ──HTTPS──> web (nginx + Angular)
 | `postgres` | Three databases: `format_auth`, `format_storage`, `format_print` |
 | `seaweedfs` | Drawing file storage (S3) |
 
-Stack: .NET 10 (minimal API, EF Core, Npgsql, PDFsharp), Angular 22, Tailwind CSS 4, pdf.js, PostgreSQL 17,
+Stack: .NET 10 (minimal API, EF Core, Npgsql, PDFsharp), Angular 22, Taiga UI 5, Tailwind CSS 4, pdf.js, PostgreSQL 17,
 SeaweedFS, CUPS.
 
 ### Repository layout

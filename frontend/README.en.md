@@ -5,8 +5,8 @@
 The web app of the drawing-print service. For the service itself, the layout rules and running it on a
 server, see the [root README](../README.en.md).
 
-Angular 22 (standalone components, signals), Tailwind CSS 4, pdf.js for viewing drawings,
-Font Awesome for icons, Vitest for tests. The user interface is in Russian and English.
+Angular 22 (standalone components, signals), Taiga UI 5 (components, dark theme, Lucide icons),
+Tailwind CSS 4 for layout, pdf.js for viewing drawings, Vitest for tests. The user interface is in Russian and English.
 
 ## Running for development
 

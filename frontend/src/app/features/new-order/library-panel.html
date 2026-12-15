@@ -1,107 +1,74 @@
-<div class="flex flex-col gap-3 rounded-card border border-line bg-surf-2 p-4">
-  <div class="flex flex-wrap gap-2">
-    <form class="flex min-w-[200px] flex-1 gap-2" (submit)="$event.preventDefault(); applySearch(query.value)">
-      <input #query class="field py-2.5" type="search" [placeholder]="t().library.search" />
-      <button type="submit" class="btn-ghost flex shrink-0 items-center gap-2 py-2.5 text-[13px]">
-        <fa-icon class="icon" icon="magnifying-glass" />
-        {{ t().library.find }}
-      </button>
+<section tuiCardLarge appearance="floating" class="card">
+  <div class="filters">
+    <form class="search" (submit.prevent)="applySearch(query.value)">
+      <tui-textfield tuiTextfieldSize="m" iconStart="@tui.search">
+        <input #query tuiInput type="search" [placeholder]="t().library.search" />
+      </tui-textfield>
+      <button tuiButton type="submit" size="m" appearance="secondary">{{ t().library.find }}</button>
     </form>
 
-    <select #formatSelect class="field w-auto py-2.5" (change)="applyFormat(formatSelect.value)">
-      <option value="">{{ t().library.allFormats }}</option>
-      @for (item of formats.all(); track item.name) {
-        @if (item.isPrintable) {
-          <option [value]="item.name">{{ item.name }}</option>
-        }
-      }
-    </select>
+    <tui-textfield tuiChevron tuiTextfieldSize="m" class="format" [tuiTextfieldCleaner]="true">
+      <input tuiSelect [placeholder]="t().library.allFormats" [ngModel]="format() || null" (ngModelChange)="applyFormat($event ?? '')" />
+      <tui-data-list-wrapper *tuiDropdown [items]="formatNames()" />
+    </tui-textfield>
   </div>
 
   @if (error(); as message) {
-    <span class="text-xs text-warn">{{ message }}</span>
+    <div tuiNotification appearance="negative" size="s">{{ message }}</div>
   }
 
   @if (drawings.isLoading()) {
-    <div class="py-8 text-center text-[13px] text-ink-6">{{ t().common.loading }}</div>
+    <tui-loader class="loader" />
   } @else if (drawings.error()) {
-    <div class="py-8 text-center text-[13px] text-warn">{{ t().library.loadFailed }}</div>
+    <div tuiNotification appearance="negative" size="s">{{ t().library.loadFailed }}</div>
   } @else if (drawings.hasValue()) {
     @let result = drawings.value();
 
     @if (result.items.length === 0) {
-      <div class="py-8 text-center text-[13px] text-ink-6">{{ t().library.nothing }}</div>
+      <div class="app-empty">{{ t().library.nothing }}</div>
     }
 
-    <div class="flex flex-col">
+    <div class="list">
       @for (drawing of result.items; track drawing.id) {
-        <div class="flex items-center gap-3 border-t border-line-4 py-2.5 first:border-t-0">
+        <div tuiCell="m" class="row">
           <app-sheet-thumb [widthMm]="drawing.widthMm" [heightMm]="drawing.heightMm" />
 
-          <div class="flex min-w-0 flex-1 flex-col gap-0.5">
-            <span class="truncate text-ui font-medium">{{ drawing.fileName }}</span>
-            <span class="truncate text-xs text-ink-6">
+          <span tuiTitle>
+            <span class="truncate">{{ drawing.fileName }}</span>
+            <span tuiSubtitle class="truncate">
               @if (drawing.pageCount > 1) {
                 {{ t().draft.sheetOf(drawing.pageNumber, drawing.pageCount) }} ·
               }
               {{ drawing.uploadedByName }}
             </span>
-          </div>
+          </span>
 
-          <span class="chip font-mono">{{ drawing.format }}</span>
+          <span tuiBadge size="m" appearance="neutral">{{ drawing.format }}</span>
 
-          <button
-            type="button"
-            class="px-1 text-ink-6 hover:text-ink"
-            [attr.aria-label]="t().common.view"
-            [title]="t().common.view"
-            (click)="viewer.showDrawing(drawing)"
-          >
-            <fa-icon icon="eye" />
+          <button tuiIconButton type="button" size="s" appearance="flat-grayscale" iconStart="@tui.eye" [tuiHint]="t().common.view" (click)="viewer.showDrawing(drawing)">
+            {{ t().common.view }}
           </button>
 
-          <div class="flex shrink-0 flex-col items-end gap-1">
+          <span class="actions">
             @if (draft.drawingIds().has(drawing.id)) {
-              <span class="flex items-center gap-1 text-xs text-acc-t">
-                <fa-icon class="icon" icon="check" />
-                {{ t().library.inJob }}
-              </span>
+              <span tuiBadge size="m" appearance="positive" iconStart="@tui.check">{{ t().library.inJob }}</span>
             } @else {
-              <button type="button" class="flex items-center gap-1 text-xs font-medium text-acc-t hover:text-acc-hi" (click)="draft.add([drawing])">
-                <fa-icon class="icon" icon="plus" />
+              <button tuiButton type="button" size="xs" appearance="secondary" iconStart="@tui.plus" (click)="draft.add([drawing])">
                 {{ t().library.add }}
               </button>
             }
             @if (drawing.pageCount > 1) {
-              <button
-                type="button"
-                class="text-2xs text-ink-6 hover:text-ink disabled:opacity-50"
-                [disabled]="addingUpload() === drawing.uploadId"
-                (click)="addWholeUpload(drawing)"
-              >
+              <button tuiLink type="button" class="whole" [disabled]="addingUpload() === drawing.uploadId" (click)="addWholeUpload(drawing)">
                 {{ t().library.wholeSet }}
               </button>
             }
-          </div>
+          </span>
         </div>
       }
     </div>
 
     @if (totalPages() > 1) {
-      <div class="flex items-center justify-between gap-3 border-t border-line-3 pt-3">
-        <button type="button" class="btn-ghost py-2 text-xs" [disabled]="page() === 1" (click)="page.set(page() - 1)">
-          {{ t().library.prev }}
-        </button>
-        <span class="font-mono text-xs text-ink-6">{{ page() }} / {{ totalPages() }}</span>
-        <button
-          type="button"
-          class="btn-ghost py-2 text-xs"
-          [disabled]="page() >= totalPages()"
-          (click)="page.set(page() + 1)"
-        >
-          {{ t().library.next }}
-        </button>
-      </div>
+      <tui-pagination class="pager" [length]="totalPages()" [index]="page() - 1" (indexChange)="page.set($event + 1)" />
     }
   }
-</div>
+</section>

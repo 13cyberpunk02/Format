@@ -1,0 +1,70 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  padding-block-end: 2rem;
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.search {
+  inline-size: min(22rem, 100%);
+}
+
+.total {
+  font: var(--tui-typography-body-s);
+  color: var(--tui-text-secondary);
+}
+
+.add {
+  margin-inline-start: auto;
+}
+
+.notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+}
+
+.password {
+  padding: 0.125rem 0.5rem;
+  border-radius: var(--tui-radius-s);
+  background: var(--tui-background-base);
+  font: var(--tui-typography-ui-m);
+  font-family: ui-monospace, 'SFMono-Regular', Consolas, monospace;
+}
+
+.card {
+  padding: 0.5rem;
+}
+
+.scroll {
+  overflow-x: auto;
+}
+
+.table {
+  inline-size: 100%;
+  min-inline-size: 54rem;
+}
+
+.disabled td {
+  opacity: 0.6;
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.25rem;
+}
+
+.empty {
+  padding-block: 2rem;
+  text-align: center;
+  color: var(--tui-text-tertiary);
+}

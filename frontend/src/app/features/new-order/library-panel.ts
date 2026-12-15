@@ -1,5 +1,9 @@
 import { httpResource } from '@angular/common/http';
-import { Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { TuiButton, TuiCell, TuiDropdown, TuiHint, TuiInput, TuiLink, TuiLoader, TuiNotification, TuiTextfield, TuiTitle } from '@taiga-ui/core';
+import { TuiBadge, TuiChevron, TuiDataListWrapper, TuiPagination, TuiSelect } from '@taiga-ui/kit';
+import { TuiCardLarge } from '@taiga-ui/layout';
 import { DrawingsApi } from '../../core/api/drawings.api';
 import { Drawing, Paged } from '../../core/api/models';
 import { problemMessage } from '../../core/api/problem';
@@ -7,15 +11,35 @@ import { FormatsService } from '../../core/formats.service';
 import { DrawingViewer } from '../../shared/ui/drawing-viewer.service';
 import { SheetThumb } from '../../shared/ui/sheet-thumb';
 import { OrderDraft } from './order-draft';
-import {FaIconComponent} from '@fortawesome/angular-fontawesome';
 import { t } from '../../core/i18n/i18n';
 
 const PAGE_SIZE = 20;
 
 @Component({
   selector: 'app-library-panel',
-  imports: [SheetThumb, FaIconComponent],
+  imports: [
+    FormsModule,
+    SheetThumb,
+    TuiButton,
+    TuiCell,
+    TuiDropdown,
+    TuiHint,
+    TuiInput,
+    TuiLink,
+    TuiLoader,
+    TuiNotification,
+    TuiTextfield,
+    TuiTitle,
+    TuiBadge,
+    TuiChevron,
+    TuiDataListWrapper,
+    TuiPagination,
+    TuiSelect,
+    TuiCardLarge,
+  ],
   templateUrl: './library-panel.html',
+  styleUrl: './library-panel.css',
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class LibraryPanel {
   protected readonly t = t;
@@ -41,6 +65,14 @@ export class LibraryPanel {
     url: '/api/drawings',
     params: this.params(),
   }));
+
+  /** Форматы, которые можно напечатать - для фильтра */
+  protected readonly formatNames = computed(() =>
+    this.formats
+      .all()
+      .filter((item) => item.isPrintable)
+      .map((item) => item.name),
+  );
 
   protected readonly totalPages = computed(() =>
     this.drawings.hasValue() ? Math.max(1, Math.ceil(this.drawings.value().total / PAGE_SIZE)) : 1,

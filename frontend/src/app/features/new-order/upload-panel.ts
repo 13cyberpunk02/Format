@@ -1,5 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { TuiButton, TuiIcon, TuiLink, TuiNotification, TuiTitle } from '@taiga-ui/core';
+import { TuiAvatar, TuiProgress } from '@taiga-ui/kit';
 import { DrawingsApi } from '../../core/api/drawings.api';
 import { RejectedPage } from '../../core/api/models';
 import { problemMessage } from '../../core/api/problem';
@@ -7,7 +9,6 @@ import { formatBytes } from '../../shared/format';
 import { t } from '../../core/i18n/i18n';
 import { DrawingViewer } from '../../shared/ui/drawing-viewer.service';
 import { OrderDraft } from './order-draft';
-import {FaIconComponent} from '@fortawesome/angular-fontawesome';
 
 const MAX_FILE_BYTES = 200 * 1024 * 1024;
 
@@ -26,9 +27,9 @@ interface UploadTask {
 @Component({
   selector: 'app-upload-panel',
   templateUrl: './upload-panel.html',
-  imports: [
-    FaIconComponent
-  ]
+  styleUrl: './upload-panel.css',
+  imports: [TuiButton, TuiIcon, TuiLink, TuiNotification, TuiTitle, TuiAvatar, TuiProgress],
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class UploadPanel {
   private readonly api = inject(DrawingsApi);

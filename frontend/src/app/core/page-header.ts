@@ -17,7 +17,6 @@ export class PageHeader {
 
   readonly crumb = computed(() => this.crumbText()());
   readonly title = computed(() => this.titleText()());
-  readonly icon = signal<string | null>(null);
 
   constructor() {
     effect(() => {
@@ -27,9 +26,8 @@ export class PageHeader {
     });
   }
 
-  set(crumb: Text, title: Text, icon: string | null = null): void {
+  set(crumb: Text, title: Text): void {
     this.crumbText.set(crumb);
     this.titleText.set(title);
-    this.icon.set(icon);
   }
 }

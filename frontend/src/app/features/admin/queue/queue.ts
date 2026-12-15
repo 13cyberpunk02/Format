@@ -1,19 +1,17 @@
 import { httpResource } from '@angular/common/http';
-import { Component, computed, effect, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { AdminQueue, Order, PrintJob, PrinterStatus } from '../../../core/api/models';
+import { AdminQueue, Order, PrintJob } from '../../../core/api/models';
 import { PrintApi } from '../../../core/api/print.api';
 import { problemMessage } from '../../../core/api/problem';
 import { PageHeader } from '../../../core/page-header';
 import { PrintStatusService } from '../../../core/print-status.service';
 import { translateCupsMessage } from '../../../shared/cups-messages';
 import { formatDateTime, orderLabel } from '../../../shared/format';
-import {
-  isPrinterProblem,
-  PRINTER_STATE_ICONS,
-  printerKindIcon
-} from '../../../shared/printer-state';
-import {FaIconComponent} from '@fortawesome/angular-fontawesome';
+import { isPrinterProblem, printerAppearance } from '../../../shared/printer-state';
+import { TuiButton, TuiNotification, TuiTitle } from '@taiga-ui/core';
+import { TuiBadge, TuiButtonLoading, TuiProgress, TuiStatus } from '@taiga-ui/kit';
+import { TuiCardLarge, TuiHeader } from '@taiga-ui/layout';
 import { t } from '../../../core/i18n/i18n';
 
 const REFRESH_MS = 5_000;
@@ -26,15 +24,27 @@ interface PrinterEntry {
 
 @Component({
   selector: 'app-queue',
-  imports: [RouterLink, FaIconComponent],
+  imports: [
+    RouterLink,
+    TuiButton,
+    TuiButtonLoading,
+    TuiNotification,
+    TuiTitle,
+    TuiBadge,
+    TuiProgress,
+    TuiStatus,
+    TuiCardLarge,
+    TuiHeader,
+  ],
   templateUrl: './queue.html',
+  styleUrl: './queue.css',
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Queue {
   private readonly printApi = inject(PrintApi);
   private readonly printStatus = inject(PrintStatusService);
 
-  protected readonly stateIcons = PRINTER_STATE_ICONS;
-  protected readonly kindIcon = printerKindIcon;
+  protected readonly printerAppearance = printerAppearance;
   protected readonly queue = httpResource<AdminQueue>(() => '/api/print/admin/queue');
 
   private readonly active = computed(() => (this.queue.hasValue() ? this.queue.value().active : []));
@@ -75,12 +85,6 @@ export class Queue {
       }, REFRESH_MS);
       onCleanup(() => clearInterval(timer));
     });
-  }
-
-  protected printerTone(printer: PrinterStatus | null): string {
-    if (!printer) return 'text-ink-6';
-    if (this.isProblem(printer.state)) return 'text-warn';
-    return printer.state === 'Printing' ? 'text-acc-t' : 'text-ink-6';
   }
 
   protected async retry(order: Order): Promise<void> {

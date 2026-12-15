@@ -1,30 +1,45 @@
-import { Component } from '@angular/core';
-import { LANGUAGES, lang, setLang, t } from '../../core/i18n/i18n';
+import { ChangeDetectionStrategy, Component, computed, signal } from '@angular/core';
+import { TuiButton, TuiDataList, TuiDropdown } from '@taiga-ui/core';
+import { TuiChevron } from '@taiga-ui/kit';
+import { LANGUAGES, Lang, lang, setLang, t } from '../../core/i18n/i18n';
 
-/** Переключатель языка интерфейса: RU / EN. */
+/** Язык интерфейса: кнопка с текущим языком и меню выбора. */
 @Component({
   selector: 'app-lang-switch',
+  imports: [TuiButton, TuiChevron, TuiDataList, TuiDropdown],
+  changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="flex gap-0.5 rounded-full border border-line bg-surf-1 p-[3px]" role="group" [attr.aria-label]="t().lang.label">
-      @for (option of languages; track option.value) {
-        <button
-          type="button"
-          class="rounded-full px-2.5 py-1.5 text-xs font-medium transition-colors"
-          [class]="lang() === option.value ? 'bg-acc text-on-acc' : 'text-ink-5 hover:text-ink'"
-          [attr.aria-pressed]="lang() === option.value"
-          [attr.lang]="option.value"
-          [title]="option.name"
-          (click)="setLang(option.value)"
-        >
-          {{ option.label }}
-        </button>
-      }
-    </div>
+    <button
+      tuiButton
+      tuiChevron
+      type="button"
+      size="s"
+      appearance="flat-grayscale"
+      [attr.aria-label]="t().lang.label"
+      [tuiDropdown]="menu"
+      [(tuiDropdownOpen)]="open"
+    >
+      {{ current().label }}
+    </button>
+    <ng-template #menu>
+      <tui-data-list size="s">
+        @for (option of languages; track option.value) {
+          <button tuiOption type="button" [attr.lang]="option.value" (click)="pick(option.value)">
+            {{ option.name }}
+          </button>
+        }
+      </tui-data-list>
+    </ng-template>
   `,
 })
 export class LangSwitch {
   protected readonly t = t;
-  protected readonly lang = lang;
   protected readonly languages = LANGUAGES;
-  protected readonly setLang = setLang;
+  protected readonly open = signal(false);
+  protected readonly current = computed(() => LANGUAGES.find((l) => l.value === lang()) ?? LANGUAGES[0]);
+
+  protected pick(value: Lang): void {
+    setLang(value);
+    this.open.set(false);
+  }
 }

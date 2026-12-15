@@ -1,46 +1,65 @@
 import { httpResource } from '@angular/common/http';
-import {Component, computed, effect, inject, input, signal} from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal } from '@angular/core';
+import { Router, RouterLink } from '@angular/router';
+import { TuiTable } from '@taiga-ui/addon-table';
+import { TuiButton, TuiIcon, TuiInput, TuiNotification, TuiTextfield, TuiTitle } from '@taiga-ui/core';
+import { TuiPagination, TuiSegmented, TuiSkeleton } from '@taiga-ui/kit';
+import { TuiBlockStatus, TuiCardLarge } from '@taiga-ui/layout';
 import { Order, OrderStatus, Paged } from '../../core/api/models';
 import { PageHeader } from '../../core/page-header';
 import { formatDateTime, formatMeters, orderLabel } from '../../shared/format';
 import { StatusChip } from '../../shared/ui/status-chip';
 import { ACTIVE_STATUSES, isActive } from './order-status';
-import {FaIconComponent} from '@fortawesome/angular-fontawesome';
 import { t } from '../../core/i18n/i18n';
 
 type Filter = 'all' | 'active' | 'completed' | 'failed' | 'cancelled';
 
 const FILTERS: { value: Filter; icon: string; statuses: OrderStatus[] }[] = [
-  { value: 'all', icon: 'layer-group', statuses: [] },
-  { value: 'active', icon: 'gear', statuses: ACTIVE_STATUSES },
-  { value: 'completed', icon: 'check', statuses: ['Completed'] },
-  { value: 'failed', icon: 'triangle-exclamation', statuses: ['Failed'] },
-  { value: 'cancelled', icon: 'ban', statuses: ['Cancelled'] },
+  { value: 'all', icon: '@tui.layers', statuses: [] },
+  { value: 'active', icon: '@tui.loader', statuses: ACTIVE_STATUSES },
+  { value: 'completed', icon: '@tui.check', statuses: ['Completed'] },
+  { value: 'failed', icon: '@tui.triangle-alert', statuses: ['Failed'] },
+  { value: 'cancelled', icon: '@tui.ban', statuses: ['Cancelled'] },
 ];
-
-/** Сетка таблицы для двух режимов. Строки целиком - иначе Tailwind не увидит классы. */
-const GRID_MINE = 'grid grid-cols-[104px_minmax(200px,1.6fr)_90px_140px_100px_130px]';
-const GRID_ALL = 'grid grid-cols-[104px_minmax(200px,1.6fr)_minmax(160px,1fr)_80px_130px_100px_130px]';
 
 const PAGE_SIZE = 20;
 const REFRESH_MS = 10_000;
 
 @Component({
   selector: 'app-orders-list',
-  imports: [RouterLink, StatusChip, FaIconComponent],
+  imports: [
+    RouterLink,
+    StatusChip,
+    TuiTable,
+    TuiButton,
+    TuiIcon,
+    TuiInput,
+    TuiNotification,
+    TuiTextfield,
+    TuiTitle,
+    TuiPagination,
+    TuiSegmented,
+    TuiSkeleton,
+    TuiBlockStatus,
+    TuiCardLarge,
+  ],
   templateUrl: './orders-list.html',
+  styleUrl: './orders-list.css',
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class OrdersList {
   /** 'mine' - мои задания, 'all' - все заказы (для администратора). Приходит из data маршрута. */
   readonly scope = input<'mine' | 'all'>('mine');
 
   protected readonly isAll = computed(() => this.scope() === 'all');
-  protected readonly grid = computed(() => (this.isAll() ? GRID_ALL : GRID_MINE));
+  private readonly router = inject(Router);
+  protected readonly skeletonRows = [0, 1, 2, 3, 4];
+  protected readonly skeletonCols = computed(() => Array.from({ length: this.isAll() ? 7 : 6 }, (_, i) => i));
 
   protected readonly t = t;
   protected readonly filters = FILTERS;
   protected readonly filter = signal<Filter>('all');
+  protected readonly filterIndex = computed(() => FILTERS.findIndex((f) => f.value === this.filter()));
   protected readonly page = signal(1);
   protected readonly search = signal('');
 
@@ -69,8 +88,8 @@ export class OrdersList {
     const header = inject(PageHeader);
     effect(() =>
       this.isAll()
-        ? header.set(() => t().nav.admin, () => t().orders.allJobs, 'layer-group')
-        : header.set(() => t().orders.print, () => t().nav.myOrders, 'list-check'),
+        ? header.set(() => t().nav.admin, () => t().orders.allJobs)
+        : header.set(() => t().orders.print, () => t().nav.myOrders),
     );
 
     effect((onCleanup) => {
@@ -80,6 +99,10 @@ export class OrdersList {
       const timer = setInterval(() => this.orders.reload(), REFRESH_MS);
       onCleanup(() => clearInterval(timer));
     });
+  }
+
+  protected open(order: Order): void {
+    void this.router.navigate(['/orders', order.id]);
   }
 
   protected setFilter(filter: Filter): void {

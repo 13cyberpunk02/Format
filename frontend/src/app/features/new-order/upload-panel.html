@@ -1,89 +1,71 @@
 <div
-  class="flex flex-col items-center gap-2.5 rounded-card border-[1.5px] border-dashed border-line-dash bg-surf-2 px-6 py-8 text-center transition-colors data-[dragging=true]:border-acc data-[dragging=true]:bg-acc-soft"
-  [attr.data-dragging]="dragging()"
+  class="drop"
+  [class.dragging]="dragging()"
   (dragenter)="onDragEnter($event)"
   (dragover)="onDragOver($event)"
   (dragleave)="onDragLeave()"
   (drop)="onDrop($event)"
 >
-  <div class="grid size-[42px] place-items-center rounded-[13px] bg-acc-soft text-[19px] text-acc-t">
-    <fa-icon icon="cloud-arrow-up" />
-  </div>
-  <div class="text-base font-semibold">{{ t().upload.drop }}</div>
-  <div class="text-[13px] leading-relaxed text-ink-6">
-    {{ t().upload.hint1 }}<br />{{ t().upload.hint2 }}
-  </div>
-  <button
-    type="button"
-    class="mt-1.5 flex items-center gap-2 rounded-full border border-acc-bd-strong px-[18px] py-2.5 text-ui font-medium text-acc-t"
-    (click)="fileInput.click()"
-  >
-    <fa-icon class="icon" icon="folder-open" />
+  <span tuiAvatar size="l" appearance="primary" tuiAvatar="@tui.cloud-upload"></span>
+  <span tuiTitle class="drop-title">
+    {{ t().upload.drop }}
+    <span tuiSubtitle>{{ t().upload.hint1 }} {{ t().upload.hint2 }}</span>
+  </span>
+  <button tuiButton type="button" size="m" appearance="secondary" iconStart="@tui.folder-open" (click)="fileInput.click()">
     {{ t().upload.pick }}
   </button>
-  <input #fileInput type="file" accept="application/pdf,.pdf" multiple class="hidden" (change)="onPick(fileInput)" />
+  <input #fileInput type="file" accept="application/pdf,.pdf" multiple hidden (change)="onPick(fileInput)" />
 </div>
 
 @if (tasks().length > 0) {
-  <div class="flex flex-col gap-2">
+  <div class="app-stack">
     @for (task of tasks(); track task.key) {
-      <div
-        class="flex flex-col gap-2 rounded-panel border px-4 py-3"
-        [class]="task.state === 'failed' ? 'border-warn-bd bg-warn-bg' : 'border-line bg-surf-2'"
-      >
-        <div class="flex items-baseline justify-between gap-3">
-          <span class="truncate text-ui font-medium">{{ task.name }}</span>
-          <span class="shrink-0 font-mono text-xs text-ink-6">{{ formatBytes(task.size) }}</span>
-        </div>
+      <div class="app-item task" [class.failed]="task.state === 'failed'">
+        <span class="app-item-head">
+          <span class="name">
+            <tui-icon icon="@tui.file-text" />
+            <span class="truncate">{{ task.name }}</span>
+          </span>
+          <span class="app-item-meta nums">{{ formatBytes(task.size) }}</span>
+        </span>
 
         @switch (task.state) {
           @case ('uploading') {
-            <div class="h-1.5 overflow-hidden rounded-full bg-line">
-              <div
-                class="h-full w-full animate-barmove rounded-full bg-[repeating-linear-gradient(115deg,var(--acc-d)_0_10px,var(--acc)_10px_20px)] bg-size-[28px_100%]"
-              ></div>
-            </div>
-            <span class="text-xs text-ink-5">{{ t().upload.checking }}</span>
+            <progress tuiProgressBar size="xs"></progress>
+            <span class="app-item-meta">{{ t().upload.checking }}</span>
           }
           @case ('done') {
-            <span class="flex items-center gap-1.5 text-xs text-acc-t">
-              <fa-icon class="icon" icon="circle-check" />
+            <span class="ok">
+              <tui-icon icon="@tui.circle-check" />
               {{ t().upload.added(task.accepted) }}
             </span>
           }
           @case ('failed') {
-            <span class="flex items-center gap-1.5 text-xs text-warn">
-              <fa-icon class="icon" icon="triangle-exclamation" />
+            <span class="app-item-note">
+              <tui-icon icon="@tui.triangle-alert" />
               {{ task.error }}
             </span>
           }
         }
 
         @if (task.rejected.length > 0) {
-          <div class="flex flex-col gap-1 rounded-field bg-warn-chip px-3 py-2">
-            <span class="text-xs font-medium text-warn">
+          <div tuiNotification appearance="warning" size="s">
+            <span tuiTitle>
               {{ t().upload.rejected(task.rejected.length) }}
+              @for (page of task.rejected; track page.pageNumber) {
+                <span tuiSubtitle class="rejected">
+                  <span>{{ t().upload.rejectedPage(page.pageNumber, page.reason) }}</span>
+                  <button tuiLink type="button" iconStart="@tui.eye" (click)="viewRejected(task, page)">{{ t().upload.view }}</button>
+                </span>
+              }
             </span>
-            @for (page of task.rejected; track page.pageNumber) {
-              <div class="flex items-baseline justify-between gap-3">
-                <span class="text-xs text-ink-4">{{ t().upload.rejectedPage(page.pageNumber, page.reason) }}</span>
-                <button
-                  type="button"
-                  class="flex shrink-0 items-center gap-1 text-xs font-medium text-warn hover:text-ink"
-                  (click)="viewRejected(task, page)"
-                >
-                  <fa-icon class="icon" icon="eye" />
-                  {{ t().upload.view }}
-                </button>
-              </div>
-            }
           </div>
         }
       </div>
     }
 
     @if (hasFinished()) {
-      <button type="button" class="self-end text-xs text-ink-6 hover:text-ink" (click)="clearFinished()">
+      <button tuiButton type="button" size="xs" appearance="flat-grayscale" class="clear" (click)="clearFinished()">
         {{ t().upload.hideDone }}
       </button>
     }

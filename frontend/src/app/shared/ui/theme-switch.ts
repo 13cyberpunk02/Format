@@ -1,40 +1,31 @@
-import { Component, inject } from '@angular/core';
-import { Theme, ThemeService } from '../../core/theme.service';
-import {FaIconComponent} from '@fortawesome/angular-fontawesome';
+import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { TUI_DARK_MODE, TuiButton, TuiHint } from '@taiga-ui/core';
 import { t } from '../../core/i18n/i18n';
 
+/** Светлая / тёмная тема. Выбор хранит сама Taiga UI. */
 @Component({
   selector: 'app-theme-switch',
+  imports: [TuiButton, TuiHint],
+  changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="flex gap-0.5 rounded-full border border-line bg-surf-1 p-[3px]" role="group"
-         [attr.aria-label]="t().theme.label">
-      @for (option of options; track option.value) {
-        <button
-          type="button"
-          class="rounded-full px-3 py-1.5 text-xs font-medium transition-colors"
-          [class]="themeService.theme() === option.value ? 'bg-acc text-on-acc' : 'text-ink-5 hover:text-ink'"
-          [attr.aria-pressed]="themeService.theme() === option.value"
-          (click)="themeService.set(option.value)"
-        >
-          <span class="flex items-center gap-1.5">
-            <fa-icon class="icon" [icon]="option.icon"/>
-            {{ option.label() }}
-          </span>
-        </button>
-      }
-    </div>
+    <button
+      tuiIconButton
+      type="button"
+      size="s"
+      [appearance]="appearance"
+      [iconStart]="dark() ? '@tui.sun' : '@tui.moon'"
+      [tuiHint]="label()"
+      (click)="dark.set(!dark())"
+    >
+      {{ label() }}
+    </button>
   `,
-  imports: [
-    FaIconComponent
-  ]
 })
 export class ThemeSwitch {
-  protected readonly themeService = inject(ThemeService);
+  protected readonly dark = inject(TUI_DARK_MODE);
+  protected readonly appearance = 'flat-grayscale';
 
-  protected readonly t = t;
-
-  protected readonly options: { value: Theme; label: () => string; icon: string }[] = [
-    { value: 'dark', label: () => t().theme.dark, icon: 'moon' },
-    { value: 'light', label: () => t().theme.light, icon: 'sun' },
-  ];
+  protected label(): string {
+    return this.dark() ? t().theme.light : t().theme.dark;
+  }
 }

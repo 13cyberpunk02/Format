@@ -1,0 +1,66 @@
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.stage {
+  display: flex;
+  justify-content: center;
+  padding: 1.25rem;
+  border-radius: var(--tui-radius-l);
+  background: var(--tui-background-neutral-1);
+}
+
+.paper {
+  position: relative;
+  border-radius: 0.25rem;
+  box-shadow:
+    0 0 0 1px var(--tui-border-normal),
+    var(--tui-shadow-medium);
+}
+
+.frame {
+  position: absolute;
+  inset: 0.5rem;
+  border: 1px solid var(--color-paper-line);
+}
+
+.stamp {
+  position: absolute;
+  inset-inline-end: 0.5rem;
+  inset-block-end: 0.5rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  inline-size: 44%;
+  padding: 0.25rem 0.5rem;
+  border-block-start: 1px solid var(--color-paper-line);
+  border-inline-start: 1px solid var(--color-paper-line);
+  background: var(--color-paper);
+  font: 0.625rem/1.4 ui-monospace, 'SFMono-Regular', Consolas, monospace;
+  color: #333;
+}
+
+.dims {
+  position: absolute;
+  inset-block-start: 0.5rem;
+  inset-inline-start: 0.5rem;
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0.5rem 1rem;
+  margin: 0;
+  font: var(--tui-typography-body-s);
+}
+
+.facts dt {
+  color: var(--tui-text-secondary);
+}
+
+.facts dd {
+  margin: 0;
+  text-align: end;
+}

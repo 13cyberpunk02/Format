@@ -1,133 +1,128 @@
-<section class="flex flex-col gap-5 px-[30px] pb-11">
-  <!-- Первый ряд: главное действие и сводка -->
-  <div class="flex flex-wrap items-stretch gap-4">
-    <a
-      routerLink="/new"
-      class="flex min-w-[280px] flex-[1_1_320px] flex-col gap-3.5 rounded-card border border-line bg-[linear-gradient(155deg,var(--acc-soft-2)_0%,var(--surf-2)_65%)] p-6 text-ink no-underline hover:text-ink hover:no-underline"
-    >
-      <span class="grid size-10 place-items-center rounded-field bg-acc text-[19px] text-on-acc">+</span>
-      <span class="flex flex-col gap-1">
-        <span class="font-serif text-[22px]">{{ t().home.sendTitle }}</span>
-        <span class="text-ui text-pretty text-ink-5">
-          {{ t().home.sendText }}
+<div class="grid">
+  <section tuiCardLarge appearance="floating" class="hero">
+    <span tuiAvatar size="l" appearance="primary" tuiAvatar="@tui.printer"></span>
+    <header tuiHeader="h4">
+      <hgroup tuiTitle>
+        <h2>{{ t().home.sendTitle }}</h2>
+        <p tuiSubtitle>{{ t().home.sendText }}</p>
+      </hgroup>
+    </header>
+    <footer>
+      <a tuiButton size="l" iconStart="@tui.cloud-upload" routerLink="/new">{{ t().home.sendLink }}</a>
+      <button tuiButton type="button" size="l" appearance="secondary" iconStart="@tui.list-checks" routerLink="/orders">{{ t().nav.myOrders }}</button>
+    </footer>
+  </section>
+
+  <section tuiCardLarge appearance="floating" class="stats">
+    @for (stat of stats(); track stat.label) {
+      <div tuiCell="m">
+        <span tuiAvatar size="m" [appearance]="stat.accent ? 'primary' : 'secondary'" [tuiAvatar]="stat.icon"></span>
+        <span tuiTitle>
+          {{ stat.label }}
+          <span tuiSubtitle>{{ stat.note }}</span>
         </span>
-      </span>
-      <span class="text-[13px] text-acc-t">{{ t().home.sendLink }}</span>
-    </a>
-
-    <div class="flex min-w-[240px] flex-[1_1_260px] flex-col gap-3">
-      @for (stat of stats(); track stat.label) {
-        <div class="flex flex-1 items-center justify-between gap-3 rounded-panel border border-line bg-surf-2 px-[18px] py-4">
-          <div class="flex items-center gap-3">
-            <span class="grid size-9 place-items-center rounded-field bg-chip text-ink-4">
-              <fa-icon [icon]="stat.icon" />
-            </span>
-            <div class="flex flex-col gap-0.5">
-              <span class="text-[13px] text-ink-5">{{ stat.label }}</span>
-              <span class="text-xs text-ink-6">{{ stat.note }}</span>
-            </div>
-          </div>
-          <span class="font-mono text-[23px]" [class]="stat.accent ? 'text-acc-t' : 'text-ink'">{{ stat.value }}</span>
-        </div>
-      }
-    </div>
-  </div>
-
-  <!-- Второй ряд: задания и цех -->
-  <div class="flex flex-wrap items-start gap-4">
-    <div class="min-w-[300px] flex-[1_1_400px] overflow-hidden rounded-card border border-line bg-surf-2">
-      <div class="flex items-baseline justify-between gap-3 border-b border-line-3 px-5 py-4">
-        <span class="font-serif text-heading">{{ t().home.myOrders }}</span>
-        <a routerLink="/orders" class="text-meta">{{ t().home.allOrders }}</a>
+        <strong class="stat-value nums" [tuiSkeleton]="summary.isLoading()">{{ stat.value }}</strong>
       </div>
+    }
+  </section>
 
-      @if (recent.hasValue()) {
+  <section tuiCardLarge appearance="floating" class="orders">
+    <header tuiHeader="h6">
+      <h2 tuiTitle>{{ t().home.myOrders }}</h2>
+      <aside tuiAccessories>
+        <a tuiButton appearance="flat" size="s" routerLink="/orders" iconEnd="@tui.chevron-right">{{ t().home.allOrders }}</a>
+      </aside>
+    </header>
+
+    @if (recent.hasValue()) {
+      <div class="list">
         @for (order of recent.value().items; track order.id) {
-          <a
-            class="flex items-center gap-3.5 border-t border-line-4 px-5 py-[15px] text-ink no-underline first:border-t-0 hover:bg-surf-hover hover:text-ink hover:no-underline"
-            [routerLink]="['/orders', order.id]"
-          >
-            <span class="paper-grid h-11 w-[34px] shrink-0 rounded-md"></span>
-            <span class="flex min-w-0 flex-1 flex-col gap-0.5">
-              <span class="truncate text-sm font-medium">{{ order.title || t().common.untitled }}</span>
-              <span class="text-xs text-ink-6">
+          <a tuiCell="l" class="row" [routerLink]="['/orders', order.id]">
+            <span class="paper-grid thumb"></span>
+            <span tuiTitle>
+              {{ order.title || t().common.untitled }}
+              <span tuiSubtitle>
                 {{ orderLabel(order.number) }} · {{ t().count.sheetsShort(order.sheetCount) }} · {{ formatDateTime(order.createdAt) }}
               </span>
             </span>
             <app-status-chip [status]="order.status" />
           </a>
         } @empty {
-          <div class="px-5 py-10 text-center text-[13px] text-ink-6">{{ t().home.noOrders }}</div>
+          <div tuiBlockStatus>
+            <tui-icon tuiSlot="top" icon="@tui.inbox" class="empty-icon" />
+            <p>{{ t().home.noOrders }}</p>
+            <a tuiButton appearance="primary" size="m" routerLink="/new" iconStart="@tui.plus">{{ t().nav.newOrder }}</a>
+          </div>
         }
-      } @else {
-        <div class="px-5 py-10 text-center text-[13px] text-ink-6">{{ t().common.loading }}</div>
-      }
-    </div>
+      </div>
+    } @else {
+      <div class="list">
+        @for (i of skeletonRows; track i) {
+          <div tuiCell="m" class="row">
+            <span class="thumb" [tuiSkeleton]="true"></span>
+            <span tuiTitle>
+              <span [tuiSkeleton]="true">Название задания</span>
+              <span tuiSubtitle [tuiSkeleton]="true">ПЧ-0000 · 1 л. · 15 дек.</span>
+            </span>
+          </div>
+        }
+      </div>
+    }
+  </section>
 
-    <div class="flex min-w-[260px] max-w-[360px] flex-[1_1_280px] flex-col gap-4">
-      <div class="flex flex-col gap-4 rounded-card border border-line bg-surf-2 p-5">
-        <span class="font-serif text-heading">{{ t().home.workshop }}</span>
+  <div class="side">
+    <section tuiCardLarge appearance="floating">
+      <header tuiHeader="h6">
+        <h2 tuiTitle>{{ t().home.workshop }}</h2>
+      </header>
 
-        @if (printStatus.status.hasValue()) {
+      @if (printStatus.status.hasValue()) {
+        <div class="printers">
           @for (printer of printStatus.status.value().printers; track printer.key) {
-            <div class="flex flex-col gap-1.5">
-              <div class="flex items-baseline justify-between gap-2.5">
-                <span class="flex items-center gap-2 text-ui font-medium">
-                  <fa-icon class="icon text-ink-6" [icon]="kindIcon(printer.key)" />
+            <div class="printer">
+              <div tuiCell="s">
+                <span tuiAvatar size="s" appearance="secondary" [tuiAvatar]="kindIcon(printer.key)"></span>
+                <span tuiTitle>
                   {{ printer.name }}
+                  @if (printer.message && isProblem(printer.state)) {
+                    <span tuiSubtitle class="problem">{{ translate(printer.message) }}</span>
+                  }
                 </span>
-                <span
-                  class="flex items-center gap-1.5 text-xs"
-                  [class]="isProblem(printer.state) ? 'text-warn' : printer.state === 'Printing' ? 'text-acc-t' : 'text-ink-6'"
-                >
-                  <fa-icon
-                    class="icon"
-                    [icon]="stateIcons[printer.state]"
-                    [animation]="printer.state === 'Printing' ? 'beat-fade' : undefined"
-                  />
+                <span tuiBadge tuiStatus size="s" [appearance]="printerAppearance(printer.state)">
                   {{ t().printer.state[printer.state] }}
                 </span>
               </div>
-              <div class="h-[5px] overflow-hidden rounded-full bg-line">
-                @if (printer.state === 'Printing') {
-                  <div class="h-full w-full animate-barmove rounded-full bg-[repeating-linear-gradient(115deg,var(--acc-d)_0_10px,var(--acc)_10px_20px)] bg-size-[28px_100%]"></div>
-                } @else if (isProblem(printer.state)) {
-                  <div class="h-full w-full rounded-full bg-warn"></div>
-                } @else {
-                  <div class="h-full w-[8%] rounded-full bg-bar-idle"></div>
-                }
-              </div>
-              @if (printer.message && isProblem(printer.state)) {
-                <span class="text-xs text-warn">{{ translate(printer.message) }}</span>
+              @if (printer.state === 'Printing') {
+                <progress tuiProgressBar size="xs" max="100" class="progress"></progress>
               }
             </div>
           }
-
-          @let queue = printStatus.status.value().queue;
-          <span class="font-mono text-xs text-ink-5">
-            {{ t().home.queueLine(queue.waiting, queue.printing) }}
-          </span>
-        } @else if (printStatus.status.error()) {
-          <span class="text-[13px] text-warn">{{ t().home.statusFailed }}</span>
-        } @else {
-          <span class="text-[13px] text-ink-6">{{ t().common.loading }}</span>
-        }
-      </div>
-
-      @if (printStatus.status.hasValue() && printStatus.status.value().pickup; as pickup) {
-        <div class="flex flex-col gap-2 rounded-card border border-line bg-surf-2 p-5">
-          <span class="flex items-center gap-2 font-serif text-heading">
-            <fa-icon class="icon text-[17px] text-acc-t" icon="location-dot" />
-            {{ t().home.pickup }}
-          </span>
-          <span class="text-[13px] leading-relaxed text-ink-5">
-            {{ pickup.location }}
-            @if (pickup.hours) {
-              <br />{{ pickup.hours }}
-            }
-          </span>
         </div>
+
+        @let queue = printStatus.status.value().queue;
+        <p class="queue nums">{{ t().home.queueLine(queue.waiting, queue.printing) }}</p>
+      } @else if (printStatus.status.error()) {
+        <div tuiNotification appearance="negative" size="s">{{ t().home.statusFailed }}</div>
+      } @else {
+        <tui-loader />
       }
-    </div>
+    </section>
+
+    @if (printStatus.status.hasValue() && printStatus.status.value().pickup; as pickup) {
+      <section tuiCardLarge appearance="floating">
+        <header tuiHeader="h6">
+          <h2 tuiTitle>{{ t().home.pickup }}</h2>
+          <aside tuiAccessories>
+            <tui-icon icon="@tui.map-pin" class="pickup-icon" />
+          </aside>
+        </header>
+        <p class="pickup">
+          {{ pickup.location }}
+          @if (pickup.hours) {
+            <br /><span class="hours">{{ pickup.hours }}</span>
+          }
+        </p>
+      </section>
+    }
   </div>
-</section>
+</div>

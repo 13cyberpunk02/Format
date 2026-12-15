@@ -1,4 +1,6 @@
-import { Component, computed, inject, input, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, output, signal } from '@angular/core';
+import { TuiButton, TuiDataList, TuiDropdown, TuiError, TuiHint, TuiInput, TuiTextfield } from '@taiga-ui/core';
+import { TuiBadge, TuiChevron } from '@taiga-ui/kit';
 import { FormatsService } from '../../core/formats.service';
 import {
   PrintSize,
@@ -19,86 +21,118 @@ const PRINTABLE_WIDTH_MM = 908;
  */
 @Component({
   selector: 'app-print-size-picker',
+  imports: [TuiButton, TuiDataList, TuiDropdown, TuiError, TuiHint, TuiInput, TuiTextfield, TuiBadge, TuiChevron],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  styles: `
+    :host {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 0.375rem;
+    }
+
+    .row {
+      display: flex;
+      align-items: center;
+      gap: 0.375rem;
+    }
+
+    .trigger {
+      max-inline-size: 13rem;
+    }
+
+    .custom {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.375rem;
+      padding: 0.5rem;
+      border-radius: var(--tui-radius-l);
+      background: var(--tui-background-neutral-1);
+    }
+
+    .custom tui-textfield {
+      inline-size: 5.5rem;
+    }
+
+    .hint {
+      flex-basis: 100%;
+      font: var(--tui-typography-body-xs);
+      color: var(--tui-text-secondary);
+    }
+
+    .hint tui-error {
+      margin: 0;
+    }
+  `,
   template: `
-    <div class="flex flex-col items-start gap-1.5">
-      <div class="flex items-center gap-1.5">
-        <select
-          #select
-          class="max-w-[190px] cursor-pointer rounded-full border border-line-2 bg-surf-1 py-1 pr-2 pl-2.5 text-xs text-ink-2 outline-none hover:bg-surf-hover focus:border-acc-bd-strong"
-          [attr.aria-label]="t().printSize.label"
-          [title]="t().printSize.hint"
-          (change)="choose(select.value); select.value = selectedKey()"
-        >
-          @if (mixed()) {
-            <option value="mixed" disabled [selected]="selectedKey() === 'mixed'">{{ t().printSize.mixed }}</option>
-          }
-          <option value="auto" [selected]="selectedKey() === 'auto'">
-            {{ detected() ? t().printSize.asSheetFormat(detected()) : t().printSize.asSheet }}
-          </option>
-          @if (customName(); as name) {
-            <option value="custom-current" [selected]="selectedKey() === 'custom-current'">{{ t().printSize.custom(name) }}</option>
-          }
-          <optgroup [label]="t().printSize.office">
-            @for (format of officeFormats(); track format.name) {
-              <option [value]="'format:' + format.name" [selected]="selectedKey() === 'format:' + format.name">
-                {{ t().printSize.format(format.name) }}
-              </option>
-            }
-          </optgroup>
-          <optgroup [label]="t().printSize.plotter">
-            @for (format of plotterFormats(); track format.name) {
-              <option [value]="'format:' + format.name" [selected]="selectedKey() === 'format:' + format.name">
-                {{ t().printSize.format(format.name) }}
-              </option>
-            }
-          </optgroup>
-          <option value="custom">{{ t().printSize.own }}</option>
-        </select>
+    <div class="row">
+      <button
+        tuiButton
+        tuiChevron
+        type="button"
+        size="xs"
+        appearance="secondary"
+        class="trigger"
+        iconStart="@tui.ruler"
+        [tuiHint]="t().printSize.hint"
+        [attr.aria-label]="t().printSize.label"
+        [tuiDropdown]="menu"
+        [(tuiDropdownOpen)]="open"
+      >
+        <span class="truncate">{{ currentLabel() }}</span>
+      </button>
 
-        @if (scaleLabel(); as label) {
-          <span class="chip font-mono" [title]="t().printSize.scale">{{ label }}</span>
-        }
-      </div>
-
-      @if (editing()) {
-        <form
-          class="flex flex-wrap items-center gap-1.5 rounded-tile border border-line-3 bg-surf-1 px-2.5 py-2"
-          (submit)="$event.preventDefault(); applyCustom(width.valueAsNumber, height.valueAsNumber)"
-        >
-          <input
-            #width
-            type="number"
-            inputmode="numeric"
-            min="50"
-            class="w-[72px] rounded-field border border-line-2 bg-surf-2 px-2 py-1 font-mono text-xs outline-none focus:border-acc-bd-strong"
-            [attr.aria-label]="t().printSize.width"
-            [placeholder]="t().printSize.widthShort"
-            [value]="draftWidth()"
-          />
-          <span class="text-xs text-ink-6">×</span>
-          <input
-            #height
-            type="number"
-            inputmode="numeric"
-            min="50"
-            class="w-[72px] rounded-field border border-line-2 bg-surf-2 px-2 py-1 font-mono text-xs outline-none focus:border-acc-bd-strong"
-            [attr.aria-label]="t().printSize.height"
-            [placeholder]="t().printSize.heightShort"
-            [value]="draftHeight()"
-          />
-          <span class="text-xs text-ink-6">{{ t().units.mm }}</span>
-          <button type="submit" class="rounded-full bg-acc px-2.5 py-1 text-xs font-medium text-on-acc">{{ t().printSize.ok }}</button>
-          <button type="button" class="px-1 text-xs text-ink-6 hover:text-ink" (click)="editing.set(false)">{{ t().printSize.cancel }}</button>
-          @if (error(); as message) {
-            <span class="basis-full text-xs text-warn" role="alert">{{ message }}</span>
-          } @else {
-            <span class="basis-full text-[11px] text-ink-6">
-              {{ t().printSize.plotterHint(printableWidth) }}
-            </span>
-          }
-        </form>
+      @if (scaleLabel(); as label) {
+        <span tuiBadge size="s" appearance="neutral" class="nums" [tuiHint]="t().printSize.scale">{{ label }}</span>
       }
     </div>
+
+    <ng-template #menu>
+      <tui-data-list size="s">
+        <button tuiOption type="button" (click)="choose('auto')">
+          {{ detected() ? t().printSize.asSheetFormat(detected()) : t().printSize.asSheet }}
+        </button>
+        @if (customName(); as name) {
+          <button tuiOption type="button" (click)="choose('custom-current')">{{ t().printSize.custom(name) }}</button>
+        }
+        <tui-opt-group [label]="t().printSize.office">
+          @for (format of officeFormats(); track format.name) {
+            <button tuiOption type="button" (click)="choose('format:' + format.name)">{{ t().printSize.format(format.name) }}</button>
+          }
+        </tui-opt-group>
+        <tui-opt-group [label]="t().printSize.plotter">
+          @for (format of plotterFormats(); track format.name) {
+            <button tuiOption type="button" (click)="choose('format:' + format.name)">{{ t().printSize.format(format.name) }}</button>
+          }
+        </tui-opt-group>
+        <tui-opt-group>
+          <button tuiOption type="button" (click)="choose('custom')">{{ t().printSize.own }}</button>
+        </tui-opt-group>
+      </tui-data-list>
+    </ng-template>
+
+    @if (editing()) {
+      <form class="custom" (submit.prevent)="applyCustom(width.valueAsNumber, height.valueAsNumber)">
+        <tui-textfield tuiTextfieldSize="s" [content]="t().units.mm">
+          <input #width tuiInput type="number" inputmode="numeric" min="50" [attr.aria-label]="t().printSize.width" [placeholder]="t().printSize.widthShort" [value]="draftWidth()" />
+        </tui-textfield>
+        <span>×</span>
+        <tui-textfield tuiTextfieldSize="s">
+          <input #height tuiInput type="number" inputmode="numeric" min="50" [attr.aria-label]="t().printSize.height" [placeholder]="t().printSize.heightShort" [value]="draftHeight()" />
+        </tui-textfield>
+        <span class="app-muted">{{ t().units.mm }}</span>
+        <button tuiButton type="submit" size="xs">{{ t().printSize.ok }}</button>
+        <button tuiButton type="button" size="xs" appearance="flat-grayscale" (click)="editing.set(false)">{{ t().printSize.cancel }}</button>
+        <span class="hint">
+          @if (error(); as message) {
+            <tui-error [error]="message" />
+          } @else {
+            {{ t().printSize.plotterHint(printableWidth) }}
+          }
+        </span>
+      </form>
+    }
   `,
 })
 export class PrintSizePicker {
@@ -119,6 +153,7 @@ export class PrintSizePicker {
 
   protected readonly printableWidth = PRINTABLE_WIDTH_MM;
   protected readonly editing = signal(false);
+  protected readonly open = signal(false);
   protected readonly error = signal<string | null>(null);
 
   protected readonly officeFormats = computed(() =>
@@ -133,6 +168,15 @@ export class PrintSizePicker {
     if (this.mixed()) return 'mixed';
     if (!value) return 'auto';
     return isCustom(value) ? 'custom-current' : `format:${value.format}`;
+  });
+
+  /** Подпись кнопки - что выбрано сейчас. */
+  protected readonly currentLabel = computed(() => {
+    const key = this.selectedKey();
+    if (key === 'mixed') return t().printSize.mixed;
+    if (key === 'auto') return this.detected() ? t().printSize.asSheetFormat(this.detected()) : t().printSize.asSheet;
+    if (key === 'custom-current') return t().printSize.custom(this.customName() ?? '');
+    return t().printSize.format(key.slice('format:'.length));
   });
 
   protected readonly customName = computed(() => {
@@ -160,6 +204,7 @@ export class PrintSizePicker {
   });
 
   protected choose(key: string): void {
+    this.open.set(false);
     this.error.set(null);
 
     if (key === 'custom') {
@@ -169,6 +214,7 @@ export class PrintSizePicker {
 
     this.editing.set(false);
     if (key === 'auto') this.valueChange.emit(null);
+    else if (key === 'custom-current') return;
     else if (key.startsWith('format:')) this.valueChange.emit({ format: key.slice('format:'.length) });
   }
 

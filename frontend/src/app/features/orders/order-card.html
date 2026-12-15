@@ -1,193 +1,176 @@
 @if (order.error()) {
-  <section class="px-[30px] pb-11">
-    <div class="flex flex-col items-center gap-3 rounded-card border border-line bg-surf-2 px-6 py-12 text-center">
-      <span class="font-serif text-heading">{{ t().order.notFound }}</span>
-      <span class="text-[13px] text-ink-6">{{ t().order.notFoundHint }}</span>
-      <a routerLink="/orders" class="text-[13px]">{{ t().order.backToList }}</a>
+  <section tuiCardLarge appearance="floating">
+    <div tuiBlockStatus>
+      <tui-icon tuiSlot="top" icon="@tui.file-question" class="empty-icon" />
+      <h4>{{ t().order.notFound }}</h4>
+      <p>{{ t().order.notFoundHint }}</p>
+      <a tuiButton size="m" appearance="secondary" routerLink="/orders" iconStart="@tui.chevron-left">{{ t().order.backToList }}</a>
     </div>
   </section>
 } @else if (!order.hasValue()) {
-  <section class="px-[30px] pb-11 text-[13px] text-ink-6">{{ t().order.loading }}</section>
+  <tui-loader size="l" [textContent]="t().order.loading" />
 } @else {
   @let o = order.value();
 
-  <section class="flex flex-wrap items-start gap-[18px] px-[30px] pb-11">
-    <!-- Левая колонка -->
-    <div class="flex min-w-[300px] flex-[1_1_420px] flex-col gap-4">
+  <div class="layout">
+    <div class="main">
       <!-- Ход выполнения -->
-      <div class="flex flex-col gap-[18px] rounded-card border border-line bg-surf-2 p-[22px]">
-        <span class="font-serif text-heading">{{ t().order.progress }}</span>
-        <div class="flex flex-col">
-          @for (step of timeline(); track step.label; let last = $last) {
-            <div class="flex items-start gap-3.5">
-              <div class="flex w-3 shrink-0 flex-col items-center self-stretch pt-1">
-                <div class="size-[11px] rounded-full border" [class]="dotStyles[step.state]"></div>
-                @if (!last) {
-                  <div class="min-h-[26px] w-px flex-1" [class]="step.state === 'done' ? 'bg-tl-line' : 'bg-line-3'"></div>
-                }
-              </div>
-              <div class="flex flex-col gap-0.5 pb-4">
-                <span class="text-ui font-medium" [class]="step.state === 'next' ? 'text-ink-6' : step.state === 'failed' ? 'text-warn' : 'text-ink'">
-                  {{ step.label }}
-                </span>
+      <section tuiCardLarge appearance="floating">
+        <header tuiHeader="h6">
+          <h2 tuiTitle>{{ t().order.progress }}</h2>
+        </header>
+        <ol class="timeline">
+          @for (step of timeline(); track step.label) {
+            <li [class]="'step step-' + step.state">
+              <span class="dot"></span>
+              <span tuiTitle>
+                {{ step.label }}
                 @if (step.time) {
-                  <span class="text-xs text-ink-6">{{ formatDateTime(step.time) }}</span>
+                  <span tuiSubtitle>{{ formatDateTime(step.time) }}</span>
                 }
                 @if (step.note) {
-                  <span class="text-xs leading-relaxed text-warn">{{ step.note }}</span>
+                  <span tuiSubtitle class="note">{{ step.note }}</span>
                 }
-              </div>
-            </div>
+              </span>
+            </li>
           }
-        </div>
-      </div>
+        </ol>
+      </section>
 
       <!-- Задания печати -->
       @if (o.jobs.length > 0) {
-        <div class="overflow-hidden rounded-card border border-line bg-surf-2">
-          <div class="border-b border-line-3 px-5 py-4 font-serif text-heading">{{ t().order.jobs }}</div>
-          @for (job of o.jobs; track job.cupsJobId) {
-            <div class="flex flex-col gap-2 border-t border-line-4 px-5 py-3.5 first:border-t-0" [class.opacity-50]="job.status === 'Replaced'">
-              <div class="flex flex-wrap items-baseline justify-between gap-3">
-                <span class="min-w-0 flex-1 text-[13px] text-ink-2">{{ job.description }}</span>
-                <span class="flex shrink-0 items-center gap-1.5">
-                  <span class="chip gap-1.5">
-                     <fa-icon class="icon" [icon]="job.printer === 'office' ? 'print' : 'scroll'" />
+        <section tuiCardLarge appearance="floating">
+          <header tuiHeader="h6">
+            <h2 tuiTitle>{{ t().order.jobs }}</h2>
+          </header>
+          <div class="app-stack">
+            @for (job of o.jobs; track job.cupsJobId) {
+              <div class="app-item" [class.replaced]="job.status === 'Replaced'">
+                <span class="job-head">
+                  <span class="job-description">{{ job.description }}</span>
+                  <span class="badges">
+                    <span tuiBadge size="s" appearance="neutral" [iconStart]="job.printer === 'office' ? '@tui.printer' : '@tui.scroll-text'">
                       {{ job.printer === 'office' ? t().printer.office : t().printer.plotter }}
-                  </span>
-                  @if (job.copies > 1) {
-                    <span class="chip font-mono">×{{ job.copies }}</span>
-                  }
-                  <span
-                    class="flex items-center gap-1.5 text-xs"
-                    [class]="job.status === 'Failed' ? 'text-warn' : job.status === 'Completed' ? 'text-acc-t' : 'text-ink-6'"
-                  >
-                    <fa-icon class="icon" [icon]="jobIcons[job.status]" />
-                    {{ t().jobStatus[job.status] }}
+                    </span>
+                    @if (job.copies > 1) {
+                      <span tuiBadge size="s" appearance="neutral" class="nums">×{{ job.copies }}</span>
+                    }
+                    <span tuiBadge tuiStatus size="s" [appearance]="jobAppearance[job.status]">{{ t().jobStatus[job.status] }}</span>
                   </span>
                 </span>
+                @if (job.stateMessage) {
+                  <div tuiNotification appearance="warning" size="s">{{ t().order.plotterSays(translate(job.stateMessage)) }}</div>
+                }
+                @if (job.error) {
+                  <span class="app-item-note">{{ job.error }}</span>
+                }
               </div>
-              @if (job.stateMessage) {
-                <div class="flex gap-2.5 rounded-field border border-warn-bd bg-warn-bg px-3 py-2">
-                  <span class="w-1 shrink-0 self-stretch rounded-full bg-warn"></span>
-                  <span class="text-xs text-ink-2">{{ t().order.plotterSays(translate(job.stateMessage)) }}</span>
-                </div>
-              }
-              @if (job.error) {
-                <span class="text-xs text-warn">{{ job.error }}</span>
-              }
-            </div>
-          }
-        </div>
+            }
+          </div>
+        </section>
       }
 
       <!-- Файлы -->
-      <div class="overflow-hidden rounded-card border border-line bg-surf-2">
-        <div class="border-b border-line-3 px-5 py-4 font-serif text-heading">{{ t().order.files }}</div>
+      <section tuiCardLarge appearance="floating">
+        <header tuiHeader="h6">
+          <h2 tuiTitle>{{ t().order.files }}</h2>
+        </header>
         @if (fileError(); as message) {
-          <div class="border-b border-line-3 bg-warn-bg px-5 py-2.5 text-xs text-warn">{{ message }}</div>
+          <div tuiNotification appearance="negative" size="s">{{ message }}</div>
         }
-        @for (item of o.items; track item.drawingId) {
-          <div class="flex flex-wrap items-center gap-3.5 border-t border-line-4 px-5 py-3 first:border-t-0">
-            @if (formats.byName().get(item.format); as format) {
-              <app-sheet-thumb [widthMm]="format.shortSide" [heightMm]="format.longSide" />
-            }
-            <div class="flex min-w-[160px] flex-1 flex-col">
-              <span class="truncate text-ui font-medium">{{ item.fileName }}</span>
-              <span class="text-xs text-ink-6">
-                {{ t().order.itemLine(item.pageNumber, item.format) }}
-                @if (item.printFormat) {
-                  {{ t().order.printAs(item.printFormat, item.printFormat.includes('×')) }}
-                }
-                {{ t().order.copiesShort(item.copies) }}
+        <div class="files">
+          @for (item of o.items; track item.drawingId) {
+            <div tuiCell="l" class="file">
+              @if (formats.byName().get(item.format); as format) {
+                <app-sheet-thumb [widthMm]="format.shortSide" [heightMm]="format.longSide" />
+              }
+              <span tuiTitle>
+                <span class="truncate">{{ item.fileName }}</span>
+                <span tuiSubtitle>
+                  {{ t().order.itemLine(item.pageNumber, item.format) }}
+                  @if (item.printFormat) {
+                    {{ t().order.printAs(item.printFormat, item.printFormat.includes('×')) }}
+                  }
+                  {{ t().order.copiesShort(item.copies) }}
+                </span>
+              </span>
+              <span class="file-actions">
+                <button tuiIconButton type="button" size="s" appearance="flat-grayscale" iconStart="@tui.eye" [tuiHint]="t().order.open" (click)="view(item, o.items)">
+                  {{ t().order.open }}
+                </button>
+                <button tuiIconButton type="button" size="s" appearance="flat-grayscale" iconStart="@tui.download" [tuiHint]="t().order.download" (click)="download(item)">
+                  {{ t().order.download }}
+                </button>
               </span>
             </div>
-            <div class="flex gap-3 text-xs">
-              <button type="button" class="flex items-center gap-1 text-acc-t hover:text-acc-hi" (click)="view(item, o.items)">
-                <fa-icon class="icon" icon="eye" /> {{ t().order.open }}
-              </button>
-              <button type="button" class="flex items-center gap-1 text-acc-t hover:text-acc-hi" (click)="download(item)">
-                <fa-icon class="icon" icon="download" /> {{ t().order.download }}
-              </button>
-            </div>
-          </div>
-        }
-      </div>
+          }
+        </div>
+      </section>
     </div>
 
-    <!-- Правая колонка -->
-    <div class="flex min-w-[260px] max-w-[340px] flex-[1_1_280px] flex-col gap-4">
-      <div
-        class="flex flex-col gap-3.5 rounded-card border border-acc-bd-2 bg-[linear-gradient(155deg,var(--acc-soft-2)_0%,var(--surf-2)_70%)] p-[22px]"
-      >
-        <span class="text-meta text-acc-t">{{ t().order.label(orderLabel(o.number)) }}</span>
-        <span class="font-serif text-[27px] leading-tight first-letter:uppercase">{{ t().orderStatus[o.status] }}</span>
+    <!-- Сводка и действия -->
+    <aside class="side">
+      <section tuiCardLarge appearance="floating" class="summary">
+        <header tuiHeader="h5">
+          <hgroup tuiTitle>
+            <p tuiCaption>{{ t().order.label(orderLabel(o.number)) }}</p>
+            <h2 class="status">{{ t().orderStatus[o.status] }}</h2>
+          </hgroup>
+          <aside tuiAccessories>
+            <app-status-chip [status]="o.status" />
+          </aside>
+        </header>
 
         @if (o.status === 'Failed' && o.error) {
-          <span class="text-meta leading-relaxed text-warn">{{ o.error }}</span>
+          <div tuiNotification appearance="negative" size="s">{{ o.error }}</div>
         }
 
-        <div class="flex flex-col gap-2 text-[13px] text-ink-5">
-          <div class="flex justify-between gap-3"><span>{{ t().order.author }}</span><span class="text-right text-ink">{{ o.createdByName }}</span></div>
+        <dl class="facts">
+          <dt>{{ t().order.author }}</dt>
+          <dd>{{ o.createdByName }}</dd>
           @if (o.createdByDepartment) {
-            <div class="flex justify-between gap-3"><span>{{ t().order.department }}</span><span class="text-right text-ink">{{ o.createdByDepartment }}</span></div>
+            <dt>{{ t().order.department }}</dt>
+            <dd>{{ o.createdByDepartment }}</dd>
           }
-          <div class="flex justify-between gap-3"><span>{{ t().order.created }}</span><span class="text-ink">{{ formatDateTime(o.createdAt) }}</span></div>
-          <div class="flex justify-between gap-3"><span>{{ t().order.plotterSheets }}</span><span class="font-mono text-ink">{{ o.sheetCount }}</span></div>
+          <dt>{{ t().order.created }}</dt>
+          <dd>{{ formatDateTime(o.createdAt) }}</dd>
+          <dt>{{ t().order.plotterSheets }}</dt>
+          <dd class="nums">{{ o.sheetCount }}</dd>
           @if (o.totalRollLengthMm > 0) {
-            <div class="flex justify-between gap-3"><span>{{ t().order.rollUsage }}</span><span class="font-mono text-ink">{{ formatMeters(o.totalRollLengthMm) }}</span></div>
+            <dt>{{ t().order.rollUsage }}</dt>
+            <dd class="nums">{{ formatMeters(o.totalRollLengthMm) }}</dd>
           }
           @if (o.officeJobCount > 0) {
-            <div class="flex justify-between gap-3"><span>{{ t().order.officeJobs }}</span><span class="font-mono text-ink">{{ o.officeJobCount }}</span></div>
+            <dt>{{ t().order.officeJobs }}</dt>
+            <dd class="nums">{{ o.officeJobCount }}</dd>
           }
           @if (o.punch) {
-            <div class="flex justify-between gap-3"><span>{{ t().order.punch }}</span><span class="text-ink">{{ t().common.yes }}</span></div>
+            <dt>{{ t().order.punch }}</dt>
+            <dd>{{ t().common.yes }}</dd>
           }
-          <div class="flex justify-between gap-3">
-            <span>{{ t().order.color }}</span><span class="text-ink">{{ o.monochrome ? t().order.mono : t().order.asDrawing }}</span>
-          </div>
-        </div>
+          <dt>{{ t().order.color }}</dt>
+          <dd>{{ o.monochrome ? t().order.mono : t().order.asDrawing }}</dd>
+        </dl>
 
         @if (actionError(); as message) {
-          <span class="text-xs text-warn" role="alert">{{ message }}</span>
+          <div tuiNotification appearance="negative" size="s" role="alert">{{ message }}</div>
         }
 
         @if (canRetry()) {
-          <button type="button" class="btn-primary flex items-center justify-center gap-2 text-ui" [disabled]="busy()" (click)="retry()">
-            <fa-icon class="icon" icon="rotate-right" />
-            {{ busy() ? t().order.retrying : t().order.retry }}
+          <button tuiButton type="button" size="m" iconStart="@tui.rotate-cw" [loading]="busy()" (click)="retry()">
+            {{ t().order.retry }}
           </button>
-          <span class="text-xs leading-relaxed text-ink-6">{{ t().order.retryHint }}</span>
+          <p class="hint">{{ t().order.retryHint }}</p>
         }
 
         @if (canCancel()) {
-          @if (confirmingCancel()) {
-            <div class="flex flex-col gap-2 rounded-tile border border-warn-bd bg-warn-bg p-3">
-              <span class="text-[13px] text-ink-2">{{ t().order.cancelConfirm }}</span>
-              <div class="flex gap-2">
-                <button type="button" class="btn-ghost flex-1 py-2 text-[13px]" [disabled]="busy()" (click)="confirmingCancel.set(false)">
-                  {{ t().order.no }}
-                </button>
-                <button
-                  type="button"
-                  class="flex-1 rounded-field bg-warn py-2 text-[13px] font-semibold text-bg disabled:opacity-60"
-                  [disabled]="busy()"
-                  (click)="cancel()"
-                >
-                  {{ busy() ? t().order.cancelling : t().order.yesCancel }}
-                </button>
-              </div>
-            </div>
-          } @else {
-            <button type="button" class="btn-ghost flex items-center justify-center gap-2 text-[13px]" (click)="confirmingCancel.set(true)">
-              <fa-icon class="icon" icon="ban" />
-              {{ t().order.cancel }}
-            </button>
-          }
+          <button tuiButton type="button" size="m" appearance="secondary-destructive" iconStart="@tui.ban" [loading]="busy()" (click)="confirmCancel()">
+            {{ t().order.cancel }}
+          </button>
         } @else if (o.status === 'Processing') {
-          <span class="text-xs text-ink-6">{{ t().order.processingHint }}</span>
+          <p class="hint">{{ t().order.processingHint }}</p>
         }
-      </div>
-    </div>
-  </section>
+      </section>
+    </aside>
+  </div>
 }

@@ -1,11 +1,13 @@
-import { Component, inject, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, output, signal } from '@angular/core';
+import { TuiButton, TuiError, TuiHint, TuiIcon, TuiInput, TuiLabel, TuiNotification, TuiTextfield } from '@taiga-ui/core';
+import { TuiButtonLoading, TuiSegmented } from '@taiga-ui/kit';
+import { TuiForm } from '@taiga-ui/layout';
 import { FormField, email, form, minLength, required, submit } from '@angular/forms/signals';
 import { AdminUser } from '../../../core/api/models';
 import { problemMessage } from '../../../core/api/problem';
 import { UsersApi } from '../../../core/api/users.api';
 import { UserRole } from '../../../core/auth/auth.models';
 import { generatePassword } from '../../../shared/password';
-import {FaIconComponent} from '@fortawesome/angular-fontawesome';
 import { fieldMessage, t } from '../../../core/i18n/i18n';
 
 export interface CreatedUser {
@@ -15,8 +17,23 @@ export interface CreatedUser {
 
 @Component({
   selector: 'app-user-create-form',
-  imports: [FormField, FaIconComponent],
+  imports: [
+    FormField,
+    TuiButton,
+    TuiButtonLoading,
+    TuiError,
+    TuiHint,
+    TuiIcon,
+    TuiInput,
+    TuiLabel,
+    TuiNotification,
+    TuiTextfield,
+    TuiSegmented,
+    TuiForm,
+  ],
   templateUrl: './user-create-form.html',
+  styleUrl: './user-form.css',
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class UserCreateForm {
   readonly created = output<CreatedUser>();
@@ -46,12 +63,15 @@ export class UserCreateForm {
   protected readonly busy = signal(false);
   protected readonly error = signal<string | null>(null);
 
+  protected setRole(role: UserRole): void {
+    this.model.update((model) => ({ ...model, role }));
+  }
+
   protected regeneratePassword(): void {
     this.model.update((model) => ({ ...model, password: generatePassword() }));
   }
 
-  protected async onSubmit(event: Event): Promise<void> {
-    event.preventDefault();
+  protected async onSubmit(): Promise<void> {
     this.error.set(null);
 
     await submit(this.userForm, async () => {

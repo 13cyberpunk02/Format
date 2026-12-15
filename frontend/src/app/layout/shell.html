@@ -1,65 +1,157 @@
-<div class="flex min-h-screen items-stretch">
-  @if (menuOpen()) {
-    <div class="fixed inset-0 z-30 bg-[rgba(0,0,0,0.5)] lg:hidden" (click)="menuOpen.set(false)"></div>
+<header tuiNavigationHeader>
+  @if (isMobile()) {
+    <button tuiIconButton tuiNavigationDrawer type="button" [title]="t().nav.openMenu" [(open)]="drawerOpen">
+      <tui-data-list>
+        <tui-opt-group [label]="t().nav.main">
+          @for (item of mainItems; track item.link) {
+            <a tuiOption [routerLink]="item.link" (click)="drawerOpen.set(false)">
+              <tui-icon [icon]="item.icon" />
+              {{ item.label() }}
+            </a>
+          }
+        </tui-opt-group>
+        @if (auth.isAdmin()) {
+          <tui-opt-group [label]="t().nav.admin">
+            @for (item of adminItems; track item.link) {
+              <a tuiOption [routerLink]="item.link" (click)="drawerOpen.set(false)">
+                <tui-icon [icon]="item.icon" />
+                {{ item.label() }}
+              </a>
+            }
+          </tui-opt-group>
+        }
+      </tui-data-list>
+    </button>
   }
 
-  <aside
-    class="fixed inset-y-0 left-0 z-40 w-[260px] -translate-x-full border-r border-line-3 bg-rail transition-transform data-[open=true]:translate-x-0 lg:sticky lg:top-0 lg:h-screen lg:w-[244px] lg:shrink-0 lg:translate-x-0"
-    [attr.data-open]="menuOpen()"
+  <a tuiNavigationLogo routerLink="/" class="logo">
+    <span class="logo-mark">{{ t().app.letter }}</span>
+    @if (!isMobile()) {
+      <span>{{ t().app.name }}</span>
+    }
+  </a>
+
+  <hr />
+
+  @if (!isMobile()) {
+    <button tuiButton type="button" appearance="flat-grayscale" size="s" iconStart="@tui.info" (click)="rulesOpen.set(true)">
+      {{ t().nav.rules }}
+    </button>
+  }
+  <app-lang-switch />
+  <app-theme-switch />
+
+  <button
+    type="button"
+    class="user"
+    [tuiDropdown]="userMenu"
+    [(tuiDropdownOpen)]="userMenuOpen"
+    [attr.aria-label]="t().nav.profile"
   >
-    <app-sidebar />
-  </aside>
-
-  <main class="flex min-w-0 flex-1 flex-col">
-    <header class="flex flex-wrap items-end justify-between gap-4 px-[30px] pt-[26px] pb-5">
-      <div class="flex min-w-0 items-center gap-3.5">
-        <button
-          type="button"
-          class="grid size-10 place-items-center rounded-field border border-line-2 text-ink-3 lg:hidden"
-          [attr.aria-label]="t().nav.openMenu"
-          (click)="menuOpen.set(true)"
-        >
-          <fa-icon icon="bars" />
-        </button>
-
-        @if (header.icon(); as icon) {
-          <span class="hidden size-11 shrink-0 place-items-center rounded-tile border border-acc-bd-2 bg-acc-soft text-lg text-acc-t sm:grid">
-            <fa-icon [icon]="icon" />
-          </span>
-        }
-
-        <div class="flex min-w-0 flex-col gap-1">
-          <div class="text-meta text-ink-6">{{ header.crumb() }}</div>
-          <h1 class="truncate font-serif text-title leading-[1.15] font-normal tracking-[-0.005em]">
-            {{ header.title() }}
-          </h1>
-        </div>
-      </div>
-
-      <div class="flex flex-wrap items-center gap-2.5">
-        <app-lang-switch />
-        <app-theme-switch />
-        <button
-          type="button"
-          class="flex items-center gap-2 rounded-full border border-line-2 px-[15px] py-2.5 text-[13px] font-medium text-ink-2 transition-colors hover:bg-surf-hover"
-          (click)="rules().open()"
-        >
-          <fa-icon class="icon" icon="circle-info" />
+    <span tuiAvatar size="s" [round]="true">{{ initials() }}</span>
+  </button>
+  <ng-template #userMenu>
+    <div class="user-card">
+      <span tuiTitle>
+        {{ auth.user()?.displayName }}
+        <span tuiSubtitle>{{ auth.user()?.department }}</span>
+      </span>
+    </div>
+    <tui-data-list>
+      <a tuiOption routerLink="/profile" (click)="userMenuOpen.set(false)">
+        <tui-icon icon="@tui.user" />
+        {{ t().nav.profile }}
+      </a>
+      @if (isMobile()) {
+        <button tuiOption type="button" (click)="userMenuOpen.set(false); rulesOpen.set(true)">
+          <tui-icon icon="@tui.info" />
           {{ t().nav.rules }}
         </button>
-        <a
-          routerLink="/new"
-          class="flex items-center gap-2 rounded-full bg-acc px-[18px] py-2.5 text-[13px] font-semibold text-on-acc no-underline hover:text-on-acc hover:no-underline"
-        >
-          <fa-icon class="icon" icon="plus" />
-          {{ t().nav.newOrder }}
+      }
+      <button tuiOption type="button" (click)="auth.logout()">
+        <tui-icon icon="@tui.log-out" />
+        {{ t().nav.logout }}
+      </button>
+    </tui-data-list>
+  </ng-template>
+</header>
+
+<div class="frame">
+  @if (!isMobile()) {
+    <aside [tuiNavigationAside]="expanded()">
+      @for (item of mainItems; track item.link) {
+        <a tuiAsideItem [iconStart]="item.icon" [routerLink]="item.link" [routerLinkActiveOptions]="{ exact: item.exact ?? false }">
+          {{ item.label() }}
         </a>
-      </div>
+      }
+
+      @if (auth.isAdmin()) {
+        <hr />
+        @for (item of adminItems; track item.link) {
+          <a tuiAsideItem [iconStart]="item.icon" [routerLink]="item.link" [routerLinkActiveOptions]="{ exact: true }">
+            {{ item.label() }}
+          </a>
+        }
+      }
+
+      <footer>
+        @if (printStatus.plotter(); as plotter) {
+          @if (expanded()) {
+            <div class="plotter">
+              <span class="plotter-name">
+                <tui-icon icon="@tui.printer" />
+                {{ plotter.name }}
+              </span>
+              <span tuiStatus [class]="'plotter-state ' + plotterTone()">
+                {{ t().printer.state[plotter.state] }} · {{ t().nav.inQueue(queueSize()) }}
+              </span>
+              @if (plotter.message && isProblem(plotter.state)) {
+                <span class="plotter-message">{{ translate(plotter.message) }}</span>
+              }
+            </div>
+          } @else {
+            <span tuiAsideItem iconStart="@tui.printer" [tuiHint]="plotter.name + ': ' + t().printer.state[plotter.state]">
+              {{ plotter.name }}
+            </span>
+          }
+        }
+        <button
+          tuiAsideItem
+          type="button"
+          [iconStart]="expanded() ? '@tui.chevron-left' : '@tui.chevron-right'"
+          (click)="toggleExpanded()"
+        >
+          {{ expanded() ? t().nav.collapse : t().nav.expand }}
+        </button>
+      </footer>
+    </aside>
+  }
+
+  <main tuiNavigationMain>
+    <header tuiHeader="h4" class="page-header">
+      <hgroup tuiTitle>
+        <h1>{{ header.title() }}</h1>
+        @if (header.crumb()) {
+          <p tuiSubtitle>{{ header.crumb() }}</p>
+        }
+      </hgroup>
+      @if (!isNewOrder()) {
+        <aside tuiAccessories>
+          @if (isMobile()) {
+            <a tuiIconButton size="m" iconStart="@tui.plus" routerLink="/new">{{ t().nav.newOrder }}</a>
+          } @else {
+            <a tuiButton size="m" iconStart="@tui.plus" routerLink="/new">{{ t().nav.newOrder }}</a>
+          }
+        </aside>
+      }
     </header>
 
     <router-outlet />
   </main>
 </div>
 
-<app-rules-dialog />
+<ng-template [tuiDialogOptions]="{ label: t().rules.title, size: 'm' }" [(tuiDialog)]="rulesOpen">
+  <app-rules />
+</ng-template>
+
 <app-drawing-viewer />

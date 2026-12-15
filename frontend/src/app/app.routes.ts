@@ -1,7 +1,6 @@
 import { Routes } from '@angular/router';
 import {adminGuard, authGuard, guestGuard} from './core/auth/auth.guards';
 
-const placeholder = () => import('./features/placeholder').then((m) => m.Placeholder);
 
 export const routes: Routes = [
   {

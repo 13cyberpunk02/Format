@@ -8,7 +8,7 @@ const BOX_HEIGHT = 56;
   selector: 'app-sheet-thumb',
   template: `
     <span class="grid shrink-0 place-items-center" [style.width.px]="boxWidth" [style.height.px]="boxHeight">
-      <span class="paper-grid rounded-[4px]" [style.width.px]="size().width" [style.height.px]="size().height"></span>
+      <span class="paper-grid rounded-[4px] shadow-[inset_0_0_0_1px_var(--tui-border-normal)]" [style.width.px]="size().width" [style.height.px]="size().height"></span>
     </span>
   `,
 })

@@ -1,0 +1,43 @@
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.field tui-segmented {
+  align-self: flex-start;
+}
+
+.mono {
+  font-family: ui-monospace, 'SFMono-Regular', Consolas, monospace;
+}
+
+.hint {
+  display: block;
+  margin-block-start: 0.25rem;
+  font: var(--tui-typography-body-xs);
+  color: var(--tui-text-secondary);
+}
+
+.who {
+  padding: 0.5rem 0.75rem;
+  border-radius: var(--tui-radius-l);
+  background: var(--tui-background-neutral-1);
+}
+
+form {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  padding-block-start: 0.5rem;
+}
+
+form > * {
+  flex-shrink: 0;
+}

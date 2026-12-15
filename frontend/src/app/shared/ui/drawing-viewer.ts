@@ -11,7 +11,8 @@ import {
   untracked,
   viewChild,
 } from '@angular/core';
-import { FaIconComponent } from '@fortawesome/angular-fontawesome';
+import { TuiButton, TuiLoader, TuiNotification, TuiTitle } from '@taiga-ui/core';
+import { TuiBadge, TuiChip } from '@taiga-ui/kit';
 import type { PDFDocumentProxy, PDFPageProxy, RenderTask } from 'pdfjs-dist';
 import { problemMessage } from '../../core/api/problem';
 import { t } from '../../core/i18n/i18n';
@@ -36,7 +37,8 @@ const CSS_PX_PER_POINT = 96 / 72;
 @Component({
   selector: 'app-drawing-viewer',
   templateUrl: './drawing-viewer.html',
-  imports: [FaIconComponent],
+  styleUrl: './drawing-viewer.css',
+  imports: [TuiButton, TuiLoader, TuiNotification, TuiTitle, TuiBadge, TuiChip],
 })
 export class DrawingViewerDialog {
   protected readonly t = t;
@@ -363,7 +365,7 @@ export class DrawingViewerDialog {
     canvas.height = Math.floor(viewport.height);
     canvas.style.width = `${cssWidth}px`;
     canvas.style.height = `${cssHeight}px`;
-    canvas.className = 'block bg-white shadow-paper';
+    canvas.className = 'page';
 
     const task = page.render({ canvas, viewport });
     this.renderTask = task;

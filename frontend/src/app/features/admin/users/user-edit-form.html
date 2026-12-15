@@ -1,82 +1,83 @@
-<form class="flex flex-col gap-3.5" novalidate (submit)="onSubmit($event)">
-  <div class="rounded-tile bg-surf-1 px-4 py-3 text-[13px] text-ink-5">
-    {{ user().email }}
+<form tuiForm="m" novalidate (submit.prevent)="onSubmit()">
+  <div tuiCell="s" class="who">
+    <span tuiAvatar size="s" appearance="secondary" tuiAvatar="@tui.mail"></span>
+    <span tuiTitle>{{ user().email }}</span>
   </div>
 
   @let nameField = userForm.displayName();
-  <label class="flex flex-col gap-1.5">
-    <span class="text-meta text-ink-5">{{ t().users.fullName }}</span>
-    <input class="field" [formField]="userForm.displayName" [attr.aria-invalid]="nameField.touched() && nameField.invalid()" />
-    @if (nameField.touched() && nameField.invalid()) {
-      <span class="text-xs text-warn">{{ fieldMessage(nameField.errors()[0]?.message) }}</span>
-    }
-  </label>
+  <div>
+    <tui-textfield>
+      <label tuiLabel for="edit-user-name">{{ t().users.fullName }}</label>
+      <input id="edit-user-name" tuiInput [formField]="userForm.displayName" />
+    </tui-textfield>
+    <tui-error [error]="nameField.touched() && nameField.invalid() ? fieldMessage(nameField.errors()[0]?.message) : null" />
+  </div>
 
   @let departmentField = userForm.department();
-  <label class="flex flex-col gap-1.5">
-    <span class="text-meta text-ink-5">{{ t().users.department }}</span>
-    <input
-      class="field"
-      [formField]="userForm.department"
-      [attr.aria-invalid]="departmentField.touched() && departmentField.invalid()"
-    />
-    @if (departmentField.touched() && departmentField.invalid()) {
-      <span class="text-xs text-warn">{{ fieldMessage(departmentField.errors()[0]?.message) }}</span>
-    }
-  </label>
-
-  <div class="flex flex-wrap gap-3">
-    <label class="flex min-w-[160px] flex-1 flex-col gap-1.5">
-      <span class="text-meta text-ink-5">{{ t().users.role }}</span>
-      <select class="field disabled:opacity-60" [formField]="userForm.role">
-        <option value="User">{{ t().users.roleUser }}</option>
-        <option value="Admin">{{ t().users.roleAdmin }}</option>
-      </select>
-    </label>
-    <label class="flex min-w-[160px] flex-1 flex-col gap-1.5">
-      <span class="text-meta text-ink-5">{{ t().users.status }}</span>
-      <select class="field disabled:opacity-60" [formField]="userForm.status">
-        <option value="Active">{{ t().users.statusActive }}</option>
-        <option value="Disabled">{{ t().users.statusDisabled }}</option>
-        <option value="PendingActivation">{{ t().users.statusPending }}</option>
-      </select>
-    </label>
+  <div>
+    <tui-textfield>
+      <label tuiLabel for="edit-user-department">{{ t().users.department }}</label>
+      <input id="edit-user-department" tuiInput [formField]="userForm.department" />
+    </tui-textfield>
+    <tui-error [error]="departmentField.touched() && departmentField.invalid() ? fieldMessage(departmentField.errors()[0]?.message) : null" />
   </div>
-  @if (isSelf()) {
-    <span class="-mt-2 text-xs text-ink-6">{{ t().users.selfHint }}</span>
-  }
 
-  <label class="flex flex-col gap-1.5">
-    <span class="flex items-baseline justify-between">
-      <span class="text-meta text-ink-5">{{ t().users.newPassword }}</span>
-      <button type="button" class="text-xs text-acc-t hover:text-acc-hi" (click)="generate()">{{ t().users.generate }}</button>
-    </span>
-    <input
-      #passwordInput
-      class="field font-mono"
-      autocomplete="off"
-      [placeholder]="t().users.newPasswordPlaceholder"
-      [value]="model().newPassword"
-      (input)="model.update((m) => ({ ...m, newPassword: passwordInput.value }))"
-      [attr.aria-invalid]="passwordError() !== null"
-    />
-    @if (passwordError(); as message) {
-      <span class="text-xs text-warn">{{ message }}</span>
-    } @else if (model().newPassword) {
-      <span class="text-xs text-ink-6">{{ t().users.newPasswordHint }}</span>
+  <div class="field">
+    <span tuiLabel>{{ t().users.role }}</span>
+    <tui-segmented size="m" [disabled]="isSelf()" [activeItemIndex]="model().role === 'Admin' ? 1 : 0">
+      <button type="button" [disabled]="isSelf()" (click)="setRole('User')">
+        <tui-icon icon="@tui.user" />
+        {{ t().users.roleUser }}
+      </button>
+      <button type="button" [disabled]="isSelf()" (click)="setRole('Admin')">
+        <tui-icon icon="@tui.shield-user" />
+        {{ t().users.roleAdmin }}
+      </button>
+    </tui-segmented>
+  </div>
+
+  <div class="field">
+    <span tuiLabel>{{ t().users.status }}</span>
+    <tui-segmented size="m" [disabled]="isSelf()" [activeItemIndex]="statusIndex()">
+      @for (option of statuses; track option.value) {
+        <button type="button" [disabled]="isSelf()" (click)="setStatus(option.value)">{{ option.label() }}</button>
+      }
+    </tui-segmented>
+    @if (isSelf()) {
+      <span class="hint">{{ t().users.selfHint }}</span>
     }
-  </label>
+  </div>
+
+  <div>
+    <tui-textfield>
+      <label tuiLabel for="edit-user-password">{{ t().users.newPassword }}</label>
+      <input
+        #passwordInput
+        id="edit-user-password"
+        tuiInput
+        autocomplete="off"
+        class="mono"
+        [placeholder]="t().users.newPasswordPlaceholder"
+        [value]="model().newPassword"
+        (input)="setPassword(passwordInput.value)"
+      />
+      <button tuiIconButton type="button" size="xs" appearance="icon" iconStart="@tui.dices" [tuiHint]="t().users.generate" (click)="generate()">
+        {{ t().users.generate }}
+      </button>
+    </tui-textfield>
+    @if (passwordError(); as message) {
+      <tui-error [error]="message" />
+    } @else if (model().newPassword) {
+      <span class="hint">{{ t().users.newPasswordHint }}</span>
+    }
+  </div>
 
   @if (error(); as message) {
-    <div class="rounded-tile border border-warn-bd bg-warn-bg px-4 py-3 text-[13px] text-ink-2" role="alert">
-      {{ message }}
-    </div>
+    <div tuiNotification appearance="negative" size="s" role="alert">{{ message }}</div>
   }
 
-  <div class="flex gap-2.5 pt-1">
-    <button type="button" class="btn-ghost flex-1" (click)="cancelled.emit()">{{ t().common.cancel }}</button>
-    <button type="submit" class="btn-primary flex-1" [disabled]="busy()">
-      {{ busy() ? t().common.saving : t().common.save }}
-    </button>
-  </div>
+  <footer>
+    <button tuiButton type="button" appearance="secondary" (click)="cancelled.emit()">{{ t().common.cancel }}</button>
+    <button tuiButton type="submit" [loading]="busy()">{{ t().common.save }}</button>
+  </footer>
 </form>

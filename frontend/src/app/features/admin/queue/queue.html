@@ -1,155 +1,139 @@
-<section class="flex flex-col gap-4 px-[30px] pb-11">
+<div class="app-stack">
   @if (error(); as message) {
-    <div class="rounded-tile border border-warn-bd bg-warn-bg px-4 py-3 text-[13px] text-ink-2" role="alert">{{ message }}</div>
+    <div tuiNotification appearance="negative" role="alert">{{ message }}</div>
   }
-
   @if (queue.error()) {
-    <div class="rounded-card border border-line bg-surf-2 px-6 py-10 text-center text-[13px] text-warn">
-      {{ t().queue.loadFailed }}
-    </div>
+    <div tuiNotification appearance="negative">{{ t().queue.loadFailed }}</div>
   }
+</div>
 
-  <div class="flex flex-wrap items-start gap-4">
-    <!-- Плоттер -->
-    <div class="min-w-[260px] flex-[1_1_280px] overflow-hidden rounded-card border border-line bg-surf-2">
-      @let plotterState = printers().plotter;
-      <div class="flex flex-col gap-0.5 border-b border-line-3 px-[18px] py-4">
-        <span class="flex items-center gap-2 font-serif text-heading">
-          <fa-icon class="icon text-[17px] text-acc-t" icon="scroll" />
-                  {{ plotterState?.name ?? t().queue.plotter }}
-        </span>
-        <span class="text-meta" [class]="printerTone(plotterState)">
-          {{ plotterState ? t().printer.state[plotterState.state] : '…' }}
-          · {{ t().adminQueue.plotterLine(plotter().length, waiting().length) }}
-        </span>
-      </div>
+<div class="app-columns">
+  <!-- Плоттер -->
+  <section tuiCardLarge appearance="floating">
+    @let plotterState = printers().plotter;
+    <header tuiHeader="h6">
+      <hgroup tuiTitle>
+        <h2>{{ plotterState?.name ?? t().queue.plotter }}</h2>
+        <p tuiSubtitle>{{ t().adminQueue.plotterLine(plotter().length, waiting().length) }}</p>
+      </hgroup>
+      @if (plotterState) {
+        <aside tuiAccessories>
+          <span tuiBadge tuiStatus [appearance]="printerAppearance(plotterState.state)">{{ t().printer.state[plotterState.state] }}</span>
+        </aside>
+      }
+    </header>
 
-      <div class="flex flex-col gap-2.5 p-4">
-        @if (plotterState && isProblem(plotterState.state) && plotterState.message) {
-          <div class="flex gap-2.5 rounded-panel border border-warn-bd bg-warn-bg px-3.5 py-3">
-            <span class="w-1 shrink-0 self-stretch rounded-full bg-warn"></span>
-            <span class="text-[13px] text-ink-2">{{ translate(plotterState.message) }}</span>
-          </div>
-        }
+    <div class="app-stack">
+      @if (plotterState && isProblem(plotterState.state) && plotterState.message) {
+        <div tuiNotification appearance="negative" size="s">{{ translate(plotterState.message) }}</div>
+      }
 
-        @for (entry of plotter(); track entry.order.id; let first = $first) {
-          <a
-            class="flex flex-col gap-2 rounded-panel border p-3.5 text-ink no-underline hover:text-ink hover:no-underline"
-            [class]="first ? 'border-acc-bd-2 bg-acc-soft' : 'border-line bg-surf-1'"
-            [routerLink]="['/orders', entry.order.id]"
-          >
-            <div class="flex items-baseline justify-between gap-2.5">
-              <span class="truncate text-ui font-medium">
-                {{ orderLabel(entry.order.number) }} · {{ entry.order.title || t().common.untitledLower }}
-              </span>
-              <span class="shrink-0 font-mono text-[11.5px] text-acc-t">{{ t().adminQueue.sheetsShort(entry.jobs.length) }}</span>
-            </div>
-            <span class="truncate text-xs text-ink-5">{{ entry.jobs[0].description }}</span>
-            @if (first) {
-              <div class="h-1.5 overflow-hidden rounded-full bg-line">
-                <div
-                  class="h-full w-full animate-barmove rounded-full bg-[repeating-linear-gradient(115deg,var(--acc-d)_0_10px,var(--acc)_10px_20px)] bg-size-[28px_100%]"
-                ></div>
-              </div>
-            }
-            @if (entry.jobs[0].stateMessage) {
-              <span class="text-xs text-warn">{{ translate(entry.jobs[0].stateMessage!) }}</span>
-            }
-            <span class="text-xs text-ink-6">
-              {{ entry.order.createdByName }} · {{ entry.order.createdByDepartment }}
+      @for (entry of plotter(); track entry.order.id; let first = $first) {
+        <a class="app-item" [class.current]="first" [routerLink]="['/orders', entry.order.id]">
+          <span class="app-item-head">
+            <span class="truncate">{{ orderLabel(entry.order.number) }} · {{ entry.order.title || t().common.untitledLower }}</span>
+            <span tuiBadge appearance="neutral" size="s">{{ t().adminQueue.sheetsShort(entry.jobs.length) }}</span>
+          </span>
+          <span class="app-item-meta truncate">{{ entry.jobs[0].description }}</span>
+          @if (first) {
+            <progress tuiProgressBar size="xs" class="progress"></progress>
+          }
+          @if (entry.jobs[0].stateMessage) {
+            <span class="app-item-note">{{ translate(entry.jobs[0].stateMessage!) }}</span>
+          }
+          <span class="app-item-meta">{{ entry.order.createdByName }} · {{ entry.order.createdByDepartment }}</span>
+        </a>
+      }
+
+      @for (order of waiting(); track order.id) {
+        <a class="app-item" [routerLink]="['/orders', order.id]">
+          <span class="app-item-head">
+            <span class="truncate">{{ orderLabel(order.number) }} · {{ order.title || t().common.untitledLower }}</span>
+            <span tuiBadge appearance="neutral" size="s">
+              {{ order.status === 'Processing' ? t().adminQueue.composing : t().adminQueue.queued }}
             </span>
-          </a>
-        }
+          </span>
+        </a>
+      }
 
-        @for (order of waiting(); track order.id) {
-          <a
-            class="flex items-baseline justify-between gap-2.5 rounded-panel border border-line bg-surf-1 p-3.5 text-ink no-underline hover:text-ink hover:no-underline"
-            [routerLink]="['/orders', order.id]"
+      @if (plotter().length === 0 && waiting().length === 0) {
+        <div class="app-empty">{{ t().queue.empty }}</div>
+      }
+    </div>
+  </section>
+
+  <!-- Офисный принтер -->
+  <section tuiCardLarge appearance="floating">
+    @let officeState = printers().office;
+    <header tuiHeader="h6">
+      <hgroup tuiTitle>
+        <h2>{{ officeState?.name ?? t().queue.office }}</h2>
+        <p tuiSubtitle>{{ t().adminQueue.officeLine(office().length) }}</p>
+      </hgroup>
+      @if (officeState) {
+        <aside tuiAccessories>
+          <span tuiBadge tuiStatus [appearance]="printerAppearance(officeState.state)">{{ t().printer.state[officeState.state] }}</span>
+        </aside>
+      }
+    </header>
+
+    <div class="app-stack">
+      @if (officeState && isProblem(officeState.state) && officeState.message) {
+        <div tuiNotification appearance="negative" size="s">{{ translate(officeState.message) }}</div>
+      }
+
+      @for (entry of office(); track entry.order.id) {
+        <a class="app-item" [routerLink]="['/orders', entry.order.id]">
+          <span class="app-item-head">
+            <span class="truncate">{{ orderLabel(entry.order.number) }} · {{ entry.order.title || t().common.untitledLower }}</span>
+            <span tuiBadge appearance="neutral" size="s">{{ t().adminQueue.docsShort(entry.jobs.length) }}</span>
+          </span>
+          <span class="app-item-meta">{{ entry.order.createdByName }}</span>
+        </a>
+      } @empty {
+        <div class="app-empty">{{ t().adminQueue.noJobs }}</div>
+      }
+    </div>
+  </section>
+
+  <!-- Проблемы -->
+  <section tuiCardLarge appearance="floating">
+    <header tuiHeader="h6">
+      <hgroup tuiTitle>
+        <h2>{{ t().adminQueue.problems }}</h2>
+        <p tuiSubtitle>{{ t().adminQueue.failedWeek(failed().length) }}</p>
+      </hgroup>
+      <aside tuiAccessories>
+        <span tuiBadge tuiStatus [appearance]="failed().length > 0 ? 'negative' : 'positive'">{{ failed().length }}</span>
+      </aside>
+    </header>
+
+    <div class="app-stack">
+      @for (order of failed(); track order.id) {
+        <div class="app-item problem">
+          <a class="app-item-head link" [routerLink]="['/orders', order.id]">
+            <span class="truncate">{{ orderLabel(order.number) }} · {{ order.title || t().common.untitledLower }}</span>
+          </a>
+          <span class="app-item-note">{{ order.error }}</span>
+          <span class="app-item-meta">
+            {{ order.createdByName }} · {{ order.completedAt ? formatDateTime(order.completedAt) : '' }}
+          </span>
+          <button
+            tuiButton
+            type="button"
+            size="s"
+            appearance="secondary"
+            iconStart="@tui.rotate-cw"
+            class="retry"
+            [loading]="retrying() === order.id"
+            (click)="retry(order)"
           >
-            <span class="truncate text-ui font-medium">{{ orderLabel(order.number) }} · {{ order.title || t().common.untitledLower }}</span>
-            <span class="shrink-0 text-xs text-ink-6">{{ order.status === 'Processing' ? t().adminQueue.composing : t().adminQueue.queued }}</span>
-          </a>
-        }
-
-        @if (plotter().length === 0 && waiting().length === 0) {
-          <div class="rounded-panel bg-well px-4 py-6 text-center text-[13px] text-ink-6">{{ t().queue.empty }}</div>
-        }
-      </div>
+            {{ t().order.retry }}
+          </button>
+        </div>
+      } @empty {
+        <div class="app-empty">{{ t().adminQueue.allGood }}</div>
+      }
     </div>
-
-    <!-- Офисный принтер -->
-    <div class="min-w-[260px] flex-[1_1_280px] overflow-hidden rounded-card border border-line bg-surf-2">
-      @let officeState = printers().office;
-      <div class="flex flex-col gap-0.5 border-b border-line-3 px-[18px] py-4">
-        <span class="flex items-center gap-2 font-serif text-heading">
-          <fa-icon class="icon text-[17px] text-acc-t" icon="print" />
-                  {{ officeState?.name ?? t().queue.office }}
-        </span>
-        <span class="text-meta" [class]="printerTone(officeState)">
-          {{ officeState ? t().printer.state[officeState.state] : '…' }} · {{ t().adminQueue.officeLine(office().length) }}
-        </span>
-      </div>
-
-      <div class="flex flex-col gap-2.5 p-4">
-        @if (officeState && isProblem(officeState.state) && officeState.message) {
-          <div class="flex gap-2.5 rounded-panel border border-warn-bd bg-warn-bg px-3.5 py-3">
-            <span class="w-1 shrink-0 self-stretch rounded-full bg-warn"></span>
-            <span class="text-[13px] text-ink-2">{{ translate(officeState.message) }}</span>
-          </div>
-        }
-
-        @for (entry of office(); track entry.order.id) {
-          <a
-            class="flex flex-col gap-1.5 rounded-panel border border-line bg-surf-1 p-3.5 text-ink no-underline hover:text-ink hover:no-underline"
-            [routerLink]="['/orders', entry.order.id]"
-          >
-            <div class="flex items-baseline justify-between gap-2.5">
-              <span class="truncate text-ui font-medium">{{ orderLabel(entry.order.number) }} · {{ entry.order.title || t().common.untitledLower }}</span>
-              <span class="shrink-0 font-mono text-[11.5px] text-ink-6">{{ t().adminQueue.docsShort(entry.jobs.length) }}</span>
-            </div>
-            <span class="text-xs text-ink-6">{{ entry.order.createdByName }}</span>
-          </a>
-        } @empty {
-          <div class="rounded-panel bg-well px-4 py-6 text-center text-[13px] text-ink-6">{{ t().adminQueue.noJobs }}</div>
-        }
-      </div>
-    </div>
-
-    <!-- Проблемы -->
-    <div class="min-w-[260px] flex-[1_1_280px] overflow-hidden rounded-card border border-line bg-surf-2">
-      <div class="flex flex-col gap-0.5 border-b border-line-3 px-[18px] py-4">
-        <span class="flex items-center gap-2 font-serif text-heading">
-          <fa-icon class="icon text-[17px] text-warn" icon="triangle-exclamation" />
-          {{ t().adminQueue.problems }}
-        </span>
-        <span class="text-meta" [class]="failed().length > 0 ? 'text-warn' : 'text-ink-6'">
-          {{ t().adminQueue.failedWeek(failed().length) }}
-        </span>
-      </div>
-
-      <div class="flex flex-col gap-2.5 p-4">
-        @for (order of failed(); track order.id) {
-          <div class="flex flex-col gap-2 rounded-panel border border-warn-bd bg-warn-bg p-3.5">
-            <a class="truncate text-ui font-medium text-ink no-underline hover:text-ink" [routerLink]="['/orders', order.id]">
-              {{ orderLabel(order.number) }} · {{ order.title || t().common.untitledLower }}
-            </a>
-            <span class="text-xs leading-relaxed text-warn">{{ order.error }}</span>
-            <span class="text-xs text-ink-6">
-              {{ order.createdByName }} · {{ order.completedAt ? formatDateTime(order.completedAt) : '' }}
-            </span>
-            <button
-              type="button"
-              class="mt-1 rounded-field border border-line-2 bg-transparent py-2.5 text-meta text-ink-2 hover:bg-surf-hover disabled:opacity-50"
-              [disabled]="retrying() === order.id"
-              (click)="retry(order)"
-            >
-              {{ retrying() === order.id ? t().order.retrying : t().order.retry }}
-            </button>
-          </div>
-        } @empty {
-          <div class="rounded-panel bg-well px-4 py-6 text-center text-[13px] text-ink-6">{{ t().adminQueue.allGood }}</div>
-        }
-      </div>
-    </div>
-  </div>
-</section>
+  </section>
+</div>

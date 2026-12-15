@@ -1,4 +1,4 @@
-import { JobStatus, Order, OrderStatus } from '../../core/api/models';
+import { Order, OrderStatus } from '../../core/api/models';
 import { t } from '../../core/i18n/i18n';
 export { translateCupsMessage } from '../../shared/cups-messages';
 
@@ -7,14 +7,6 @@ export const ACTIVE_STATUSES: OrderStatus[] = ['Queued', 'Processing', 'Printing
 export function isActive(status: OrderStatus): boolean {
   return ACTIVE_STATUSES.includes(status);
 }
-
-export const JOB_STATUS_ICONS: Record<JobStatus, string> = {
-  Pending: 'clock',
-  Completed: 'check',
-  Failed: 'triangle-exclamation',
-  Cancelled: 'ban',
-  Replaced: 'rotate-right',
-};
 
 export type StepState = 'done' | 'now' | 'next' | 'failed' | 'cancelled';
 

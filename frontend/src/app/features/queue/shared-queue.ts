@@ -1,12 +1,14 @@
 import { httpResource } from '@angular/common/http';
-import { Component, computed, effect, inject } from '@angular/core';
-import { FaIconComponent } from '@fortawesome/angular-fontawesome';
-import { PrinterStatus, QueueEntry, SharedQueue as SharedQueueData } from '../../core/api/models';
+import { ChangeDetectionStrategy, Component, computed, effect, inject } from '@angular/core';
+import { TuiLoader, TuiNotification, TuiTitle } from '@taiga-ui/core';
+import { TuiBadge, TuiStatus } from '@taiga-ui/kit';
+import { TuiCardLarge, TuiHeader } from '@taiga-ui/layout';
+import { QueueEntry, SharedQueue as SharedQueueData } from '../../core/api/models';
 import { PageHeader } from '../../core/page-header';
 import { PrintStatusService } from '../../core/print-status.service';
 import { translateCupsMessage } from '../../shared/cups-messages';
 import { orderLabel } from '../../shared/format';
-import { isPrinterProblem } from '../../shared/printer-state';
+import { isPrinterProblem, printerAppearance } from '../../shared/printer-state';
 import { t } from '../../core/i18n/i18n';
 import { QueueRow, QueueRowData } from './queue-row';
 
@@ -25,8 +27,10 @@ interface Ahead {
  */
 @Component({
   selector: 'app-shared-queue',
-  imports: [FaIconComponent, QueueRow],
+  imports: [QueueRow, TuiLoader, TuiNotification, TuiTitle, TuiBadge, TuiStatus, TuiCardLarge, TuiHeader],
   templateUrl: './shared-queue.html',
+  styleUrl: './shared-queue.css',
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class SharedQueue {
   private readonly printStatus = inject(PrintStatusService);
@@ -52,13 +56,32 @@ export class SharedQueue {
     };
   });
 
+  /** Две колонки - плоттер и МФУ - одним списком, чтобы разметка была одна */
+  protected readonly columns = computed(() => [
+    {
+      key: 'plotter' as const,
+      state: this.printers().plotter,
+      fallbackName: t().queue.plotter,
+      rows: this.plotter(),
+      ahead: this.plotterAhead(),
+    },
+    {
+      key: 'office' as const,
+      state: this.printers().office,
+      fallbackName: t().queue.office,
+      rows: this.office(),
+      ahead: this.officeAhead(),
+    },
+  ]);
+
+  protected readonly printerAppearance = printerAppearance;
   protected readonly orderLabel = orderLabel;
   protected readonly t = t;
   protected readonly isProblem = isPrinterProblem;
   protected readonly translate = translateCupsMessage;
 
   constructor() {
-    inject(PageHeader).set(() => t().orders.print, () => t().nav.queue, 'hourglass-half');
+    inject(PageHeader).set(() => t().orders.print, () => t().nav.queue);
 
     // Пока экран открыт, очередь обновляется сама
     effect((onCleanup) => {
@@ -70,11 +93,6 @@ export class SharedQueue {
     });
   }
 
-  protected printerTone(printer: PrinterStatus | null): string {
-    if (!printer) return 'text-ink-6';
-    if (this.isProblem(printer.state)) return 'text-warn';
-    return printer.state === 'Printing' ? 'text-acc-t' : 'text-ink-6';
-  }
 }
 
 /** Очередь одного принтера: только заказы, которым на нём ещё есть что печатать. */

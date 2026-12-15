@@ -47,12 +47,16 @@
                 "glob": "**/*",
                 "input": "node_modules/pdfjs-dist/iccs",
                 "output": "pdfjs/iccs"
+              },
+              {
+                "glob": "**/*",
+                "input": "node_modules/@taiga-ui/icons/src",
+                "output": "assets/taiga-ui/icons"
               }
             ],
             "styles": [
-              "@fontsource-variable/onest/index.css",
-              "@fontsource-variable/literata/index.css",
-              "@fontsource-variable/jetbrains-mono/index.css",
+              "node_modules/@taiga-ui/styles/taiga-ui-theme.css",
+              "@fontsource-variable/manrope/index.css",
               "src/styles.css"
             ]
           },
@@ -61,7 +65,7 @@
               "budgets": [
                 {
                   "type": "initial",
-                  "maximumWarning": "500kB",
+                  "maximumWarning": "700kB",
                   "maximumError": "1MB"
                 },
                 {

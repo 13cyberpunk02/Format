@@ -1,4 +1,7 @@
-import { Component, inject, signal } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
+import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { TuiButton, TuiHint, TuiIcon, TuiTitle } from '@taiga-ui/core';
+import { TuiBadge, TuiChip } from '@taiga-ui/kit';
 import { FormatsService } from '../../core/formats.service';
 import { Drawing } from '../../core/api/models';
 import { t } from '../../core/i18n/i18n';
@@ -9,12 +12,13 @@ import { DrawingViewer } from '../../shared/ui/drawing-viewer.service';
 import { PrintSizePicker } from '../../shared/ui/print-size-picker';
 import { SheetThumb } from '../../shared/ui/sheet-thumb';
 import { DraftGroup, DraftItem, OrderDraft } from './order-draft';
-import {FaIconComponent} from '@fortawesome/angular-fontawesome';
 
 @Component({
   selector: 'app-draft-list',
-  imports: [CopiesStepper, SheetThumb, FaIconComponent, PrintSizePicker],
+  imports: [NgTemplateOutlet, CopiesStepper, SheetThumb, PrintSizePicker, TuiButton, TuiHint, TuiIcon, TuiTitle, TuiBadge, TuiChip],
   templateUrl: './draft-list.html',
+  styleUrl: './draft-list.css',
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class DraftList {
   protected readonly draft = inject(OrderDraft);

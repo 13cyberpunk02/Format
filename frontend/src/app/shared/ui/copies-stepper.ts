@@ -1,5 +1,5 @@
-import { Component, input, output } from '@angular/core';
-import {FaIconComponent} from '@fortawesome/angular-fontawesome';
+import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
+import { TuiButton } from '@taiga-ui/core';
 import { t } from '../../core/i18n/i18n';
 
 export const MIN_COPIES = 1;
@@ -7,32 +7,53 @@ export const MAX_COPIES = 100;
 
 @Component({
   selector: 'app-copies-stepper',
-  template: `
-    <div class="flex items-center gap-1.5 rounded-full border border-line-2 p-1">
-      <button
-        type="button"
-        class="grid size-[30px] place-items-center rounded-full bg-chip text-[15px] text-ink-2 disabled:opacity-40"
-        [attr.aria-label]="t().copies.less"
-        [disabled]="(value() ?? min) <= min"
-        (click)="step(-1)"
-      >
-        <fa-icon class="text-xs" icon="minus"/>
-      </button>
-      <span class="min-w-[26px] text-center font-mono text-sm" aria-live="polite">{{ value() ?? '-' }}</span>
-      <button
-        type="button"
-        class="grid size-[30px] place-items-center rounded-full bg-chip text-[15px] text-ink-2 disabled:opacity-40"
-        [attr.aria-label]="t().copies.more"
-        [disabled]="(value() ?? 0) >= max"
-        (click)="step(1)"
-      >
-        <fa-icon class="text-xs" icon="plus" />
-      </button>
-    </div>
+  imports: [TuiButton],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  styles: `
+    :host {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.125rem;
+      padding: 0.125rem;
+      border-radius: 100rem;
+      background: var(--tui-background-neutral-1);
+    }
+
+    .value {
+      min-inline-size: 1.75rem;
+      text-align: center;
+      font: var(--tui-typography-body-s);
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+    }
   `,
-  imports: [
-    FaIconComponent
-  ]
+  template: `
+    <button
+      tuiIconButton
+      type="button"
+      size="xs"
+      appearance="flat"
+      iconStart="@tui.minus"
+      [style.border-radius.rem]="100"
+      [disabled]="(value() ?? min) <= min"
+      (click)="step(-1)"
+    >
+      {{ t().copies.less }}
+    </button>
+    <span class="value" aria-live="polite">{{ value() ?? '-' }}</span>
+    <button
+      tuiIconButton
+      type="button"
+      size="xs"
+      appearance="flat"
+      iconStart="@tui.plus"
+      [style.border-radius.rem]="100"
+      [disabled]="(value() ?? 0) >= max"
+      (click)="step(1)"
+    >
+      {{ t().copies.more }}
+    </button>
+  `,
 })
 export class CopiesStepper {
   protected readonly t = t;

@@ -1,4 +1,5 @@
-import { Component, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, input } from '@angular/core';
+import { TuiAvatar, TuiBadge, TuiProgress } from '@taiga-ui/kit';
 import { RouterLink } from '@angular/router';
 import { QueueEntry } from '../../core/api/models';
 import { formatDateTime, formatMeters, orderLabel } from '../../shared/format';
@@ -16,36 +17,59 @@ export interface QueueRowData {
 /** Одна строка общей очереди. Своё задание - ссылка на карточку, чужое - просто текст. */
 @Component({
   selector: 'app-queue-row',
-  imports: [RouterLink],
+  imports: [RouterLink, TuiAvatar, TuiBadge, TuiProgress],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  styles: `
+    .row {
+      display: flex;
+      align-items: flex-start;
+      gap: 0.75rem;
+    }
+    .mine {
+      background: var(--tui-status-positive-pale);
+    }
+    .body {
+      display: flex;
+      flex: 1;
+      min-inline-size: 0;
+      flex-direction: column;
+      gap: 0.25rem;
+    }
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+    a:hover {
+      text-decoration: underline;
+    }
+    .you {
+      color: var(--tui-text-positive);
+      font-weight: 600;
+    }
+    .progress {
+      margin-block-start: 0.25rem;
+    }
+  `,
   template: `
     @let entry = row().entry;
-    <div
-      class="flex items-start gap-3 rounded-panel border p-3.5"
-      [class]="entry.isMine ? 'border-acc-bd-2 bg-acc-soft' : 'border-line bg-surf-1'"
-    >
-      <span class="grid size-7 shrink-0 place-items-center rounded-full bg-chip font-mono text-xs text-ink-4">
-        {{ row().position }}
-      </span>
+    <div class="app-item row" [class.mine]="entry.isMine">
+      <span tuiAvatar size="xs" appearance="secondary" class="nums">{{ row().position }}</span>
 
-      <div class="flex min-w-0 flex-1 flex-col gap-1">
-        <div class="flex items-baseline justify-between gap-2.5">
-          <span class="truncate text-ui font-medium">
+      <div class="body">
+        <span class="app-item-head">
+          <span class="truncate">
             @if (entry.isMine && entry.orderId) {
-              <a class="text-ink no-underline hover:text-acc-hi" [routerLink]="['/orders', entry.orderId]">
-                {{ orderLabel(entry.number) }} · {{ entry.title || t().common.untitledLower }}
-              </a>
+              <a [routerLink]="['/orders', entry.orderId]">{{ orderLabel(entry.number) }} · {{ entry.title || t().common.untitledLower }}</a>
             } @else {
               {{ orderLabel(entry.number) }} · {{ entry.createdByName }}
             }
           </span>
-          <span class="shrink-0 font-mono text-[11.5px]" [class]="entry.status === 'Printing' ? 'text-acc-t' : 'text-ink-6'">
-            {{ row().left }} {{ unit() }}
-          </span>
-        </div>
+          <span tuiBadge size="s" class="nums" [appearance]="entry.status === 'Printing' ? 'info' : 'neutral'">{{ row().left }} {{ unit() }}</span>
+        </span>
 
-        <span class="truncate text-xs text-ink-6">
+        <span class="app-item-meta truncate">
           @if (entry.isMine) {
-            <span class="text-acc-t">{{ t().queue.mine }}</span> ·
+            <span class="you">{{ t().queue.mine }}</span> ·
           } @else if (entry.createdByDepartment) {
             {{ entry.createdByDepartment }} ·
           }
@@ -56,11 +80,7 @@ export interface QueueRowData {
         </span>
 
         @if (entry.status === 'Printing' && row().position === 1 && printerWorks()) {
-          <div class="mt-1 h-1.5 overflow-hidden rounded-full bg-line">
-            <div
-              class="h-full w-full animate-barmove rounded-full bg-[repeating-linear-gradient(115deg,var(--acc-d)_0_10px,var(--acc)_10px_20px)] bg-size-[28px_100%]"
-            ></div>
-          </div>
+          <progress tuiProgressBar size="xs" class="progress"></progress>
         }
       </div>
     </div>

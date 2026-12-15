@@ -1,18 +1,38 @@
-import {Component, inject, input, signal} from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, input, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { TuiButton, TuiError, TuiIcon, TuiInput, TuiNotification, TuiTitle } from '@taiga-ui/core';
+import { TuiButtonLoading, TuiPassword } from '@taiga-ui/kit';
+import { TuiCardLarge, TuiForm, TuiHeader } from '@taiga-ui/layout';
+import { ThemeSwitch } from '../../shared/ui/theme-switch';
+import { LangSwitch } from '../../shared/ui/lang-switch';
 import {AuthService} from '../../core/auth/auth.service';
 import {Router} from '@angular/router';
 import {email, form, FormField, required, submit} from '@angular/forms/signals';
 import {problemMessage} from '../../core/api/problem';
-import {ThemeSwitch} from '../../shared/ui/theme-switch';
-import { LangSwitch } from '../../shared/ui/lang-switch';
 import { t } from '../../core/i18n/i18n';
-import {FaIconComponent} from '@fortawesome/angular-fontawesome';
-import {Revealable} from '../../shared/ui/revealable';
 
 @Component({
-  imports: [FormField, ThemeSwitch, LangSwitch, FaIconComponent, Revealable],
   selector: 'app-login',
+  imports: [
+    FormField,
+    RouterLink,
+    ThemeSwitch,
+    LangSwitch,
+    TuiButton,
+    TuiButtonLoading,
+    TuiError,
+    TuiIcon,
+    TuiInput,
+    TuiNotification,
+    TuiTitle,
+    TuiPassword,
+    TuiCardLarge,
+    TuiForm,
+    TuiHeader,
+  ],
   templateUrl: './login.html',
+  styleUrl: './login.css',
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Login {
   private readonly auth = inject(AuthService);
@@ -41,8 +61,7 @@ export class Login {
   protected readonly busy = signal(false);
   protected readonly serverError = signal<string | null>(null);
 
-  protected async onSubmit(event: Event): Promise<void> {
-    event.preventDefault();
+  protected async onSubmit(): Promise<void> {
     this.serverError.set(null);
 
     await submit(this.loginForm, async () => {

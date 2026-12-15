@@ -1,4 +1,7 @@
-import { Component, computed, inject, input, linkedSignal, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, linkedSignal, output, signal } from '@angular/core';
+import { TuiButton, TuiCell, TuiError, TuiHint, TuiIcon, TuiInput, TuiLabel, TuiNotification, TuiTextfield, TuiTitle } from '@taiga-ui/core';
+import { TuiAvatar, TuiButtonLoading, TuiSegmented } from '@taiga-ui/kit';
+import { TuiForm } from '@taiga-ui/layout';
 import { FormField, disabled, form, required, submit } from '@angular/forms/signals';
 import { AccountStatus, AdminUser } from '../../../core/api/models';
 import { problemMessage } from '../../../core/api/problem';
@@ -9,8 +12,26 @@ import { fieldMessage, t } from '../../../core/i18n/i18n';
 
 @Component({
   selector: 'app-user-edit-form',
-  imports: [FormField],
+  imports: [
+    FormField,
+    TuiButton,
+    TuiButtonLoading,
+    TuiCell,
+    TuiError,
+    TuiHint,
+    TuiIcon,
+    TuiInput,
+    TuiLabel,
+    TuiNotification,
+    TuiTextfield,
+    TuiTitle,
+    TuiAvatar,
+    TuiSegmented,
+    TuiForm,
+  ],
   templateUrl: './user-edit-form.html',
+  styleUrl: './user-form.css',
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class UserEditForm {
   readonly user = input.required<AdminUser>();
@@ -50,12 +71,31 @@ export class UserEditForm {
   protected readonly busy = signal(false);
   protected readonly error = signal<string | null>(null);
 
+  protected readonly statuses: { value: AccountStatus; label: () => string }[] = [
+    { value: 'Active', label: () => t().users.statusActive },
+    { value: 'Disabled', label: () => t().users.statusDisabled },
+    { value: 'PendingActivation', label: () => t().users.statusPending },
+  ];
+
+  protected readonly statusIndex = computed(() => this.statuses.findIndex((s) => s.value === this.model().status));
+
+  protected setRole(role: UserRole): void {
+    if (!this.isSelf()) this.model.update((model) => ({ ...model, role }));
+  }
+
+  protected setStatus(status: AccountStatus): void {
+    if (!this.isSelf()) this.model.update((model) => ({ ...model, status }));
+  }
+
+  protected setPassword(newPassword: string): void {
+    this.model.update((model) => ({ ...model, newPassword }));
+  }
+
   protected generate(): void {
     this.model.update((model) => ({ ...model, newPassword: generatePassword() }));
   }
 
-  protected async onSubmit(event: Event): Promise<void> {
-    event.preventDefault();
+  protected async onSubmit(): Promise<void> {
     this.error.set(null);
 
     await submit(this.userForm, async () => {

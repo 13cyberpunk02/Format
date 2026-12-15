@@ -1,97 +1,88 @@
-import { Component, computed, inject, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, output, signal } from '@angular/core';
 import { FormField, form, minLength, required, submit } from '@angular/forms/signals';
+import { TuiButton, TuiError, TuiIcon, TuiInput, TuiLabel, TuiNotification, TuiTextfield } from '@taiga-ui/core';
+import { TuiButtonLoading, TuiPassword } from '@taiga-ui/kit';
+import { TuiForm } from '@taiga-ui/layout';
 import { problemMessage } from '../../core/api/problem';
 import { AuthService } from '../../core/auth/auth.service';
-import {Revealable} from '../../shared/ui/revealable';
-import {FaIconComponent} from '@fortawesome/angular-fontawesome';
 import { fieldMessage, t } from '../../core/i18n/i18n';
 
 @Component({
   selector: 'app-change-password-form',
-  imports: [FormField, Revealable, FaIconComponent],
+  imports: [
+    FormField,
+    TuiButton,
+    TuiButtonLoading,
+    TuiError,
+    TuiIcon,
+    TuiInput,
+    TuiLabel,
+    TuiNotification,
+    TuiTextfield,
+    TuiPassword,
+    TuiForm,
+  ],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  styles: `
+    form {
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+
+    form > * {
+      flex-shrink: 0;
+    }
+
+    .hint {
+      display: block;
+      margin-block-start: 0.25rem;
+      font: var(--tui-typography-body-xs);
+      color: var(--tui-text-secondary);
+    }
+  `,
   template: `
-    <form class="flex flex-col gap-3" novalidate (submit)="onSubmit($event)">
+    <form tuiForm="m" novalidate (submit.prevent)="onSubmit()">
       @let current = passwordForm.currentPassword();
-      <label class="flex flex-col gap-1.5">
-        <span class="flex items-center gap-1.5 text-meta text-ink-5">
-          <fa-icon class="icon" icon="key" />
-          {{ t().profile.current }}
-        </span>
-        <input
-          class="field"
-          type="password"
-          autocomplete="current-password"
-          [formField]="passwordForm.currentPassword"
-          [attr.aria-invalid]="current.touched() && current.invalid()"
-        />
-        @if (current.touched() && current.invalid()) {
-          <span class="text-xs text-warn">{{ fieldMessage(current.errors()[0]?.message) }}</span>
-        }
-      </label>
+      <div>
+        <tui-textfield>
+          <label tuiLabel for="password-current">{{ t().profile.current }}</label>
+          <input id="password-current" tuiInput type="password" autocomplete="current-password" [formField]="passwordForm.currentPassword" />
+          <tui-icon tuiPassword />
+        </tui-textfield>
+        <tui-error [error]="current.touched() && current.invalid() ? fieldMessage(current.errors()[0]?.message) : null" />
+      </div>
 
       @let next = passwordForm.newPassword();
-      <label class="flex flex-col gap-1.5">
-        <span class="text-meta text-ink-5">{{ t().profile.next }}</span>
-        <div class="relative">
-          <input
-            #nextInput="revealable"
-            appRevealable
-            class="field pr-11"
-            autocomplete="new-password"
-            [formField]="passwordForm.newPassword"
-            [attr.aria-invalid]="next.touched() && next.invalid()"
-          />
-          <button
-            type="button"
-            class="absolute inset-y-0 right-0 grid w-11 place-items-center text-ink-6 hover:text-ink"
-            [attr.aria-label]="nextInput.visible() ? t().common.hidePassword : t().common.showPassword"
-            [attr.aria-pressed]="nextInput.visible()"
-            (click)="nextInput.toggle()"
-          >
-            <fa-icon [icon]="nextInput.visible() ? 'eye-slash' : 'eye'" />
-          </button>
-        </div>
+      <div>
+        <tui-textfield>
+          <label tuiLabel for="password-next">{{ t().profile.next }}</label>
+          <input id="password-next" tuiInput type="password" autocomplete="new-password" [formField]="passwordForm.newPassword" />
+          <tui-icon tuiPassword />
+        </tui-textfield>
         @if (next.touched() && next.invalid()) {
-          <span class="text-xs text-warn">{{ fieldMessage(next.errors()[0]?.message) }}</span>
+          <tui-error [error]="fieldMessage(next.errors()[0]?.message)" />
         } @else {
-          <span class="text-xs text-ink-6">{{ t().profile.nextHint }}</span>
+          <span class="hint">{{ t().profile.nextHint }}</span>
         }
-      </label>
+      </div>
 
-      <label class="flex flex-col gap-1.5">
-        <span class="text-meta text-ink-5">{{ t().profile.confirm }}</span>
-        <div class="relative">
-          <input
-            #confirmInput="revealable"
-            appRevealable
-            class="field pr-11"
-            autocomplete="new-password"
-            [formField]="passwordForm.confirm"
-            [attr.aria-invalid]="mismatch()"
-          />
-          <button
-            type="button"
-            class="absolute inset-y-0 right-0 grid w-11 place-items-center text-ink-6 hover:text-ink"
-            [attr.aria-label]="confirmInput.visible() ? t().common.hidePassword : t().common.showPassword"
-            [attr.aria-pressed]="confirmInput.visible()"
-            (click)="confirmInput.toggle()"
-          >
-            <fa-icon [icon]="confirmInput.visible() ? 'eye-slash' : 'eye'" />
-          </button>
-        </div>
-
-        @if (mismatch()) {
-          <span class="text-xs text-warn">{{ t().profile.mismatch }}</span>
-        }
-      </label>
+      <div>
+        <tui-textfield>
+          <label tuiLabel for="password-confirm">{{ t().profile.confirm }}</label>
+          <input id="password-confirm" tuiInput type="password" autocomplete="new-password" [formField]="passwordForm.confirm" />
+          <tui-icon tuiPassword />
+        </tui-textfield>
+        <tui-error [error]="mismatch() ? t().profile.mismatch : null" />
+      </div>
 
       @if (error(); as message) {
-        <span class="text-xs text-warn" role="alert">{{ message }}</span>
+        <div tuiNotification appearance="negative" size="s" role="alert">{{ message }}</div>
       }
 
-      <button type="submit" class="btn-primary" [disabled]="busy()">
-        {{ busy() ? t().common.saving : t().profile.submit }}
-      </button>
+      <footer>
+        <button tuiButton type="submit" [loading]="busy()">{{ t().profile.submit }}</button>
+      </footer>
     </form>
   `,
 })
@@ -120,8 +111,7 @@ export class ChangePasswordForm {
   protected readonly busy = signal(false);
   protected readonly error = signal<string | null>(null);
 
-  protected async onSubmit(event: Event): Promise<void> {
-    event.preventDefault();
+  protected async onSubmit(): Promise<void> {
     this.error.set(null);
 
     await submit(this.passwordForm, async () => {

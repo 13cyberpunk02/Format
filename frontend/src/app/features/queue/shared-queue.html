@@ -1,108 +1,60 @@
-<section class="flex flex-col gap-4 px-[30px] pb-11">
-  <div class="flex items-start gap-3">
-    <span class="w-1 shrink-0 self-stretch rounded-full bg-acc-bd-strong"></span>
-    <span class="max-w-[720px] text-meta leading-relaxed text-ink-5">
-      {{ t().queue.intro }}
-    </span>
-  </div>
+<div tuiNotification appearance="info" size="m">{{ t().queue.intro }}</div>
 
-  @if (queue.error()) {
-    <div class="rounded-card border border-line bg-surf-2 px-6 py-10 text-center text-[13px] text-warn" role="alert">
-      {{ t().queue.loadFailed }}
-    </div>
-  }
+@if (queue.error()) {
+  <div tuiNotification appearance="negative" role="alert">{{ t().queue.loadFailed }}</div>
+}
 
-  <div class="flex flex-wrap items-start gap-4">
-    <!-- Плоттер -->
-    <div class="min-w-[280px] flex-[1_1_340px] overflow-hidden rounded-card border border-line bg-surf-2">
-      @let plotterState = printers().plotter;
-      <div class="flex flex-col gap-0.5 border-b border-line-3 px-[18px] py-4">
-        <span class="flex items-center gap-2 font-serif text-heading">
-          <fa-icon class="icon text-[17px] text-acc-t" icon="scroll" />
-          {{ plotterState?.name ?? t().queue.plotter }}
-        </span>
-        <span class="text-meta" [class]="printerTone(plotterState)">
-          {{ plotterState ? t().printer.state[plotterState.state] : '…' }} · {{ t().queue.inQueue(plotter().length) }}
-        </span>
-      </div>
+<div class="app-columns">
+  @for (column of columns(); track column.key) {
+    <section tuiCardLarge appearance="floating">
+      <header tuiHeader="h6">
+        <hgroup tuiTitle>
+          <h2>{{ column.state?.name ?? column.fallbackName }}</h2>
+          <p tuiSubtitle>{{ t().queue.inQueue(column.rows.length) }}</p>
+        </hgroup>
+        @if (column.state; as state) {
+          <aside tuiAccessories>
+            <span tuiBadge tuiStatus [appearance]="printerAppearance(state.state)">{{ t().printer.state[state.state] }}</span>
+          </aside>
+        }
+      </header>
 
-      <div class="flex flex-col gap-2.5 p-4">
-        @if (plotterState && isProblem(plotterState.state) && plotterState.message) {
-          <div class="flex gap-2.5 rounded-panel border border-warn-bd bg-warn-bg px-3.5 py-3">
-            <span class="w-1 shrink-0 self-stretch rounded-full bg-warn"></span>
-            <span class="text-[13px] text-ink-2">{{ translate(plotterState.message) }}</span>
-          </div>
+      <div class="app-stack">
+        @if (column.state && isProblem(column.state.state) && column.state.message) {
+          <div tuiNotification appearance="negative" size="s">{{ translate(column.state.message) }}</div>
         }
 
-        @if (plotterAhead(); as ahead) {
-          <div class="rounded-panel border border-acc-bd-2 bg-acc-soft px-3.5 py-3 text-[13px] text-ink-2">
+        @if (column.ahead; as ahead) {
+          <div tuiNotification appearance="positive" size="s" icon="@tui.user">
             @if (ahead.orders === 0) {
               {{ t().queue.first(orderLabel(ahead.number)) }}
             } @else {
               {{ t().queue.ahead(orderLabel(ahead.number)) }}
-              <b class="font-medium text-ink">{{ t().queue.orders(ahead.orders) }}</b>,
-              {{ t().queue.sheetsOfRoll(ahead.units) }}
+              <b>{{ t().queue.orders(ahead.orders) }}</b>,
+              {{ column.key === 'plotter' ? t().queue.sheetsOfRoll(ahead.units) : t().queue.documents(ahead.units) }}
             }
           </div>
         }
 
-        @for (row of plotter(); track row.entry.number) {
-          <app-queue-row [row]="row" [unit]="t().queue.sheetUnit(row.left)" [showRoll]="true" [printerWorks]="!plotterState || !isProblem(plotterState.state)" />
-
+        @for (row of column.rows; track row.entry.number) {
+          <app-queue-row
+            [row]="row"
+            [unit]="column.key === 'plotter' ? t().queue.sheetUnit(row.left) : t().queue.docUnit(row.left)"
+            [showRoll]="column.key === 'plotter'"
+            [printerWorks]="!column.state || !isProblem(column.state.state)"
+          />
         } @empty {
           @if (!queue.isLoading() || queue.hasValue()) {
-            <div class="rounded-panel bg-well px-4 py-6 text-center text-[13px] text-ink-6">{{ t().queue.empty }}</div>
+            <div class="app-empty">{{ t().queue.empty }}</div>
+          } @else {
+            <tui-loader />
           }
         }
       </div>
-    </div>
-
-    <!-- Офисный принтер -->
-    <div class="min-w-[280px] flex-[1_1_340px] overflow-hidden rounded-card border border-line bg-surf-2">
-      @let officeState = printers().office;
-      <div class="flex flex-col gap-0.5 border-b border-line-3 px-[18px] py-4">
-        <span class="flex items-center gap-2 font-serif text-heading">
-          <fa-icon class="icon text-[17px] text-acc-t" icon="print" />
-          {{ officeState?.name ?? t().queue.office }}
-        </span>
-        <span class="text-meta" [class]="printerTone(officeState)">
-          {{ officeState ? t().printer.state[officeState.state] : '…' }} · {{ t().queue.inQueue(office().length) }}
-        </span>
-      </div>
-
-      <div class="flex flex-col gap-2.5 p-4">
-        @if (officeState && isProblem(officeState.state) && officeState.message) {
-          <div class="flex gap-2.5 rounded-panel border border-warn-bd bg-warn-bg px-3.5 py-3">
-            <span class="w-1 shrink-0 self-stretch rounded-full bg-warn"></span>
-            <span class="text-[13px] text-ink-2">{{ translate(officeState.message) }}</span>
-          </div>
-        }
-
-        @if (officeAhead(); as ahead) {
-          <div class="rounded-panel border border-acc-bd-2 bg-acc-soft px-3.5 py-3 text-[13px] text-ink-2">
-            @if (ahead.orders === 0) {
-              {{ t().queue.first(orderLabel(ahead.number)) }}
-            } @else {
-              {{ t().queue.ahead(orderLabel(ahead.number)) }}
-              <b class="font-medium text-ink">{{ t().queue.orders(ahead.orders) }}</b>,
-              {{ t().queue.documents(ahead.units) }}
-            }
-          </div>
-        }
-
-        @for (row of office(); track row.entry.number) {
-          <app-queue-row [row]="row" [unit]="t().queue.docUnit(row.left)" [printerWorks]="!officeState || !isProblem(officeState.state)" />
-
-        } @empty {
-          @if (!queue.isLoading() || queue.hasValue()) {
-            <div class="rounded-panel bg-well px-4 py-6 text-center text-[13px] text-ink-6">{{ t().queue.empty }}</div>
-          }
-        }
-      </div>
-    </div>
-  </div>
-
-  @if (queue.hasValue() && !hasMine()) {
-    <span class="text-xs text-ink-6">{{ t().queue.noMine }}</span>
+    </section>
   }
-</section>
+</div>
+
+@if (queue.hasValue() && !hasMine()) {
+  <p class="app-muted note">{{ t().queue.noMine }}</p>
+}

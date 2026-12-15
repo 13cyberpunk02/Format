@@ -1,106 +1,88 @@
-<section class="flex min-h-screen flex-wrap items-stretch">
-  <div
-    class="flex min-w-[300px] flex-[1_1_380px] flex-col justify-center gap-7 bg-[radial-gradient(120%_90%_at_15%_10%,var(--acc-glow)_0%,var(--bg-2)_70%)] px-10 py-12"
-  >
-    <div class="flex flex-wrap items-center gap-3.5">
-      <div class="flex items-center gap-2.5">
-        <div class="grid size-[30px] place-items-center rounded-[9px] bg-acc font-serif text-[17px] text-on-acc">{{ t().app.letter }}</div>
-        <span class="font-serif text-[21px]">{{ t().app.name }}</span>
-      </div>
-      <app-lang-switch />
-      <app-theme-switch />
-    </div>
+<section class="page">
+  <div class="brand" tuiTheme="dark">
+    <a class="logo" routerLink="/">
+      <span class="logo-mark">{{ t().app.letter }}</span>
+      {{ t().app.name }}
+    </a>
 
-    <div class="flex max-w-[420px] flex-col gap-3">
-      <h1 class="font-serif text-display leading-[1.15] font-normal tracking-tight">{{ t().login.headline1 }}<br />{{ t().login.headline2 }}</h1>
-      <p class="max-w-[360px] text-[15px] text-pretty text-ink-5">
-        {{ t().login.intro }}
-      </p>
-    </div>
+    <hgroup tuiTitle class="headline">
+      <h1>{{ t().login.headline1 }} {{ t().login.headline2 }}</h1>
+      <p tuiSubtitle>{{ t().login.intro }}</p>
+    </hgroup>
 
-    <div class="flex max-w-[420px] flex-wrap gap-2.5">
-      <div class="flex flex-[1_1_120px] flex-col gap-0.5 rounded-tile border border-line bg-surf-3 px-4 py-3.5">
-        <span class="font-mono text-[19px] text-acc-t">TM-300</span>
-        <span class="text-meta text-ink-5">{{ t().login.roll }}</span>
+    <div class="facts">
+      <div class="fact">
+        <span tuiTitle>
+          TM-300
+          <span tuiSubtitle>{{ t().login.roll }}</span>
+        </span>
       </div>
-      <div class="flex flex-[1_1_120px] flex-col gap-0.5 rounded-tile border border-line bg-surf-3 px-4 py-3.5">
-        <span class="font-mono text-[19px] text-acc-t">A4 → A0</span>
-        <span class="text-meta text-ink-5">{{ t().login.formatAuto }}</span>
+      <div class="fact">
+        <span tuiTitle>
+          A4 → A0
+          <span tuiSubtitle>{{ t().login.formatAuto }}</span>
+        </span>
       </div>
     </div>
   </div>
 
-  <!-- Правая часть: форма входа -->
-  <div class="flex min-w-[320px] flex-[1_1_420px] items-center justify-center bg-rail px-7 py-10">
-    <form
-      class="flex w-full max-w-[400px] flex-col gap-5 rounded-card border border-line bg-surf-3 p-7 shadow-card"
-      novalidate
-      (submit)="onSubmit($event)"
-    >
-      <div class="flex flex-col gap-1">
-        <h2 class="font-serif text-[25px] font-normal">{{ t().login.title }}</h2>
-        <p class="text-[13px] text-ink-5">{{ t().login.subtitle }}</p>
-      </div>
+  <div class="side">
+    <div class="toolbar">
+      <app-lang-switch />
+      <app-theme-switch />
+    </div>
+
+    <form tuiCardLarge tuiForm="m" appearance="floating" class="card" novalidate (submit.prevent)="onSubmit()">
+      <header tuiHeader>
+        <h2 tuiTitle>
+          {{ t().login.title }}
+          <span tuiSubtitle>{{ t().login.subtitle }}</span>
+        </h2>
+      </header>
 
       @if (serverError(); as message) {
-        <div class="flex gap-3 rounded-tile border border-warn-bd bg-warn-bg px-4 py-3" role="alert">
-          <span class="w-1 shrink-0 self-stretch rounded-full bg-warn"></span>
-          <span class="text-[13px] text-ink-2">{{ message }}</span>
-        </div>
+        <div tuiNotification appearance="negative" size="m" role="alert">{{ message }}</div>
       }
 
-      <div class="flex flex-col gap-3">
-        @let emailField = loginForm.email();
-        <label class="flex flex-col gap-1.5">
-          <span class="text-meta text-ink-5">{{ t().login.email }}</span>
+      @let emailField = loginForm.email();
+      <div>
+        <tui-textfield>
+          <label tuiLabel for="login-email">{{ t().login.email }}</label>
           <input
-            class="field"
+            id="login-email"
+            tuiInput
             type="email"
             autocomplete="username"
             placeholder="i.ivanov@company.ru"
             [formField]="loginForm.email"
-            [attr.aria-invalid]="emailField.touched() && emailField.invalid()"
           />
-          @if (emailField.touched() && emailField.invalid()) {
-            <span class="text-xs text-warn">{{ fieldError(emailField.errors()[0]?.kind) }}</span>
-          }
-        </label>
-
-        @let passwordField = loginForm.password();
-        <label class="flex flex-col gap-1.5">
-          <span class="text-meta text-ink-5">{{ t().login.password }}</span>
-          <div class="relative">
-            <input
-              #passwordInput="revealable"
-              appRevealable
-              class="field pr-11"
-              autocomplete="current-password"
-              placeholder="••••••••"
-              [formField]="loginForm.password"
-              [attr.aria-invalid]="passwordField.touched() && passwordField.invalid()"
-            />
-            <button
-              type="button"
-              class="absolute inset-y-0 right-0 grid w-11 place-items-center text-ink-6 hover:text-ink"
-              [attr.aria-label]="passwordInput.visible() ? t().common.hidePassword : t().common.showPassword"
-              [attr.aria-pressed]="passwordInput.visible()"
-              (click)="passwordInput.toggle()"
-            >
-              <fa-icon [icon]="passwordInput.visible() ? 'eye-slash' : 'eye'" />
-            </button>
-          </div>
-          @if (passwordField.touched() && passwordField.invalid()) {
-            <span class="text-xs text-warn">{{ fieldError(passwordField.errors()[0]?.kind, true) }}</span>
-          }
-        </label>
+        </tui-textfield>
+        <tui-error [error]="emailField.touched() && emailField.invalid() ? fieldError(emailField.errors()[0]?.kind) : null" />
       </div>
 
-      <button type="submit" class="btn-primary flex items-center justify-center gap-2" [disabled]="busy()">
-        <fa-icon class="icon" icon="arrow-right-to-bracket" />
-        {{ busy() ? t().login.submitting : t().login.submit }}
-      </button>
+      @let passwordField = loginForm.password();
+      <div>
+        <tui-textfield>
+          <label tuiLabel for="login-password">{{ t().login.password }}</label>
+          <input
+            id="login-password"
+            tuiInput
+            type="password"
+            autocomplete="current-password"
+            [formField]="loginForm.password"
+          />
+          <tui-icon tuiPassword />
+        </tui-textfield>
+        <tui-error [error]="passwordField.touched() && passwordField.invalid() ? t().login.passwordRequired : null" />
+      </div>
 
-      <p class="text-center text-xs text-ink-6">{{ t().login.footer }}</p>
+      <footer>
+        <button tuiButton type="submit" size="l" class="submit" iconStart="@tui.log-in" [loading]="busy()">
+          {{ t().login.submit }}
+        </button>
+      </footer>
+
+      <p class="footnote">{{ t().login.footer }}</p>
     </form>
   </div>
 </section>

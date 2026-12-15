@@ -1,0 +1,67 @@
+.roll {
+  max-block-size: 35rem;
+  overflow-y: auto;
+  padding: 0 1rem 1rem;
+  border-radius: var(--tui-radius-l);
+  background: var(--tui-background-neutral-1);
+}
+
+.ruler {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 1;
+  display: flex;
+  justify-content: space-between;
+  padding-block: 0.5rem;
+  background: var(--tui-background-neutral-1);
+  font: var(--tui-typography-body-xs);
+  color: var(--tui-text-secondary);
+}
+
+.svg {
+  display: block;
+  inline-size: 100%;
+}
+
+.label {
+  fill: var(--tui-text-secondary);
+  font-family: var(--tui-typography-family-text);
+}
+
+.piece {
+  fill: var(--tui-background-base);
+  stroke: var(--tui-border-normal);
+}
+
+.placement {
+  cursor: pointer;
+}
+
+.sheet {
+  fill: var(--color-paper);
+  stroke: var(--color-paper-line);
+  transition: stroke var(--tui-duration, 0.3s);
+}
+
+.placement:hover .sheet,
+.sheet[data-selected='true'] {
+  stroke: var(--tui-background-accent-1);
+}
+
+.format,
+.page {
+  fill: #2b2b2b;
+  font-family: var(--tui-typography-family-text);
+}
+
+.format {
+  font-weight: 700;
+}
+
+.page {
+  opacity: 0.6;
+}
+
+.cut {
+  stroke: var(--tui-text-tertiary);
+}

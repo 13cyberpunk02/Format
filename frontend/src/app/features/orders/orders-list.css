@@ -1,0 +1,76 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  padding-block-end: 2rem;
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.filters {
+  max-inline-size: 100%;
+  overflow-x: auto;
+}
+
+.search {
+  display: flex;
+  gap: 0.5rem;
+  inline-size: min(28rem, 100%);
+}
+
+.search tui-textfield {
+  flex: 1;
+}
+
+.total {
+  margin-inline-start: auto;
+  font: var(--tui-typography-body-s);
+  color: var(--tui-text-secondary);
+}
+
+.card {
+  padding: 0.5rem;
+}
+
+.scroll {
+  overflow-x: auto;
+}
+
+.table {
+  inline-size: 100%;
+  min-inline-size: 52rem;
+}
+
+.row {
+  cursor: pointer;
+}
+
+.row:hover td {
+  background: var(--tui-background-neutral-1);
+}
+
+.number {
+  color: var(--tui-text-action);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.title-link {
+  color: inherit;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.empty-icon {
+  font-size: 3rem;
+  color: var(--tui-text-tertiary);
+}
+
+.pager {
+  align-self: center;
+}

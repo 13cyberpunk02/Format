@@ -1,11 +1,11 @@
-<div class="max-h-[560px] overflow-y-auto rounded-panel bg-well px-4 pb-4">
-  <div class="sticky top-0 z-10 flex justify-between bg-well py-2 font-mono text-2xs text-ink-6">
+<div class="roll">
+  <div class="ruler nums">
     <span>{{ t().roll.width(rollWidth) }}</span>
     <span>{{ t().roll.feed }}</span>
   </div>
 
   <svg
-    class="block w-full"
+    class="svg"
     role="img"
     [attr.aria-label]="t().roll.label"
     [attr.viewBox]="'0 0 ' + rollWidth + ' ' + layout().height"
@@ -13,7 +13,7 @@
     @for (item of layout().items; track item.sheet.index) {
       <g [attr.transform]="'translate(0 ' + item.top + ')'">
         <!-- Подпись листа над ним -->
-        <text x="0" y="-18" class="fill-ink-6 font-mono" font-size="30">
+        <text x="0" y="-18" class="label" font-size="30">
           {{ t().roll.sheetLine(item.sheet.index, item.sheet.lengthMm, t().roll.kind[item.sheet.kind]) }}
         </text>
 
@@ -23,20 +23,20 @@
           y="0"
           [attr.width]="item.sheet.widthMm"
           [attr.height]="item.sheet.lengthMm"
-          class="fill-surf-3 stroke-line-2"
+          class="piece"
           stroke-width="1"
           vector-effect="non-scaling-stroke"
         />
 
         <!-- Чертежи на нём -->
         @for (placement of item.sheet.placements; track $index) {
-          <g class="cursor-pointer" (click)="select.emit(placement.drawingId)">
+          <g class="placement" (click)="select.emit(placement.drawingId)">
             <rect
               [attr.x]="placement.x"
               [attr.y]="placement.y"
               [attr.width]="placement.width"
               [attr.height]="placement.height"
-              class="fill-paper stroke-paper-line data-[selected=true]:stroke-acc"
+              class="sheet"
               [attr.stroke-width]="placement.drawingId === selectedId() ? 3 : 1"
               [attr.data-selected]="placement.drawingId === selectedId()"
               vector-effect="non-scaling-stroke"
@@ -44,7 +44,7 @@
             <text
               [attr.x]="placement.x + placement.width / 2"
               [attr.y]="placement.y + placement.height / 2"
-              class="fill-paper-ink font-mono"
+              class="format"
               font-size="34"
               text-anchor="middle"
               dominant-baseline="central"
@@ -54,7 +54,7 @@
             <text
               [attr.x]="placement.x + placement.width / 2"
               [attr.y]="placement.y + placement.height / 2 + 40"
-              class="fill-paper-ink font-sans opacity-60"
+              class="page"
               font-size="24"
               text-anchor="middle"
               dominant-baseline="central"
@@ -70,7 +70,7 @@
           [attr.y1]="item.sheet.lengthMm + 8"
           [attr.x2]="rollWidth"
           [attr.y2]="item.sheet.lengthMm + 8"
-          class="stroke-line-dash"
+          class="cut"
           stroke-dasharray="10 8"
           vector-effect="non-scaling-stroke"
         />
