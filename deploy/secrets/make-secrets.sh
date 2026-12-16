@@ -1,7 +1,20 @@
 #!/bin/sh
 set -e
 
-ADMIN_EMAIL="${1:?Укажите почту первого администратора}"
+ADMIN_EMAIL="$1"
+
+# Почту можно передать аргументом или ввести, если контейнер запущен с -it
+if [ -z "$ADMIN_EMAIL" ] && [ -t 0 ]; then
+  printf 'Почта первого администратора: '
+  read -r ADMIN_EMAIL
+fi
+
+if [ -z "$ADMIN_EMAIL" ]; then
+  echo "Не указана почта первого администратора. Передайте её аргументом, например:" >&2
+  echo '  docker run --rm -v "$PWD/deploy/secrets:/secrets" --entrypoint sh alpine/openssl /secrets/make-secrets.sh admin@ite.spb.ru' >&2
+  exit 1
+fi
+
 cd /secrets
 
 random() {

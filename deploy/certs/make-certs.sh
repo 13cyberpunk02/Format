@@ -28,4 +28,9 @@ openssl x509 -req -in server.csr \
   -out server.crt -extfile server.ext
 
 rm server.csr server.ext
+
+# nginx в контейнере web работает не от root, а от пользователя 101 (образ nginx-unprivileged).
+# Ключ, созданный openssl от root с правами 600, он прочитать не может и падает с Permission denied.
+chown 101:101 server.key
+chmod 600 server.key
 echo "Готово: server.crt для $NAME, подписан ca.crt"

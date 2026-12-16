@@ -143,7 +143,7 @@ docker run --rm -v "$PWD/deploy/secrets:/secrets" --entrypoint sh alpine/openssl
 ```
 
 The script prints the first administrator's e-mail and password. Change the password in the profile after
-the first sign-in.
+the first sign-in. Run it with `docker run --rm -it` and without the e-mail at the end, and the script asks for it.
 
 **2. Certificate** for the address the service will be opened at:
 
