@@ -119,7 +119,7 @@ export class UploadPanel {
   private async upload(key: number, file: File): Promise<void> {
     try {
       const result = await this.api.upload(file);
-      this.draft.add(result.drawings);
+      this.draft.addUploaded(result.uploadId, result.drawings);
       this.patch(key, { state: 'done', accepted: result.drawings.length, rejected: result.rejectedPages });
     } catch (error) {
       this.patch(key, {

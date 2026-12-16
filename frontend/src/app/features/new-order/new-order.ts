@@ -1,5 +1,5 @@
 import { HttpErrorResponse, httpResource } from '@angular/common/http';
-import { ChangeDetectionStrategy, Component, computed, inject, linkedSignal, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, linkedSignal, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { TuiButton, TuiHint, TuiIcon, TuiInput, TuiLabel, TuiLink, TuiLoader, TuiNotification, TuiNotificationService, TuiTextfield, TuiTitle } from '@taiga-ui/core';
 import { TuiBadge, TuiButtonLoading, TuiChip, TuiSegmented, TuiSwitch } from '@taiga-ui/kit';
@@ -176,6 +176,15 @@ export class NewOrder {
   constructor() {
     inject(PageHeader).set(() => t().newOrder.crumb, () => t().newOrder.pageTitle);
     this.formats.load();
+
+    // Ушли со страницы, ничего не отправив: черновик очищается, загруженные в него файлы удаляются.
+    // Закрытие или перезагрузка вкладки - то же самое.
+    const onPageHide = () => this.draft.discardOnUnload();
+    window.addEventListener('pagehide', onPageHide);
+    inject(DestroyRef).onDestroy(() => {
+      window.removeEventListener('pagehide', onPageHide);
+      this.draft.clear();
+    });
   }
 
   protected removeMissing(): void {
@@ -195,7 +204,7 @@ export class NewOrder {
         this.punch() && this.hasA4(),
         this.monochrome(),
       );
-      this.draft.clear();
+      this.draft.sent();
       this.title.set('');
       this.punch.set(false);
       this.monochrome.set(false);

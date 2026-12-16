@@ -58,6 +58,9 @@ The user interface is in Russian and English: switch with RU / EN in the header 
 ## Features
 
 - PDF upload: a multi-page file is split into sheets, the format is detected from the page size.
+- "Из загруженных" (from uploaded): reprint your own files that were sent before (an administrator sees
+  everyone's). A file that was uploaded but not sent to print is deleted from the server when you leave the
+  "Новое задание" (new job) page, close the tab or remove it from the draft.
 - Scans are supported: a sheet may differ from its format by up to 50 mm per side (A4 and A3 - up to 15 mm).
 - Roll layout with a preview and a paper-usage estimate before anything is printed.
 - Manual print size: by default a sheet prints at its own size, but any sheet (or a whole set at once)

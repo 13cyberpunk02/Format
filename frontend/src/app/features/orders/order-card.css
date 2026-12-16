@@ -134,6 +134,12 @@
   flex-direction: column;
 }
 
+/* Внутри карточки Taiga даёт ячейкам отрицательные отступы, и строки наезжают друг на друга. */
+.files > .file {
+  margin-block: 0;
+  --t-pad: 0.75rem var(--tui-padding-inline);
+}
+
 .file + .file {
   box-shadow: inset 0 1px var(--tui-border-normal);
 }

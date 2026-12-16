@@ -14,6 +14,26 @@ export class DrawingsApi {
     return firstValueFrom(this.http.post<UploadResult>('/api/drawings', body));
   }
 
+  /** Удалить загруженный файл со всеми листами (только свой или любой - для администратора). */
+  deleteUpload(uploadId: string): Promise<void> {
+    return firstValueFrom(this.http.delete<void>(`/api/drawings/uploads/${uploadId}`));
+  }
+
+  /**
+   * То же при закрытии или перезагрузке вкладки: обычный запрос браузер оборвёт,
+   * keepalive даёт ему дойти до сервера.
+   */
+  deleteUploadsOnUnload(uploadIds: readonly string[], token: string | null): void {
+    if (!token) return;
+    for (const uploadId of uploadIds) {
+      void fetch(`/api/drawings/uploads/${uploadId}`, {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${token}` },
+        keepalive: true,
+      }).catch(() => undefined);
+    }
+  }
+
   uploadPages(uploadId: string): Promise<Drawing[]> {
     return firstValueFrom(this.http.get<Drawing[]>(`/api/drawings/uploads/${uploadId}`));
   }
