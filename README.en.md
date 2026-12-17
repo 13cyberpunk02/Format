@@ -31,6 +31,7 @@
   <img alt="Vitest" src="https://img.shields.io/badge/tests-Vitest-6E9F18?logo=vitest&logoColor=white">
   <img alt="Canon TM-300 plotter" src="https://img.shields.io/badge/plotter-Canon_TM--300_914_mm-C00000">
   <img alt="Konica Minolta bizhub C654 MFP" src="https://img.shields.io/badge/MFP-bizhub_C654-0060A9">
+  <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-2EA44F"></a>
 </p>
 
 <p align="center">
@@ -310,3 +311,10 @@ For other services use their project path. No need to apply them by hand: the se
   service warns about this in the job list and in the viewer.
 - **Secrets and certificates** (`deploy/secrets`, `deploy/certs`) are not committed. When moving to another
   server, move them together with the volumes, otherwise the database will not open with the old password.
+
+## License
+
+[MIT](LICENSE), © 2026 13cyberpunk02.
+
+The license does not cover the Konica Minolta driver files: `deploy/cups/ppd/KMbeuC754ux.ppd` and
+`deploy/cups/filters`. The rights to them belong to their authors.

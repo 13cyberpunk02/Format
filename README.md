@@ -31,6 +31,7 @@
   <img alt="Vitest" src="https://img.shields.io/badge/%D1%82%D0%B5%D1%81%D1%82%D1%8B-Vitest-6E9F18?logo=vitest&logoColor=white">
   <img alt="Плоттер Canon TM-300" src="https://img.shields.io/badge/%D0%BF%D0%BB%D0%BE%D1%82%D1%82%D0%B5%D1%80-Canon_TM--300_914_%D0%BC%D0%BC-C00000">
   <img alt="МФУ Konica Minolta bizhub C654" src="https://img.shields.io/badge/%D0%9C%D0%A4%D0%A3-bizhub_C654-0060A9">
+  <a href="LICENSE"><img alt="Лицензия MIT" src="https://img.shields.io/badge/%D0%BB%D0%B8%D1%86%D0%B5%D0%BD%D0%B7%D0%B8%D1%8F-MIT-2EA44F"></a>
 </p>
 
 <p align="center">
@@ -309,3 +310,10 @@ dotnet ef migrations add <Название> --project src/Services/Print/Format.
   предупреждает об этом в списке задания и в просмотре.
 - **Секреты и сертификаты** (`deploy/secrets`, `deploy/certs`) в репозиторий не попадают. При переносе
   на другой сервер их нужно перенести вместе с томами, иначе база не откроется со старым паролем.
+
+## Лицензия
+
+[MIT](LICENSE), © 2026 13cyberpunk02.
+
+Лицензия не распространяется на файлы драйвера Konica Minolta: `deploy/cups/ppd/KMbeuC754ux.ppd` и
+`deploy/cups/filters`. Права на них принадлежат их авторам.
