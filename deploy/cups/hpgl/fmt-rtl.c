@@ -33,6 +33,11 @@
  * кладёт мало чернил, и цвет на бумаге выходит бледным. Для палитры пересчитываются только её цвета,
  * для полного RGB - каждая точка. Чёрно-белые листы (1 бит) не затрагиваются.
  *
+ * Гамма не трогает каналы со значением 0 и 255, поэтому чистые красный, синий, пурпурный от неё не
+ * темнеют. Для них FMT_COLOR_DARKEN (0 - 0.6, по умолчанию 0): после гаммы цвет умножается на
+ * 1 - затемнение * насыщенность, где насыщенность = (max - min) / max. Серые и белый (насыщенность 0)
+ * не меняются, чистые цвета темнеют сильнее всего.
+ *
  * Слева и справа от каждой строки отрезается <поле> пикселей: плоттер начинает растр от края
  * печатной зоны, а не от края бумаги, и без этого чертёж съехал бы на ширину поля, а правый край
  * не поместился бы в рулон.
@@ -165,6 +170,7 @@ static void crop_bits(const unsigned char *row, long from, long width, unsigned 
 /* Усиление цвета (см. FMT_COLOR_GAMMA в начале файла): таблица значение канала -> новое значение */
 static unsigned char tone[256];
 static int tone_on;
+static double darken;
 
 static void init_tone(void)
 {
@@ -181,13 +187,49 @@ static void init_tone(void)
   for (int i = 0; i < 256; i++)
     tone[i] = (unsigned char)(255.0 * pow(i / 255.0, gamma) + 0.5);
 
+  value = getenv("FMT_COLOR_DARKEN");
+  darken = value && *value ? atof(value) : 0.0;
+  if (!(darken >= 0.0 && darken <= 0.6))
+  {
+    fprintf(stderr, "WARNING: fmt-rtl: FMT_COLOR_DARKEN=%s вне 0-0.6, не затемняем\n", value);
+    darken = 0.0;
+  }
+  if (darken < 0.001)
+    darken = 0.0;
+  else
+    tone_on = 1;
+
   if (tone_on)
-    fprintf(stderr, "INFO: fmt-rtl: усиление цвета, гамма %.2f\n", gamma);
+    fprintf(stderr, "INFO: fmt-rtl: усиление цвета, гамма %.2f, затемнение %.2f\n", gamma, darken);
+}
+
+/* Гамма и затемнение насыщенных цветов для одной точки */
+static void tone_pixel(unsigned char *p)
+{
+  unsigned r = tone[p[0]], g = tone[p[1]], b = tone[p[2]];
+
+  if (darken > 0.0)
+  {
+    unsigned hi = r > g ? (r > b ? r : b) : (g > b ? g : b);
+    unsigned lo = r < g ? (r < b ? r : b) : (g < b ? g : b);
+    if (hi > 0 && hi != lo)
+    {
+      double k = 1.0 - darken * (double)(hi - lo) / hi;
+      r = (unsigned)(r * k + 0.5);
+      g = (unsigned)(g * k + 0.5);
+      b = (unsigned)(b * k + 0.5);
+    }
+  }
+  p[0] = (unsigned char)r;
+  p[1] = (unsigned char)g;
+  p[2] = (unsigned char)b;
 }
 
 static uint32_t toned(uint32_t rgb)
 {
-  return (uint32_t)tone[rgb >> 16] << 16 | (uint32_t)tone[(rgb >> 8) & 0xFF] << 8 | tone[rgb & 0xFF];
+  unsigned char p[3] = { (unsigned char)(rgb >> 16), (unsigned char)(rgb >> 8), (unsigned char)rgb };
+  tone_pixel(p);
+  return (uint32_t)p[0] << 16 | (uint32_t)p[1] << 8 | p[2];
 }
 
 static long plu(long pixels, long dpi)
@@ -500,8 +542,8 @@ int main(int argc, char *argv[])
         /* Строка передаётся целиком: недостающие точки плоттер дополнил бы нулями, а 0 в RGB - чёрный */
         memcpy(cropped, row + margin * 3, out_bytes);
         if (tone_on)
-          for (size_t i = 0; i < out_bytes; i++)
-            cropped[i] = tone[cropped[i]];
+          for (size_t i = 0; i + 2 < out_bytes; i += 3)
+            tone_pixel(cropped + i);
         used = out_bytes;
       }
       else
