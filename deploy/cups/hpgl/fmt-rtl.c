@@ -27,17 +27,6 @@
  * это номер 0, поэтому пустой хвост строки, как и в чёрно-белом листе, не передаётся. Цвет, которого
  * не было при просмотре в низком разрешении, заменяется ближайшим из палитры.
  *
- * Усиление цвета: переменная окружения FMT_COLOR_GAMMA (по умолчанию 1 - без изменений). Каждый канал
- * цвета пересчитывается как 255 * (v / 255) ^ гамма: при гамме больше 1 светлые и средние тона темнеют
- * и становятся насыщеннее, а белый и чёрный не меняются. Нужно потому, что в быстром режиме плоттер
- * кладёт мало чернил, и цвет на бумаге выходит бледным. Для палитры пересчитываются только её цвета,
- * для полного RGB - каждая точка. Чёрно-белые листы (1 бит) не затрагиваются.
- *
- * Гамма не трогает каналы со значением 0 и 255, поэтому чистые красный, синий, пурпурный от неё не
- * темнеют. Для них FMT_COLOR_DARKEN (0 - 0.6, по умолчанию 0): после гаммы цвет умножается на
- * 1 - затемнение * насыщенность, где насыщенность = (max - min) / max. Серые и белый (насыщенность 0)
- * не меняются, чистые цвета темнеют сильнее всего.
- *
  * Слева и справа от каждой строки отрезается <поле> пикселей: плоттер начинает растр от края
  * печатной зоны, а не от края бумаги, и без этого чертёж съехал бы на ширину поля, а правый край
  * не поместился бы в рулон.
@@ -52,7 +41,6 @@
 #include <string.h>
 #include <ctype.h>
 #include <stdint.h>
-#include <math.h>
 
 #define ESC "\x1b"
 #define PALETTE_SIZE 256
@@ -167,71 +155,6 @@ static void crop_bits(const unsigned char *row, long from, long width, unsigned 
 }
 
 /* Плоттерные единицы HP-GL/2: 40 на миллиметр */
-/* Усиление цвета (см. FMT_COLOR_GAMMA в начале файла): таблица значение канала -> новое значение */
-static unsigned char tone[256];
-static int tone_on;
-static double darken;
-
-static void init_tone(void)
-{
-  const char *value = getenv("FMT_COLOR_GAMMA");
-  double gamma = value && *value ? atof(value) : 1.0;
-
-  if (!(gamma >= 0.25 && gamma <= 4.0))
-  {
-    fprintf(stderr, "WARNING: fmt-rtl: FMT_COLOR_GAMMA=%s вне 0.25-4, цвет не меняется\n", value);
-    gamma = 1.0;
-  }
-
-  tone_on = fabs(gamma - 1.0) > 0.001;
-  for (int i = 0; i < 256; i++)
-    tone[i] = (unsigned char)(255.0 * pow(i / 255.0, gamma) + 0.5);
-
-  value = getenv("FMT_COLOR_DARKEN");
-  darken = value && *value ? atof(value) : 0.0;
-  if (!(darken >= 0.0 && darken <= 0.6))
-  {
-    fprintf(stderr, "WARNING: fmt-rtl: FMT_COLOR_DARKEN=%s вне 0-0.6, не затемняем\n", value);
-    darken = 0.0;
-  }
-  if (darken < 0.001)
-    darken = 0.0;
-  else
-    tone_on = 1;
-
-  if (tone_on)
-    fprintf(stderr, "INFO: fmt-rtl: усиление цвета, гамма %.2f, затемнение %.2f\n", gamma, darken);
-}
-
-/* Гамма и затемнение насыщенных цветов для одной точки */
-static void tone_pixel(unsigned char *p)
-{
-  unsigned r = tone[p[0]], g = tone[p[1]], b = tone[p[2]];
-
-  if (darken > 0.0)
-  {
-    unsigned hi = r > g ? (r > b ? r : b) : (g > b ? g : b);
-    unsigned lo = r < g ? (r < b ? r : b) : (g < b ? g : b);
-    if (hi > 0 && hi != lo)
-    {
-      double k = 1.0 - darken * (double)(hi - lo) / hi;
-      r = (unsigned)(r * k + 0.5);
-      g = (unsigned)(g * k + 0.5);
-      b = (unsigned)(b * k + 0.5);
-    }
-  }
-  p[0] = (unsigned char)r;
-  p[1] = (unsigned char)g;
-  p[2] = (unsigned char)b;
-}
-
-static uint32_t toned(uint32_t rgb)
-{
-  unsigned char p[3] = { (unsigned char)(rgb >> 16), (unsigned char)(rgb >> 8), (unsigned char)rgb };
-  tone_pixel(p);
-  return (uint32_t)p[0] << 16 | (uint32_t)p[1] << 8 | p[2];
-}
-
 static long plu(long pixels, long dpi)
 {
   return (long)(pixels * 25.4 / dpi * 40 + 0.5);
@@ -421,8 +344,6 @@ int main(int argc, char *argv[])
     return 1;
   }
 
-  init_tone();
-
   palette_t palette = { 0 };
   static char line[PALETTE_SIZE * 7 + 64];
   long width, height;
@@ -493,11 +414,8 @@ int main(int argc, char *argv[])
     {
       fwrite(ESC "*v6W\x00\x01\x08\x08\x08\x08", 1, 11, stdout);
       for (int i = 0; i < palette.count; i++)
-      {
-        /* Точки ищутся по исходным цветам, плоттеру уходят усиленные */
-        uint32_t rgb = toned(palette.rgb[i]);
-        printf(ESC "*v%ua%ub%uc%dI", (unsigned)(rgb >> 16), (unsigned)((rgb >> 8) & 0xFF), (unsigned)(rgb & 0xFF), i);
-      }
+        printf(ESC "*v%ua%ub%uc%dI", (unsigned)(palette.rgb[i] >> 16), (unsigned)((palette.rgb[i] >> 8) & 0xFF),
+               (unsigned)(palette.rgb[i] & 0xFF), i);
     }
     else if (color)
       fwrite(ESC "*v6W\x00\x03\x08\x08\x08\x08", 1, 11, stdout);
@@ -541,9 +459,6 @@ int main(int argc, char *argv[])
       {
         /* Строка передаётся целиком: недостающие точки плоттер дополнил бы нулями, а 0 в RGB - чёрный */
         memcpy(cropped, row + margin * 3, out_bytes);
-        if (tone_on)
-          for (size_t i = 0; i + 2 < out_bytes; i += 3)
-            tone_pixel(cropped + i);
         used = out_bytes;
       }
       else

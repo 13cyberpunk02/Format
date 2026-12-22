@@ -5,7 +5,7 @@ RUN apt-get update \
  && apt-get install -y --no-install-recommends gcc libc6-dev libcups2-dev \
  && rm -rf /var/lib/apt/lists/*
 COPY hpgl/fmt-rtl.c thicken/fmt-thicken.c /src/
-RUN gcc -O2 -Wall -Wextra -Werror -o /src/fmt-rtl /src/fmt-rtl.c -lm \
+RUN gcc -O2 -Wall -Wextra -Werror -o /src/fmt-rtl /src/fmt-rtl.c \
  && gcc -O2 -Wall -Wextra -Werror -o /src/fmt-thicken /src/fmt-thicken.c -lcups
 
 FROM debian:bookworm-slim

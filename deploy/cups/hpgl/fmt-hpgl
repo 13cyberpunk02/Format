@@ -21,12 +21,6 @@ dpi="$(ppd_value FmtResolution)"
 margin_mm="$(ppd_value FmtSideMargin)"
 dpi="${dpi:-600}"
 margin_mm="${margin_mm:-3}"
-# Усиление цвета для fmt-rtl (гамма, 1 - без изменений): в быстром режиме плоттер печатает цвет бледно
-gamma="$(ppd_value FmtColorGamma)"
-export FMT_COLOR_GAMMA="${gamma:-1}"
-# Затемнение чистых (насыщенных) цветов, 0 - без изменений: гамма их не трогает
-darken="$(ppd_value FmtColorDarken)"
-export FMT_COLOR_DARKEN="${darken:-0}"
 margin_px="$(awk -v mm="$margin_mm" -v dpi="$dpi" 'BEGIN { printf "%d", mm / 25.4 * dpi + 0.5 }')"
 
 work="$(mktemp -d "${TMPDIR:-/tmp}/fmt-hpgl.XXXXXX")"
