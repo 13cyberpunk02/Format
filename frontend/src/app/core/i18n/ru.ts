@@ -108,6 +108,13 @@ export const ru = {
     'job-incoming': 'передаётся на принтер',
     'job-queued': 'ждёт своей очереди',
     'job-printing': 'печатается',
+    'job-spooling': 'готовится к печати на ПК плоттера',
+    'media-problem': 'проблема с бумагой',
+    'intervention-required': 'нужны действия оператора',
+    'printer-error': 'ошибка принтера',
+    'agent-waiting': 'ждёт очереди на ПК плоттера',
+    'agent-sending': 'передаётся в драйвер плоттера',
+    'agent-offline': 'ПК плоттера выключен или не на связи - лист ждёт его включения',
   } as Record<string, string>,
 
   orderStatus: {

@@ -1,4 +1,5 @@
 ﻿using Format.Print.Api.Cups;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Options;
 
@@ -19,6 +20,9 @@ public sealed record PrinterStatusDto(string Key, string Name, PrinterAvailabili
 public sealed class PrinterStatusService(
     CupsClient cups,
     IOptions<CupsOptions> options,
+    IOptions<PlotterAgentOptions> agentOptions,
+    PlotterAgentPresence agent,
+    Format.Print.Api.Data.PrintDbContext db,
     IMemoryCache cache,
     ILogger<PrinterStatusService> logger)
 {
@@ -32,13 +36,33 @@ public sealed class PrinterStatusService(
 
             IReadOnlyList<PrinterStatusDto> printers =
             [
-                await GetOneAsync("plotter", options.Value.Plotter, ct),
+                agentOptions.Value.Enabled
+                    ? await GetAgentAsync(ct)
+                    : await GetOneAsync("plotter", options.Value.Plotter, ct),
                 await GetOneAsync("office", options.Value.Office, ct),
             ];
             return printers;
         });
 
         return result ?? [];
+    }
+
+    /// <summary>Плоттер через службу на ПК: на связи ли ПК и сколько листов ждёт или печатается.</summary>
+    private async Task<PrinterStatusDto> GetAgentAsync(CancellationToken ct)
+    {
+        var name = agentOptions.Value.DisplayName;
+
+        var waiting = await db.Jobs.CountAsync(j =>
+            j.Status == Format.Print.Api.Data.JobStatus.Pending && j.SheetFile != null, ct);
+        var printing = await db.Jobs.CountAsync(j =>
+            j.Status == Format.Print.Api.Data.JobStatus.Pending && j.SheetFile != null && j.AgentTakenAt != null, ct);
+
+        if (!agent.IsOnline)
+            return new PrinterStatusDto("plotter", name, PrinterAvailability.Unavailable,
+                "agent-offline", waiting);
+
+        return new PrinterStatusDto("plotter", name,
+            printing > 0 ? PrinterAvailability.Printing : PrinterAvailability.Idle, null, waiting);
     }
 
     private async Task<PrinterStatusDto> GetOneAsync(string key, QueueOptions queue, CancellationToken ct)

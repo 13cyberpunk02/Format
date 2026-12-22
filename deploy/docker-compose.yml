@@ -177,6 +177,10 @@ services:
       Storage__BaseUrl: http://storage:8080/
       Cups__BaseUrl: http://cups:631/
       Cups__UserName: format
+      # Листы плоттера печатает служба на ПК с драйвером Canon (src/Agents/Format.PlotterAgent):
+      # она забирает их с сервера по ключу PlotterAgent__Key. false - печать через CUPS (HP-GL/2), очередь plotter ниже.
+      PlotterAgent__Enabled: "true"
+      PlotterAgent__DisplayName: Canon TM-300
       Cups__Plotter__Queue: plotter
       Cups__Plotter__DisplayName: Canon TM-300
       # Подача, качество и обрезка в режиме HP-GL/2 берутся из настроек на панели плоттера
@@ -194,6 +198,7 @@ services:
       Pickup__Hours: пн–пт 09:00–17:00
     secrets:
       - ConnectionStrings__Print
+      - PlotterAgent__Key
     volumes:
       - spool:/var/spool/format
     logging: *logging
@@ -231,6 +236,7 @@ secrets:
   ConnectionStrings__Auth:    { file: ./secrets/ConnectionStrings__Auth }
   ConnectionStrings__Storage: { file: ./secrets/ConnectionStrings__Storage }
   ConnectionStrings__Print:   { file: ./secrets/ConnectionStrings__Print }
+  PlotterAgent__Key:          { file: ./secrets/PlotterAgent__Key }
   S3__AccessKey:              { file: ./secrets/S3__AccessKey }
   S3__SecretKey:              { file: ./secrets/S3__SecretKey }
   s3config.json:              { file: ./secrets/s3config.json }

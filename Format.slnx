@@ -1,5 +1,8 @@
 <Solution>
   <Folder Name="/src/" />
+  <Folder Name="/src/Agents/">
+    <Project Path="src/Agents/Format.PlotterAgent/Format.PlotterAgent.csproj" />
+  </Folder>
   <Folder Name="/src/Services/" />
   <Folder Name="/src/Services/Auth/">
     <Project Path="src/Services/Auth/Format.Auth.Api/Format.Auth.Api.csproj" />

@@ -21,8 +21,9 @@
 <p align="center">
   <img alt="PostgreSQL 17" src="https://img.shields.io/badge/PostgreSQL-17-4169E1?logo=postgresql&logoColor=white">
   <img alt="SeaweedFS" src="https://img.shields.io/badge/SeaweedFS-S3-2E8B57">
-  <img alt="CUPS" src="https://img.shields.io/badge/CUPS-HP--GL%2F2_600_dpi-555555?logo=linux&logoColor=white">
-  <img alt="Ghostscript" src="https://img.shields.io/badge/Ghostscript-PDF_%E2%86%92_RTL-555555">
+  <img alt="CUPS" src="https://img.shields.io/badge/CUPS-IPP-555555?logo=linux&logoColor=white">
+  <img alt="PDFium" src="https://img.shields.io/badge/PDFium-Canon_driver-555555">
+  <img alt="Windows service" src="https://img.shields.io/badge/Windows-service-0078D4?logo=windows&logoColor=white">
   <img alt="Docker Compose" src="https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white">
   <img alt="nginx" src="https://img.shields.io/badge/nginx-TLS-009639?logo=nginx&logoColor=white">
 </p>
@@ -53,7 +54,7 @@
 | Что печатается | Где | Как |
 |---|---|---|
 | A4 и A3 | офисное МФУ Konica Minolta bizhub C654 | A4 при желании с перфорацией |
-| Всё остальное | плоттер Canon TM-300, рулон 914 мм | масштаб 1:1, HP-GL/2 600 dpi, цвет - по листу |
+| Всё остальное | плоттер Canon TM-300, рулон 914 мм | масштаб 1:1, через драйвер Canon на ПК плоттера, цвет или ч/б - по выбору |
 
 ## Возможности
 
@@ -67,8 +68,8 @@
   для всего комплекта) можно выбрать другой формат или свой размер. Чертёж вписывается в него целиком
   с сохранением пропорций, рядом показан масштаб. Например, A1 уменьшить до A3 для МФУ или скан с
   отклонением напечатать ровно в A1. A4 и A3 уходят на МФУ, остальное и свой размер - на плоттер.
-- Цвет на всё задание: «как в чертеже» (по умолчанию: листы с цветом в цвете, остальные чёрно-белыми)
-  или «чёрно-белая» - всё в оттенках серого, и на плоттере, и на МФУ.
+- Цвет на всё задание: «как в чертеже» (по умолчанию, цвета печатаются как в файле) или «чёрно-белая» -
+  всё в оттенках серого, и на плоттере, и на МФУ.
 - Просмотр чертежа прямо в приложении: фактический размер, ближайший формат и отклонение от него.
   Работает и для листов, которые сервис не принял, - чтобы понять, что с ними не так.
 - Мои задания: статус, ход печати, отмена, повтор после ошибки.
@@ -105,26 +106,29 @@
                     └─ /api/print     ─> print    ─┘
                                           │   └──> storage (файлы чертежей)
                        storage ──> seaweedfs (S3)
-                       print   ──> cups ──> плоттер и МФУ
+                       print   ──> cups ──> МФУ (и плоттер в запасном режиме HP-GL/2)
+                       print   <── служба на ПК плоттера ──> драйвер Canon ──> плоттер
 ```
 
 | Сервис | Что делает |
 |---|---|
 | `auth` | Вход, JWT (подпись RSA), обновление сессии по cookie, пользователи |
 | `storage` | Приём PDF, разбиение на листы, определение формата, библиотека чертежей |
-| `print` | Предпросмотр раскладки, заказы, очередь, сборка листов рулона, отправка в CUPS, отслеживание заданий |
+| `print` | Предпросмотр раскладки, заказы, очередь, сборка листов рулона, отправка в CUPS и службе ПК плоттера, отслеживание заданий |
 | `web` | Angular-приложение и обратный прокси с TLS |
 | `cups` | Сервер печати с очередями `plotter` и `office` |
+| служба ПК плоттера | Служба Windows на ПК с драйвером Canon TM-300: забирает листы плоттера и печатает их через драйвер |
 | `postgres` | Три базы: `format_auth`, `format_storage`, `format_print` |
 | `seaweedfs` | Хранилище файлов чертежей (S3) |
 
 Стек: .NET 10 (minimal API, EF Core, Npgsql, PDFsharp), Angular 22, Taiga UI 5, Tailwind CSS 4, pdf.js, PostgreSQL 17,
-SeaweedFS, CUPS.
+SeaweedFS, CUPS. Служба ПК плоттера: .NET 10, служба Windows, PDFium, System.Printing.
 
 ### Структура репозитория
 
 ```
 src/Services/Auth|Storage|Print   сервисы
+src/Agents/Format.PlotterAgent    служба Windows для ПК плоттера: печать листов через драйвер Canon
 src/Shared/Format.Layout          форматы и раскладка - общая для storage и print
 src/Shared/Format.Security        проверка JWT
 src/Shared/Format.ServiceDefaults секреты из файлов, миграции при старте
@@ -146,6 +150,8 @@ docker run --rm -v "$PWD/deploy/secrets:/secrets" --entrypoint sh alpine/openssl
 
 Скрипт выведет почту и пароль первого администратора. Пароль стоит сменить в профиле после первого входа.
 Если запустить с `docker run --rm -it` и без почты в конце, скрипт спросит её сам.
+На уже работающем сервере скрипт можно запустить снова: он создаст только недостающие файлы, например
+ключ службы плоттера `PlotterAgent__Key`, а старые не тронет.
 
 **2. Сертификат** для адреса, по которому будут открывать сервис:
 
@@ -164,6 +170,21 @@ docker compose -f deploy/docker-compose.yml up -d --build
 
 Базы данных, таблицы и бакет для чертежей создаются сами. Сервис откроется по `https://<адрес сервера>`.
 
+**4. ПК плоттера.** Листы плоттера печатает служба Windows на ПК, где установлен драйвер Canon TM-300:
+так цвета выходят такими же сочными, как при печати из Windows. Пока ПК выключен, листы ждут в очереди
+и печатаются, когда он включится. Нужен .NET SDK 10. На ПК, в PowerShell от имени администратора,
+из корня репозитория:
+
+```powershell
+.\deploy\plotter-agent\install.ps1 -ServerUrl https://print.ite.spb.ru/ `
+    -CertificatePath .\server.crt -KeyPath .\PlotterAgent__Key
+```
+
+`server.crt` и `PlotterAgent__Key` - копии `deploy/certs/server.crt` и `deploy/secrets/PlotterAgent__Key`
+с сервера. После установки их можно удалить: служба хранит ключ и отпечаток сертификата у себя
+(`C:\Program Files\Format\PlotterAgent`). Повторный запуск скрипта обновляет службу, удаление -
+`install.ps1 -Uninstall`. Журнал службы - «Просмотр событий» → «Приложение», источник `Format.PlotterAgent`.
+
 **Проверка состояния:**
 
 ```sh
@@ -171,15 +192,44 @@ docker compose -f deploy/docker-compose.yml ps -a
 docker compose -f deploy/docker-compose.yml logs print cups --tail 100
 ```
 
+Журнал службы ПК плоттера - на самом ПК, см. «Если плоттер не печатает».
+
 `seaweedfs-init` в состоянии `Exited (0)` - это норма: он создаёт бакет и завершается.
 
 **Обновление** после `git pull` - та же команда запуска. Данные хранятся в томах `format_pgdata`,
-`format_seaweed` и `format_spool` и при пересборке сохраняются.
+`format_seaweed` и `format_spool` и при пересборке сохраняются. Если в обновлении есть новые секреты,
+сначала снова запустите `make-secrets.sh` (шаг 1): без файла секрета compose не запустится. Если менялась
+служба ПК плоттера, на ПК сделайте `git pull` и снова запустите `install.ps1` без параметров.
+
+### Если плоттер не печатает
+
+На сайте плоттер показан как «нет связи», а листы ждут - значит, сервер не получает вестей от службы на ПК.
+На ПК плоттера, в PowerShell:
+
+```powershell
+Get-Service FormatPlotterAgent                       # должна быть Running
+Start-Service FormatPlotterAgent                     # если остановлена
+Get-WinEvent -LogName Application -MaxEvents 30 |
+    Where-Object ProviderName -eq Format.PlotterAgent | Format-List TimeCreated, Message
+```
+
+Что бывает в журнале:
+
+| Сообщение | Что сделать |
+|---|---|
+| «Сервер не принял ключ службы» | Ключ на ПК не совпадает с `deploy/secrets/PlotterAgent__Key` на сервере. Запустите `install.ps1 -KeyPath <копия ключа>` |
+| Ошибка SSL / сертификата | Сертификат сайта перевыпущен. Запустите `install.ps1 -CertificatePath <новый server.crt>` |
+| «Принтер «Canon TM-300» не найден» | Имя принтера в Windows другое. Посмотрите его через `Get-Printer` и запустите `install.ps1 -PrinterName "<имя>"` |
+| «Не удалось связаться с сервером» | ПК не видит сайт: проверьте сеть и адрес в `C:\Program Files\Format\PlotterAgent\appsettings.json` |
+
+Если служба на связи, но лист стоит, его состояние видно на сайте в задании: «нет бумаги», «открыта
+крышка» и т. п. приходят от драйвера Canon. Очередь Windows - «Принтеры и сканеры» → «Canon TM-300» →
+«Открыть очередь».
 
 ### Проверка без настоящих принтеров
 
 Вместо плоттера и МФУ подставляются виртуальные PDF-принтеры, «напечатанное» складывается
-в `deploy/cups-dev/out`:
+в `deploy/cups-dev/out`. Плоттер в этом режиме печатает через CUPS, служба ПК плоттера не нужна:
 
 ```sh
 docker compose -f deploy/docker-compose.yml -f deploy/docker-compose.local.yml up -d --build
@@ -215,6 +265,8 @@ docker compose -f deploy/docker-compose.yml -f deploy/docker-compose.local.yml u
 | `Cups__Office__JobOptions__*` | Параметры каждого задания на МФУ |
 | `Cups__Office__PunchJobOptions__*` | Что добавить к заданию, если заказана перфорация. Пусто - перфорация в интерфейсе не предлагается |
 | `Cups__*__MonochromeJobOptions__*` | Что добавить к заданию при чёрно-белой печати, кроме стандартной `print-color-mode=monochrome`. У МФУ - `SelectColor=Grayscale` |
+| `PlotterAgent__Enabled` | `true` - листы плоттера печатает служба на ПК плоттера, `false` - CUPS через HP-GL/2 |
+| `PlotterAgent__DisplayName` | Как плоттер называется в интерфейсе, когда печатает через ПК |
 
 ### Прочее
 
@@ -274,7 +326,20 @@ dotnet ef migrations add <Название> --project src/Services/Print/Format.
 
 ## Что стоит знать при эксплуатации
 
-- **Плоттер печатает на языке HP-GL/2 в 600 dpi.** По IPP он принимает растр только в 300 dpi, и тонкий
+- **Плоттер печатает через драйвер Canon на ПК плоттера** (`src/Agents/Format.PlotterAgent`). Сервис
+  собирает лист рулона в PDF и держит его в спуле, пока служба на ПК его не заберёт. Служба рисует PDF
+  в драйвер библиотекой PDFium (линии уходят векторами) и сообщает сервису, что с листом. Особенности:
+  - лист всегда шириной во всю высоту рулона, 914 мм, длиной - сколько размотать, чертёж по центру.
+    Так проверено на плоттере: лист уже рулона плоттер сам разворачивает длинной стороной вдоль рулона
+    и тратит лишнюю бумагу. Поворот на 90° и «экономию бумаги» драйвера служба выключает, ширину
+    рулона ставит 36 дюймов (`RollWidth` в `appsettings.json` службы);
+  - «напечатано» означает «Windows передал задание плоттеру»;
+  - если ПК выключен, в интерфейсе плоттер показан как «нет связи», а листы ждут. Если служба забрала
+    лист и замолчала больше чем на 2 часа, лист помечается ошибкой, и заказ можно повторить;
+  - отмена заказа останавливает лист, пока он ещё в очереди Windows.
+- **Запасной режим: HP-GL/2 через CUPS** (`PlotterAgent__Enabled: "false"`). Цвета в нём бледнее, чем
+  через драйвер, - так плоттер обрабатывает HP-GL/2.
+- **Плоттер в режиме CUPS печатает на языке HP-GL/2 в 600 dpi.** По IPP он принимает растр только в 300 dpi, и тонкий
   пунктир чертежа в нём пропадает. Поэтому очередь `plotter` отправляет данные на порт 9100: фильтр
   `deploy/cups/hpgl` растрирует PDF Ghostscript'ом в 600 dpi и упаковывает в HP RTL.
   Лист печатается 1:1 размером страницы PDF, размер листа передаётся плоттеру - лишней бумаги

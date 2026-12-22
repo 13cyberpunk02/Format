@@ -1,6 +1,7 @@
 ﻿using Format.Print.Api.Cups;
 using Format.Print.Api.Data;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 
 namespace Format.Print.Api.Printing;
 
@@ -9,18 +10,54 @@ public sealed class JobTracker(
     PrintDbContext db,
     CupsClient cups,
     Spool spool,
+    PlotterAgentPresence agent,
+    IOptions<PlotterAgentOptions> agentOptions,
     TimeProvider time,
     ILogger<JobTracker> logger)
 {
     public async Task SyncAsync(CancellationToken ct)
     {
         await UpdateJobsAsync(ct);
+        await UpdateAgentJobsAsync(ct);
         await FinalizeOrdersAsync(ct);
+    }
+
+    /// <summary>
+    /// Листы для ПК плоттера: их состояние сообщает сама служба. Здесь - подсказка для тех, что ждут,
+    /// и тайм-аут для забранных, по которым служба так и не сообщила результат.
+    /// </summary>
+    private async Task UpdateAgentJobsAsync(CancellationToken ct)
+    {
+        var jobs = await db.Jobs.Where(j => j.Status == JobStatus.Pending && j.SheetFile != null).ToListAsync(ct);
+        if (jobs.Count == 0)
+            return;
+
+        var now = time.GetUtcNow();
+        var online = agent.IsOnline;
+
+        foreach (var job in jobs)
+        {
+            if (job.AgentTakenAt is null)
+            {
+                // Коды сообщений переводит интерфейс (frontend/src/app/core/i18n, раздел cups)
+                job.StateMessage = online ? "agent-waiting" : "agent-offline";
+            }
+            else if (now - job.AgentTakenAt > agentOptions.Value.ResultTimeout)
+            {
+                job.Status = JobStatus.Failed;
+                job.CompletedAt = now;
+                job.StateMessage = null;
+                job.Error = "ПК плоттера не сообщил, напечатан ли лист. Проверьте, что вышло, и при необходимости повторите заказ.";
+                logger.LogWarning("Лист {JobId}: нет результата от службы на ПК, помечен упавшим", job.Id);
+            }
+        }
+
+        await db.SaveChangesAsync(ct);
     }
 
     private async Task UpdateJobsAsync(CancellationToken ct)
     {
-        var jobs = await db.Jobs.Where(j => j.Status == JobStatus.Pending).ToListAsync(ct);
+        var jobs = await db.Jobs.Where(j => j.Status == JobStatus.Pending && j.SheetFile == null).ToListAsync(ct);
         if (jobs.Count == 0)
             return;
 

@@ -6,3 +6,7 @@ services:
     build: ./cups-dev
     volumes:
       - ./cups-dev/out:/var/spool/cups-pdf/out
+  # Плоттер - тоже виртуальный PDF-принтер в CUPS, без службы на ПК плоттера
+  print:
+    environment:
+      PlotterAgent__Enabled: "false"

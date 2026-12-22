@@ -50,6 +50,8 @@ public sealed class PrintDbContext(DbContextOptions<PrintDbContext> options) : D
         job.HasIndex(j => j.Status);
         job.Property(j => j.Key).HasMaxLength(500);
         job.HasIndex(j => new { j.OrderId, j.Key });
+        job.Property(j => j.SheetFile).HasMaxLength(100);
+        job.Ignore(j => j.IsAgentJob);
 
         var item = modelBuilder.Entity<PrintOrderItem>();
 

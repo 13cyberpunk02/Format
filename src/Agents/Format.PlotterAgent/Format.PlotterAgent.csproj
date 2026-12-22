@@ -1,0 +1,35 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <!-- Служба Windows на ПК с драйвером Canon TM-300: забирает листы плоттера с сервера и печатает их через драйвер -->
+    <PropertyGroup>
+        <OutputType>Exe</OutputType>
+        <TargetFramework>net10.0-windows</TargetFramework>
+        <!-- System.Printing: настройки драйвера (PrintTicket) -->
+        <UseWPF>true</UseWPF>
+        <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+        <SelfContained>true</SelfContained>
+        <AssemblyName>Format.PlotterAgent</AssemblyName>
+        <RootNamespace>Format.PlotterAgent</RootNamespace>
+        <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <PackageReference Include="bblanchon.PDFium.Win32" Version="162.0.8230" />
+        <PackageReference Include="Microsoft.Extensions.Hosting" Version="10.0.16" />
+        <PackageReference Include="Microsoft.Extensions.Hosting.WindowsServices" Version="10.0.16" />
+        <PackageReference Include="Microsoft.Extensions.Http" Version="10.0.16" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <Using Include="Microsoft.Extensions.DependencyInjection" />
+        <Using Include="Microsoft.Extensions.Hosting" />
+        <Using Include="Microsoft.Extensions.Logging" />
+        <Using Include="System.IO" />
+        <Using Include="System.Net.Http" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <None Update="appsettings.json" CopyToOutputDirectory="PreserveNewest" />
+    </ItemGroup>
+
+</Project>

@@ -61,6 +61,9 @@ else
   echo "создан:  jwt-signing.pem"
 fi
 
+# Ключ службы печати плоттера на ПК с драйвером Canon: тот же ключ кладётся в agent.key рядом со службой
+write PlotterAgent__Key "$(random 48)"
+
 write BootstrapAdmin__Email "$ADMIN_EMAIL"
 write BootstrapAdmin__Password "$(random 16)"
 

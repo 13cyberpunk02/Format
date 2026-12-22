@@ -21,8 +21,9 @@
 <p align="center">
   <img alt="PostgreSQL 17" src="https://img.shields.io/badge/PostgreSQL-17-4169E1?logo=postgresql&logoColor=white">
   <img alt="SeaweedFS" src="https://img.shields.io/badge/SeaweedFS-S3-2E8B57">
-  <img alt="CUPS" src="https://img.shields.io/badge/CUPS-HP--GL%2F2_600_dpi-555555?logo=linux&logoColor=white">
-  <img alt="Ghostscript" src="https://img.shields.io/badge/Ghostscript-PDF_%E2%86%92_RTL-555555">
+  <img alt="CUPS" src="https://img.shields.io/badge/CUPS-IPP-555555?logo=linux&logoColor=white">
+  <img alt="PDFium" src="https://img.shields.io/badge/PDFium-Canon_driver-555555">
+  <img alt="Windows service" src="https://img.shields.io/badge/Windows-service-0078D4?logo=windows&logoColor=white">
   <img alt="Docker Compose" src="https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white">
   <img alt="nginx" src="https://img.shields.io/badge/nginx-TLS-009639?logo=nginx&logoColor=white">
 </p>
@@ -54,7 +55,7 @@ The user interface is in Russian and English: switch with RU / EN in the header 
 | What | Where | How |
 |---|---|---|
 | A4 and A3 | Konica Minolta bizhub C654 office MFP | A4 optionally hole-punched |
-| Everything else | Canon TM-300 plotter, 914 mm roll | 1:1 scale, HP-GL/2 at 600 dpi, colour chosen per sheet |
+| Everything else | Canon TM-300 plotter, 914 mm roll | 1:1 scale, through the Canon driver on the plotter PC, colour or B&W as chosen |
 
 ## Features
 
@@ -68,8 +69,8 @@ The user interface is in Russian and English: switch with RU / EN in the header 
   can be printed at another format or a custom size. The drawing is fitted in whole, keeping its
   proportions, and the scale is shown next to it. For example, shrink an A1 to A3 for the MFP, or print
   a slightly-off scan at exactly A1. A4 and A3 go to the MFP; everything else, and custom sizes, to the plotter.
-- Colour for the whole job: «As in the drawing» (default: sheets with colour print in colour, the rest in
-  black and white) or «Black and white» (everything in greys, on both the plotter and the MFP).
+- Colour for the whole job: «As in the drawing» (default, colours print as in the file) or «Black and white»
+  (everything in greys, on both the plotter and the MFP).
 - In-app drawing viewer: actual size, nearest format and the deviation from it. It also works for sheets
   the service rejected, to see what is wrong with them.
 - My jobs: status, print progress, cancel, retry after a failure.
@@ -106,26 +107,29 @@ browser ──HTTPS──> web (nginx + Angular)
                     └─ /api/print     ─> print    ─┘
                                           │   └──> storage (drawing files)
                        storage ──> seaweedfs (S3)
-                       print   ──> cups ──> plotter and MFP
+                       print   ──> cups ──> MFP (and the plotter in HP-GL/2 fallback mode)
+                       print   <── plotter PC service ──> Canon driver ──> plotter
 ```
 
 | Service | What it does |
 |---|---|
 | `auth` | Sign-in, JWT (RSA-signed), session refresh via cookie, users |
 | `storage` | PDF intake, splitting into sheets, format detection, drawing library |
-| `print` | Layout preview, orders, queue, building roll sheets, sending to CUPS, job tracking |
+| `print` | Layout preview, orders, queue, building roll sheets, sending to CUPS and to the plotter PC service, job tracking |
 | `web` | Angular app and TLS reverse proxy |
 | `cups` | Print server with the `plotter` and `office` queues |
+| plotter PC service | Windows service on the PC with the Canon TM-300 driver: takes plotter sheets and prints them through the driver |
 | `postgres` | Three databases: `format_auth`, `format_storage`, `format_print` |
 | `seaweedfs` | Drawing file storage (S3) |
 
 Stack: .NET 10 (minimal API, EF Core, Npgsql, PDFsharp), Angular 22, Taiga UI 5, Tailwind CSS 4, pdf.js, PostgreSQL 17,
-SeaweedFS, CUPS.
+SeaweedFS, CUPS. Plotter PC service: .NET 10, Windows service, PDFium, System.Printing.
 
 ### Repository layout
 
 ```
 src/Services/Auth|Storage|Print   services
+src/Agents/Format.PlotterAgent    Windows service for the plotter PC: prints sheets through the Canon driver
 src/Shared/Format.Layout          formats and layout, shared by storage and print
 src/Shared/Format.Security        JWT validation
 src/Shared/Format.ServiceDefaults secrets from files, migrations at startup
@@ -148,6 +152,8 @@ docker run --rm -v "$PWD/deploy/secrets:/secrets" --entrypoint sh alpine/openssl
 
 The script prints the first administrator's e-mail and password. Change the password in the profile after
 the first sign-in. Run it with `docker run --rm -it` and without the e-mail at the end, and the script asks for it.
+On a server that is already running the script can be run again: it only creates missing files, such as the
+plotter service key `PlotterAgent__Key`, and leaves the existing ones alone.
 
 **2. Certificate** for the address the service will be opened at:
 
@@ -167,6 +173,22 @@ docker compose -f deploy/docker-compose.yml up -d --build
 Databases, tables and the drawing bucket are created automatically. The service opens at
 `https://<server address>`.
 
+**4. Plotter PC.** Plotter sheets are printed by a Windows service on the PC with the Canon TM-300 driver:
+this way colours come out as rich as when printing from Windows. While the PC is off, sheets wait in the
+queue and print once it is back. Requires the .NET 10 SDK. On the PC, in PowerShell as administrator, from
+the repository root:
+
+```powershell
+.\deploy\plotter-agent\install.ps1 -ServerUrl https://print.ite.spb.ru/ `
+    -CertificatePath .\server.crt -KeyPath .\PlotterAgent__Key
+```
+
+`server.crt` and `PlotterAgent__Key` are copies of `deploy/certs/server.crt` and
+`deploy/secrets/PlotterAgent__Key` from the server. They can be deleted after installation: the service keeps
+the key and the certificate fingerprint itself (`C:\Program Files\Format\PlotterAgent`). Running the script
+again updates the service; `install.ps1 -Uninstall` removes it. The service log is in Event Viewer →
+Application, source `Format.PlotterAgent`.
+
 **Checking the state:**
 
 ```sh
@@ -174,15 +196,44 @@ docker compose -f deploy/docker-compose.yml ps -a
 docker compose -f deploy/docker-compose.yml logs print cups --tail 100
 ```
 
+The plotter PC service log is on the PC itself, see «If the plotter does not print».
+
 `seaweedfs-init` in `Exited (0)` state is normal: it creates the bucket and exits.
 
 **Updating** after `git pull` is the same start command. Data lives in the `format_pgdata`,
-`format_seaweed` and `format_spool` volumes and survives rebuilds.
+`format_seaweed` and `format_spool` volumes and survives rebuilds. If the update adds new secrets, run
+`make-secrets.sh` again first (step 1): compose will not start without the secret file. If the plotter PC
+service changed, run `git pull` on the PC and run `install.ps1` again without parameters.
+
+### If the plotter does not print
+
+The site shows the plotter as «offline» and sheets wait: the server hears nothing from the PC service.
+On the plotter PC, in PowerShell:
+
+```powershell
+Get-Service FormatPlotterAgent                       # should be Running
+Start-Service FormatPlotterAgent                     # if it is stopped
+Get-WinEvent -LogName Application -MaxEvents 30 |
+    Where-Object ProviderName -eq Format.PlotterAgent | Format-List TimeCreated, Message
+```
+
+What the log may say:
+
+| Message | What to do |
+|---|---|
+| The server did not accept the service key | The key on the PC differs from `deploy/secrets/PlotterAgent__Key` on the server. Run `install.ps1 -KeyPath <copy of the key>` |
+| SSL / certificate error | The site certificate was reissued. Run `install.ps1 -CertificatePath <new server.crt>` |
+| Printer «Canon TM-300» not found | The printer has another name in Windows. Look it up with `Get-Printer` and run `install.ps1 -PrinterName "<name>"` |
+| Could not reach the server | The PC cannot see the site: check the network and the address in `C:\Program Files\Format\PlotterAgent\appsettings.json` |
+
+If the service is online but a sheet does not move, its state shows on the site in the order: «out of
+paper», «cover open» and so on come from the Canon driver. The Windows queue is in «Printers & scanners» →
+«Canon TM-300» → «Open queue».
 
 ### Trying it without real printers
 
 Virtual PDF printers stand in for the plotter and the MFP; the «printed» output goes to
-`deploy/cups-dev/out`:
+`deploy/cups-dev/out`. In this mode the plotter prints through CUPS, no plotter PC service needed:
 
 ```sh
 docker compose -f deploy/docker-compose.yml -f deploy/docker-compose.local.yml up -d --build
@@ -218,6 +269,8 @@ These settings must match between `storage` and `print`; in compose they are def
 | `Cups__Office__JobOptions__*` | Options for every MFP job |
 | `Cups__Office__PunchJobOptions__*` | What to add to a job when hole punching is ordered. Empty: punching is not offered in the UI |
 | `Cups__*__MonochromeJobOptions__*` | What to add to a job for black-and-white printing, besides the standard `print-color-mode=monochrome`. MFP: `SelectColor=Grayscale` |
+| `PlotterAgent__Enabled` | `true` - plotter sheets are printed by the plotter PC service, `false` - by CUPS over HP-GL/2 |
+| `PlotterAgent__DisplayName` | Plotter name shown in the interface when printing through the PC |
 
 ### Other
 
@@ -277,7 +330,21 @@ For other services use their project path. No need to apply them by hand: the se
 
 ## Operational notes
 
-- **The plotter prints in HP-GL/2 at 600 dpi.** Over IPP it only accepts 300 dpi raster, and fine
+- **The plotter prints through the Canon driver on the plotter PC** (`src/Agents/Format.PlotterAgent`). The
+  service builds the roll sheet as a PDF and keeps it in the spool until the PC service takes it. The PC
+  service draws the PDF into the driver with PDFium (lines go as vectors) and reports back what happened to
+  the sheet. Details:
+  - the sheet is always as wide as the whole roll, 914 mm, as long as needs unwinding, with the drawing
+    centred. Checked on the plotter: a sheet narrower than the roll gets turned by the plotter itself, long
+    side along the roll, wasting paper. The service switches off the driver's 90° rotation and «save paper»
+    and sets the roll width to 36 inches (`RollWidth` in the service's `appsettings.json`);
+  - «printed» means «Windows has handed the job to the plotter»;
+  - while the PC is off, the plotter shows as «offline» in the interface and sheets wait. If the service took
+    a sheet and has been silent for more than 2 hours, the sheet is marked as failed and the order can be retried;
+  - cancelling an order stops a sheet while it is still in the Windows queue.
+- **Fallback mode: HP-GL/2 through CUPS** (`PlotterAgent__Enabled: "false"`). Colours are paler than through
+  the driver: that is how the plotter handles HP-GL/2.
+- **In CUPS mode the plotter prints in HP-GL/2 at 600 dpi.** Over IPP it only accepts 300 dpi raster, and fine
   drawing dashes get lost. So the `plotter` queue sends data to port 9100: the `deploy/cups/hpgl` filter
   rasterises the PDF with Ghostscript at 600 dpi and packs it into HP RTL. A sheet prints 1:1 at the PDF
   page size, and the sheet size is passed to the plotter, so it does not feed extra paper. Details:

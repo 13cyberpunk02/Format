@@ -105,6 +105,13 @@ export const en: Messages = {
     'job-incoming': 'sending to printer',
     'job-queued': 'waiting in line',
     'job-printing': 'printing',
+    'job-spooling': 'being prepared on the plotter PC',
+    'media-problem': 'paper problem',
+    'intervention-required': 'operator action needed',
+    'printer-error': 'printer error',
+    'agent-waiting': 'waiting in the plotter PC queue',
+    'agent-sending': 'being sent to the plotter driver',
+    'agent-offline': 'the plotter PC is off or unreachable - the sheet waits for it',
   },
 
   orderStatus: {

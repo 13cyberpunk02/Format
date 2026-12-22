@@ -29,6 +29,10 @@ namespace Format.Print.Api.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
+                    b.Property<DateTimeOffset?>("AgentTakenAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("agent_taken_at");
+
                     b.Property<DateTimeOffset?>("CompletedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("completed_at");
@@ -71,6 +75,11 @@ namespace Format.Print.Api.Migrations
                         .HasMaxLength(32)
                         .HasColumnType("character varying(32)")
                         .HasColumnName("printer");
+
+                    b.Property<string>("SheetFile")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("sheet_file");
 
                     b.Property<string>("StateMessage")
                         .HasMaxLength(500)

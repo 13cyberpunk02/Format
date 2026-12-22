@@ -462,7 +462,9 @@ public static class PrintEndpoints
             {
                 foreach (var job in order.Jobs.Where(j => j.Status == JobStatus.Pending))
                 {
-                    var cancelled = await cups.CancelJobAsync(job.CupsJobId, ct);
+                    // Лист для ПК плоттера: служба узнает об отмене при следующем сообщении о нём
+                    // и остановит печать, если успеет
+                    var cancelled = job.IsAgentJob || await cups.CancelJobAsync(job.CupsJobId, ct);
 
                     job.Status = cancelled ? JobStatus.Cancelled : JobStatus.Completed;
                     job.CompletedAt = now;

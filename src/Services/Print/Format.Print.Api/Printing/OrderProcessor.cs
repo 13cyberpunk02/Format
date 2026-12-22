@@ -3,6 +3,7 @@ using Format.Print.Api.Composition;
 using Format.Print.Api.Cups;
 using Format.Print.Api.Data;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 
 namespace Format.Print.Api.Printing;
 
@@ -14,6 +15,7 @@ public sealed class OrderProcessor(
     DrawingFitter fitter,
     CupsClient cups,
     Spool spool,
+    IOptions<PlotterAgentOptions> agentOptions,
     TimeProvider time,
     ILogger<OrderProcessor> logger)
 {
@@ -53,7 +55,7 @@ public sealed class OrderProcessor(
             order.Status = OrderStatus.Printing;
             await db.SaveChangesAsync(CancellationToken.None);
 
-            logger.LogInformation("Заказ {OrderId}: отправлено заданий в CUPS - {Count}", order.Id, order.Jobs.Count);
+            logger.LogInformation("Заказ {OrderId}: отправлено заданий - {Count}", order.Id, order.Jobs.Count);
         }
         catch (Exception ex) when (!(ex is OperationCanceledException && ct.IsCancellationRequested))
         {
@@ -203,6 +205,22 @@ public sealed class OrderProcessor(
             var description = $"Лист {n + 1} из {sheetGroups.Count}: {Describe(sheet)}";
             if (order.Monochrome)
                 description += " · ч/б";
+
+            // Лист для службы на ПК: файл остаётся в спуле, пока служба его не напечатает
+            if (agentOptions.Value.Enabled)
+            {
+                var jobId = Guid.NewGuid();
+                var sheetFile = $"sheets/plotter-{jobId:N}.pdf";
+
+                await using (var output = File.Create(Path.Combine(spool.OrderDirectory(order.Id), sheetFile)))
+                {
+                    composer.Compose(sheet, files, output);
+                }
+
+                await RecordJobAsync(order, cupsJobId: 0, key, "plotter", description, copies, jobId, sheetFile);
+                continue;
+            }
+
             var path = Path.Combine(sheetsDirectory, $"sheet-{n + 1:000}.pdf");
 
             await using (var output = File.Create(path))
@@ -230,13 +248,15 @@ public sealed class OrderProcessor(
 
     /// <summary>Запомнить отправленное задание сразу - даже если следующий лист упадёт.</summary>
     private async Task RecordJobAsync(
-        PrintOrder order, int cupsJobId, string key, string printer, string description, int copies)
+        PrintOrder order, int cupsJobId, string key, string printer, string description, int copies,
+        Guid? id = null, string? sheetFile = null)
     {
         db.Jobs.Add(new PrintJob
         {
-            Id = Guid.NewGuid(),
+            Id = id ?? Guid.NewGuid(),
             OrderId = order.Id,
             CupsJobId = cupsJobId,
+            SheetFile = sheetFile,
             Key = key,
             Printer = printer,
             Description = description,
