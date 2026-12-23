@@ -39,7 +39,9 @@ public sealed record OrderDto(
             .. o.Jobs
                 .OrderBy(j => j.CreatedAt)
                 .Select(j => new JobDto(j.CupsJobId, j.Printer, j.Description, j.Copies, j.Status, j.CreatedAt,
-                    j.CompletedAt, j.StateMessage + j.Error))
+                    j.CompletedAt, j.StateMessage, j.Error,
+                    // Лист для ПК плоттера - на принтере, когда служба его забрала; задание CUPS - сразу
+                    OnPrinter: j.Status == JobStatus.Pending && (!j.IsAgentJob || j.AgentTakenAt != null)))
         ]);
 }
 
@@ -53,4 +55,8 @@ public sealed record JobDto(
     JobStatus Status,
     DateTimeOffset CreatedAt,
     DateTimeOffset? CompletedAt,
-    string? Error);
+    /// <summary>Что сейчас с незавершённым заданием: код («agent-waiting») или текст с экрана плоттера.</summary>
+    string? StateMessage,
+    string? Error,
+    /// <summary>Задание уже у принтера (печатается или следующее на очереди), а не ждёт отправки.</summary>
+    bool OnPrinter);

@@ -17,7 +17,7 @@ import { saveBlob } from '../../shared/files';
 import { formatDateTime, formatMeters, orderLabel } from '../../shared/format';
 import { DrawingViewer } from '../../shared/ui/drawing-viewer.service';
 import { SheetThumb } from '../../shared/ui/sheet-thumb';
-import { buildTimeline, isActive, translateCupsMessage } from './order-status';
+import { buildTimeline, isActive, isRoutineMessage, translateCupsMessage } from './order-status';
 import { t } from '../../core/i18n/i18n';
 
 const REFRESH_MS = 5_000;
@@ -81,6 +81,7 @@ export class OrderCard {
   protected readonly formatMeters = formatMeters;
   protected readonly t = t;
   protected readonly translate = translateCupsMessage;
+  protected readonly isRoutine = isRoutineMessage;
 
   constructor() {
     const header = inject(PageHeader);

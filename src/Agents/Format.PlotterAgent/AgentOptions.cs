@@ -29,6 +29,27 @@ public sealed class AgentOptions
     /// <summary>Как часто сообщать серверу о листе, пока он в очереди Windows.</summary>
     public TimeSpan ReportInterval { get; set; } = TimeSpan.FromSeconds(30);
 
+    /// <summary>
+    /// Адрес плоттера для SNMP (только чтение). По нему служба узнаёт, допечатан ли лист: Windows отдаёт
+    /// задание плоттеру за секунды, а печатается оно дольше. Следующий лист уходит, только когда плоттер
+    /// закончил предыдущий, - так очередь на сайте совпадает с настоящей. Пусто - не ждать плоттер.
+    /// </summary>
+    public string PlotterAddress { get; set; } = "";
+
+    public string SnmpCommunity { get; set; } = "public";
+
+    /// <summary>
+    /// Тексты на экране плоттера, когда он свободен, через «;». Другой текст (например, «нет бумаги») значит,
+    /// что плоттер ждёт оператора. Пусто - не сверять экран.
+    /// </summary>
+    public string ReadyDisplay { get; set; } = "Ready to print.;Sleeping.";
+
+    /// <summary>Сколько плоттер должен простоять свободным, чтобы лист считался допечатанным.</summary>
+    public TimeSpan IdleConfirm { get; set; } = TimeSpan.FromSeconds(10);
+
+    /// <summary>Если плоттер так и не взялся за лист (не стал занятым) за это время - считаем, что лист вышел.</summary>
+    public TimeSpan StartTimeout { get; set; } = TimeSpan.FromMinutes(2);
+
     /// <summary>Папка для скачанных листов. Пусто - %ProgramData%\Format\PlotterAgent.</summary>
     public string WorkDirectory { get; set; } = "";
 }

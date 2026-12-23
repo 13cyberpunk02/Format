@@ -28,21 +28,37 @@
         <div tuiNotification appearance="negative" size="s">{{ translate(plotterState.message) }}</div>
       }
 
-      @for (entry of plotter(); track entry.order.id; let first = $first) {
-        <a class="app-item" [class.current]="first" [routerLink]="['/orders', entry.order.id]">
-          <span class="app-item-head">
+      @for (entry of plotter(); track entry.order.id) {
+        @let current = currentJob(entry);
+        <div class="app-item" [class.current]="!!current">
+          <a class="app-item-head link" [routerLink]="['/orders', entry.order.id]">
             <span class="truncate">{{ orderLabel(entry.order.number) }} · {{ entry.order.title || t().common.untitledLower }}</span>
-            <span tuiBadge appearance="neutral" size="s">{{ t().adminQueue.sheetsShort(entry.jobs.length) }}</span>
-          </span>
-          <span class="app-item-meta truncate">{{ entry.jobs[0].description }}</span>
-          @if (first) {
+            <span tuiBadge size="s" [appearance]="current ? 'info' : 'neutral'">
+              {{ current ? t().adminQueue.printingNow : t().adminQueue.waitingTurn }} · {{ t().adminQueue.sheetsShort(entry.jobs.length) }}
+            </span>
+          </a>
+          <span class="app-item-meta">{{ entry.order.createdByName }} · {{ entry.order.createdByDepartment }}</span>
+          <span class="app-item-meta truncate">{{ (current ?? entry.jobs[0]).description }}</span>
+          @if (current) {
             <progress tuiProgressBar size="xs" class="progress"></progress>
           }
-          @if (entry.jobs[0].stateMessage) {
-            <span class="app-item-note">{{ translate(entry.jobs[0].stateMessage!) }}</span>
+          @let message = (current ?? entry.jobs[0]).stateMessage;
+          @if (message) {
+            <span class="app-item-note">{{ translate(message) }}</span>
           }
-          <span class="app-item-meta">{{ entry.order.createdByName }} · {{ entry.order.createdByDepartment }}</span>
-        </a>
+          <button
+            tuiButton
+            type="button"
+            size="s"
+            appearance="secondary-destructive"
+            iconStart="@tui.x"
+            class="retry"
+            [loading]="cancelling() === entry.order.id"
+            (click)="cancel(entry.order)"
+          >
+            {{ t().adminQueue.cancel }}
+          </button>
+        </div>
       }
 
       @for (order of waiting(); track order.id) {

@@ -6,6 +6,17 @@ using Microsoft.Extensions.Options;
 if (args.Length >= 2 && args[0] == "print-file")
     return PrintFile(args);
 
+// Что плоттер сообщает о себе по SNMP: Format.PlotterAgent.exe plotter-status [адрес]
+if (args.Length >= 1 && args[0] == "plotter-status")
+{
+    var address = args.Length > 1 ? args[1] : "192.168.0.3";
+    var state = await new PlotterSnmp(address, "public").GetStateAsync(CancellationToken.None);
+    Console.WriteLine(state is null
+        ? $"Плоттер {address} не ответил по SNMP."
+        : $"Плоттер {address}: {(state.Busy ? "занят" : "свободен")}, на экране: {state.Display}");
+    return state is null ? 1 : 0;
+}
+
 var builder = Host.CreateApplicationBuilder(new HostApplicationBuilderSettings
 {
     Args = args,

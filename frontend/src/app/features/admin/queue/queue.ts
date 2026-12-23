@@ -9,8 +9,9 @@ import { PrintStatusService } from '../../../core/print-status.service';
 import { translateCupsMessage } from '../../../shared/cups-messages';
 import { formatDateTime, orderLabel } from '../../../shared/format';
 import { isPrinterProblem, printerAppearance } from '../../../shared/printer-state';
-import { TuiButton, TuiNotification, TuiTitle } from '@taiga-ui/core';
-import { TuiBadge, TuiButtonLoading, TuiProgress, TuiStatus } from '@taiga-ui/kit';
+import { TuiButton, TuiDialogService, TuiNotification, TuiTitle } from '@taiga-ui/core';
+import { TUI_CONFIRM, TuiBadge, TuiButtonLoading, TuiConfirmData, TuiProgress, TuiStatus } from '@taiga-ui/kit';
+import { firstValueFrom } from 'rxjs';
 import { TuiCardLarge, TuiHeader } from '@taiga-ui/layout';
 import { t } from '../../../core/i18n/i18n';
 
@@ -43,6 +44,7 @@ interface PrinterEntry {
 export class Queue {
   private readonly printApi = inject(PrintApi);
   private readonly printStatus = inject(PrintStatusService);
+  private readonly dialogs = inject(TuiDialogService);
 
   protected readonly printerAppearance = printerAppearance;
   protected readonly queue = httpResource<AdminQueue>(() => '/api/print/admin/queue');
@@ -66,6 +68,7 @@ export class Queue {
   });
 
   protected readonly retrying = signal<string | null>(null);
+  protected readonly cancelling = signal<string | null>(null);
   protected readonly error = signal<string | null>(null);
 
   protected readonly orderLabel = orderLabel;
@@ -85,6 +88,38 @@ export class Queue {
       }, REFRESH_MS);
       onCleanup(() => clearInterval(timer));
     });
+  }
+
+  /** Лист заказа, который сейчас у плоттера (печатается или следующий). null - заказ ждёт своей очереди. */
+  protected currentJob(entry: PrinterEntry): PrintJob | null {
+    return entry.jobs.find((job) => job.onPrinter) ?? null;
+  }
+
+  /** Отмена чужого заказа оператором - после подтверждения, с именем автора в вопросе. */
+  protected async cancel(order: Order): Promise<void> {
+    const label = orderLabel(order.number);
+    const data: TuiConfirmData = {
+      content: t().adminQueue.cancelConfirm(label, order.createdByName),
+      yes: t().order.yesCancel,
+      no: t().order.no,
+      appearance: 'primary-destructive',
+    };
+    const confirmed = await firstValueFrom(
+      this.dialogs.open<boolean>(TUI_CONFIRM, { label: t().order.cancel, size: 's', data }),
+      { defaultValue: false },
+    );
+    if (!confirmed) return;
+
+    this.cancelling.set(order.id);
+    this.error.set(null);
+    try {
+      await this.printApi.cancel(order.id);
+      this.queue.reload();
+    } catch (error) {
+      this.error.set(problemMessage(error, t().adminQueue.cancelFailed(label)));
+    } finally {
+      this.cancelling.set(null);
+    }
   }
 
   protected async retry(order: Order): Promise<void> {

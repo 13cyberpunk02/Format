@@ -112,6 +112,8 @@ export const en: Messages = {
     'agent-waiting': 'waiting in the plotter PC queue',
     'agent-sending': 'being sent to the plotter driver',
     'agent-offline': 'the plotter PC is off or unreachable - the sheet waits for it',
+    'plotter-busy': 'the plotter is busy with another job',
+    'plotter-finishing': 'the plotter is finishing the sheet',
   },
 
   orderStatus: {
@@ -303,6 +305,7 @@ export const en: Messages = {
     progress: 'Progress',
     jobs: 'Print jobs',
     plotterSays: (message: string) => `The plotter reports: ${message}`,
+    onPrinter: 'printing',
     files: 'Job files',
     itemLine: (page: number, format: string) => `sheet ${page} · ${format}`,
     printAs: (format: string, custom: boolean) => `→ printed as ${format}${custom ? ' mm' : ''}`,
@@ -323,7 +326,8 @@ export const en: Messages = {
     retry: 'Print again',
     retrying: 'Sending…',
     retryHint: 'Sheets already printed will not be sent again.',
-    cancelConfirm: 'Cancel the job? Sheets already printed will stay.',
+    cancelConfirm:
+      'Cancel the job? Sheets already printed will stay. A sheet the plotter is already printing can only be stopped with the button on the plotter itself.',
     no: 'No',
     yesCancel: 'Yes, cancel',
     cancelling: 'Cancelling…',
@@ -398,6 +402,12 @@ export const en: Messages = {
     failedWeek: (n: number) => `failed this week: ${n}`,
     allGood: 'All good',
     retryFailed: (label: string) => `Could not retry ${label}.`,
+    printingNow: 'printing',
+    waitingTurn: 'waiting',
+    cancel: 'Cancel',
+    cancelConfirm: (label: string, user: string) =>
+      `Cancel ${label} (${user})? Sheets already printed will stay. A sheet the plotter is already printing can only be stopped with the button on the plotter itself.`,
+    cancelFailed: (label: string) => `Could not cancel ${label}.`,
   },
 
   fields: {

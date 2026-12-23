@@ -115,6 +115,8 @@ export interface PrintJob {
   completedAt: string | null;
   stateMessage: string | null;
   error: string | null;
+  /** Задание уже у принтера: печатается или следующее на очереди. */
+  onPrinter: boolean;
 }
 
 export interface Order {

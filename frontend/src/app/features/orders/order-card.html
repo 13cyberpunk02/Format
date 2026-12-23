@@ -55,11 +55,15 @@
                     @if (job.copies > 1) {
                       <span tuiBadge size="s" appearance="neutral" class="nums">×{{ job.copies }}</span>
                     }
-                    <span tuiBadge tuiStatus size="s" [appearance]="jobAppearance[job.status]">{{ t().jobStatus[job.status] }}</span>
+                    <span tuiBadge tuiStatus size="s" [appearance]="jobAppearance[job.status]">{{ job.status === 'Pending' && job.onPrinter ? t().order.onPrinter : t().jobStatus[job.status] }}</span>
                   </span>
                 </span>
                 @if (job.stateMessage) {
-                  <div tuiNotification appearance="warning" size="s">{{ t().order.plotterSays(translate(job.stateMessage)) }}</div>
+                  @if (isRoutine(job.stateMessage)) {
+                    <span class="app-item-note">{{ translate(job.stateMessage) }}</span>
+                  } @else {
+                    <div tuiNotification appearance="warning" size="s">{{ t().order.plotterSays(translate(job.stateMessage)) }}</div>
+                  }
                 }
                 @if (job.error) {
                   <span class="app-item-note">{{ job.error }}</span>

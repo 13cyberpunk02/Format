@@ -58,7 +58,15 @@ Write-Host 'Сборка службы...'
 dotnet publish (Join-Path $repo 'src\Agents\Format.PlotterAgent') -c Release -o $InstallDir --nologo -v q
 if ($LASTEXITCODE -ne 0) { throw 'Сборка не удалась.' }
 
-$settings = if ($oldSettings) { $oldSettings | ConvertFrom-Json } else { Get-Content $settingsPath -Raw | ConvertFrom-Json }
+# Берём новый образец настроек и переносим в него значения прошлой установки: так появляются новые
+# параметры, а адрес сайта, отпечаток сертификата и прочее остаются прежними
+$settings = Get-Content $settingsPath -Raw | ConvertFrom-Json
+if ($oldSettings) {
+    $old = $oldSettings | ConvertFrom-Json
+    foreach ($property in $old.Agent.PSObject.Properties) {
+        $settings.Agent | Add-Member -NotePropertyName $property.Name -NotePropertyValue $property.Value -Force
+    }
+}
 
 if ($ServerUrl) { $settings.Agent.ServerUrl = $ServerUrl }
 if ($CertificatePath) {

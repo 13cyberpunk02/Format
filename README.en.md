@@ -225,6 +225,7 @@ What the log may say:
 | SSL / certificate error | The site certificate was reissued. Run `install.ps1 -CertificatePath <new server.crt>` |
 | Printer «Canon TM-300» not found | The printer has another name in Windows. Look it up with `Get-Printer` and run `install.ps1 -PrinterName "<name>"` |
 | Could not reach the server | The PC cannot see the site: check the network and the address in `C:\Program Files\Format\PlotterAgent\appsettings.json` |
+| The plotter does not answer SNMP | The service cannot tell whether a sheet has finished and sends the next ones straight away. Check: `& "C:\Program Files\Format\PlotterAgent\Format.PlotterAgent.exe" plotter-status 192.168.0.3`. If it does not answer, enable SNMP on the plotter (community `public`, read-only) |
 
 If the service is online but a sheet does not move, its state shows on the site in the order: «out of
 paper», «cover open» and so on come from the Canon driver. The Windows queue is in «Printers & scanners» →
@@ -338,7 +339,16 @@ For other services use their project path. No need to apply them by hand: the se
     centred. Checked on the plotter: a sheet narrower than the roll gets turned by the plotter itself, long
     side along the roll, wasting paper. The service switches off the driver's 90° rotation and «save paper»
     and sets the roll width to 36 inches (`RollWidth` in the service's `appsettings.json`);
-  - «printed» means «Windows has handed the job to the plotter»;
+  - the queue on the site matches the real one. Windows hands a job to the plotter within seconds, but the
+    sheet takes longer to print, so the service asks the plotter itself over SNMP (read-only) whether it is
+    busy and what its display says. The next sheet goes out only when the plotter has finished the previous
+    one and stayed idle for 10 seconds. «Printed» on the site means the sheet has come out of the plotter. If
+    the display shows something other than «Ready to print.» or «Sleeping.» (out of paper, say), that text
+    appears on the site in the order. Plotter address and ready texts: `PlotterAddress` and `ReadyDisplay`
+    in the service's `appsettings.json`;
+  - the admin queue shows whose sheet is printing now and whose are waiting, with author and department,
+    plus a cancel button. A sheet the plotter is already printing can only be stopped with the button on the
+    plotter; the order's next sheets will not go out;
   - while the PC is off, the plotter shows as «offline» in the interface and sheets wait. If the service took
     a sheet and has been silent for more than 2 hours, the sheet is marked as failed and the order can be retried;
   - cancelling an order stops a sheet while it is still in the Windows queue.

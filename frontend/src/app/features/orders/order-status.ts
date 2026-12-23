@@ -1,6 +1,6 @@
 import { Order, OrderStatus } from '../../core/api/models';
 import { t } from '../../core/i18n/i18n';
-export { translateCupsMessage } from '../../shared/cups-messages';
+export { isRoutineMessage, translateCupsMessage } from '../../shared/cups-messages';
 
 export const ACTIVE_STATUSES: OrderStatus[] = ['Queued', 'Processing', 'Printing'];
 

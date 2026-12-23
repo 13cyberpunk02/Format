@@ -115,6 +115,8 @@ export const ru = {
     'agent-waiting': 'ждёт очереди на ПК плоттера',
     'agent-sending': 'передаётся в драйвер плоттера',
     'agent-offline': 'ПК плоттера выключен или не на связи - лист ждёт его включения',
+    'plotter-busy': 'плоттер занят другим заданием',
+    'plotter-finishing': 'плоттер заканчивает лист',
   } as Record<string, string>,
 
   orderStatus: {
@@ -306,6 +308,7 @@ export const ru = {
     progress: 'Ход выполнения',
     jobs: 'Задания печати',
     plotterSays: (message: string) => `Плоттер сообщает: ${message}`,
+    onPrinter: 'печатается',
     files: 'Файлы задания',
     itemLine: (page: number, format: string) => `лист ${page} · ${format}`,
     printAs: (format: string, custom: boolean) => `→ печать ${format}${custom ? ' мм' : ''}`,
@@ -326,7 +329,8 @@ export const ru = {
     retry: 'Повторить печать',
     retrying: 'Отправляем…',
     retryHint: 'Уже напечатанные листы повторно не отправятся.',
-    cancelConfirm: 'Отменить задание? Уже напечатанные листы останутся.',
+    cancelConfirm:
+      'Отменить задание? Уже напечатанные листы останутся. Лист, который плоттер уже печатает, остановится только кнопкой на самом плоттере.',
     no: 'Нет',
     yesCancel: 'Да, отменить',
     cancelling: 'Отменяем…',
@@ -401,6 +405,12 @@ export const ru = {
     failedWeek: (n: number) => `упавших за неделю: ${n}`,
     allGood: 'Всё в порядке',
     retryFailed: (label: string) => `Не удалось повторить ${label}.`,
+    printingNow: 'печатается',
+    waitingTurn: 'ждёт',
+    cancel: 'Отменить',
+    cancelConfirm: (label: string, user: string) =>
+      `Отменить ${label} (${user})? Уже напечатанные листы останутся. Лист, который плоттер уже печатает, остановится только кнопкой на самом плоттере.`,
+    cancelFailed: (label: string) => `Не удалось отменить ${label}.`,
   },
 
   fields: {
