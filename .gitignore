@@ -16,3 +16,7 @@ deploy/cups/canon/
 *.user
 
 .vs/
+
+# Ключ и сертификат сервера для установки службы плоттера - у каждого свои, в git не кладём
+deploy/plotter-agent/PlotterAgent__Key
+deploy/plotter-agent/server.crt
