@@ -89,7 +89,9 @@ if ($KeyPath) {
 }
 
 # Ключ читают только система и администраторы
-icacls $keyFile /inheritance:r /grant:r 'SYSTEM:R' 'Administrators:F' | Out-Null
+# Ключ читают только служба (SYSTEM) и администраторы. SID, а не имена: на русской Windows группы называются иначе
+icacls $keyFile /inheritance:r /grant:r '*S-1-5-18:R' '*S-1-5-32-544:F' | Out-Null
+if ($LASTEXITCODE -ne 0) { throw 'Не удалось закрыть доступ к файлу ключа.' }
 
 if (-not (Get-Printer -Name $PrinterName -ErrorAction SilentlyContinue)) {
     Write-Warning "Принтер «$PrinterName» не найден в Windows. Проверьте имя: Get-Printer"
