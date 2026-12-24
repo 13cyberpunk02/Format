@@ -72,8 +72,8 @@ const PRINTABLE_WIDTH_MM = 908;
         tuiChevron
         type="button"
         size="xs"
-        appearance="secondary"
         class="trigger"
+        [appearance]="needsChoice() ? 'accent' : 'secondary'"
         iconStart="@tui.ruler"
         [tuiHint]="t().printSize.hint"
         [attr.aria-label]="t().printSize.label"
@@ -90,9 +90,11 @@ const PRINTABLE_WIDTH_MM = 908;
 
     <ng-template #menu>
       <tui-data-list size="s">
-        <button tuiOption type="button" (click)="choose('auto')">
-          {{ detected() ? t().printSize.asSheetFormat(detected()) : t().printSize.asSheet }}
-        </button>
+        @if (autoAllowed()) {
+          <button tuiOption type="button" (click)="choose('auto')">
+            {{ detected() ? t().printSize.asSheetFormat(detected()) : t().printSize.asSheet }}
+          </button>
+        }
         @if (customName(); as name) {
           <button tuiOption type="button" (click)="choose('custom-current')">{{ t().printSize.custom(name) }}</button>
         }
@@ -148,6 +150,8 @@ export class PrintSizePicker {
   /** Размер листа, мм, - для масштаба. Не задан - масштаб не показывается. */
   readonly widthMm = input<number>();
   readonly heightMm = input<number>();
+  /** Можно ли печатать «как лист». false - лист нестандартного размера: размер нужно выбрать. */
+  readonly autoAllowed = input(true);
 
   readonly valueChange = output<PrintSize | null>();
 
@@ -163,6 +167,9 @@ export class PrintSizePicker {
     this.formats.all().filter((format) => format.printer === 'plotter' && format.isPrintable),
   );
 
+  /** Нестандартный лист без выбранного размера - кнопка выделена, пока размер не выбран. */
+  protected readonly needsChoice = computed(() => !this.autoAllowed() && this.selectedKey() === 'auto');
+
   protected readonly selectedKey = computed(() => {
     const value = this.value();
     if (this.mixed()) return 'mixed';
@@ -174,7 +181,10 @@ export class PrintSizePicker {
   protected readonly currentLabel = computed(() => {
     const key = this.selectedKey();
     if (key === 'mixed') return t().printSize.mixed;
-    if (key === 'auto') return this.detected() ? t().printSize.asSheetFormat(this.detected()) : t().printSize.asSheet;
+    if (key === 'auto') {
+      if (!this.autoAllowed()) return t().printSize.choose;
+      return this.detected() ? t().printSize.asSheetFormat(this.detected()) : t().printSize.asSheet;
+    }
     if (key === 'custom-current') return t().printSize.custom(this.customName() ?? '');
     return t().printSize.format(key.slice('format:'.length));
   });

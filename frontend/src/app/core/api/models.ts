@@ -7,7 +7,10 @@ export interface Drawing {
   fileName: string;
   pageNumber: number;
   pageCount: number;
+  /** Формат из каталога («A1») или размер нестандартного листа («913×1200»). */
   format: string;
+  /** false - лист нестандартного размера: печатается только в размере, выбранном вручную. */
+  isStandard: boolean;
   widthMm: number;
   heightMm: number;
   sizeBytes: number;

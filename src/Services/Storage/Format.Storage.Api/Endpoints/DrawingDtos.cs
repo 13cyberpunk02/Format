@@ -1,4 +1,5 @@
-﻿using Format.Storage.Api.Data;
+﻿using Format.Layout;
+using Format.Storage.Api.Data;
 
 namespace Format.Storage.Api.Endpoints;
 
@@ -9,6 +10,8 @@ public sealed record DrawingDto(
     int PageNumber,
     int PageCount,
     string Format,
+    /// <summary>Формат из каталога. false - нестандартный размер («913×1200»): печать только в выбранном размере.</summary>
+    bool IsStandard,
     double WidthMm,
     double HeightMm,
     long SizeBytes,
@@ -17,7 +20,7 @@ public sealed record DrawingDto(
     DateTimeOffset UploadedAt)
 {
     public static DrawingDto From(Drawing d) => new(
-        d.Id, d.UploadId, d.FileName, d.PageNumber, d.PageCount, d.FormatName,
+        d.Id, d.UploadId, d.FileName, d.PageNumber, d.PageCount, d.FormatName, FormatCatalog.IsStandard(d.FormatName),
         Math.Round(d.WidthMm, 1), Math.Round(d.HeightMm, 1), d.SizeBytes,
         d.UploadedById, d.UploadedByName, d.UploadedAt);
 }

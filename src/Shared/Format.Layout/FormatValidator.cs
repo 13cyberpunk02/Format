@@ -30,31 +30,30 @@ public sealed class FormatValidator(PlotterSettings settings)
         return FormatCheckResult.Ok(format);
     }
 
-    /// <summary>Определить формат по размеру страницы PDF (мм) и сразу проверить его.</summary>
+    /// <summary>
+    /// Определить формат по размеру страницы PDF (мм). Лист, который можно напечатать как есть, получает
+    /// формат из каталога. Остальные - нестандартный размер или шире рулона - принимаются под своим
+    /// размером («913×1200», <see cref="FormatCatalog.IsStandard"/> - false): такой лист печатается только
+    /// в размере, выбранном вручную, и вписывается в него. Отказ - только для совсем маленьких страниц.
+    /// </summary>
     public FormatCheckResult CheckPageSize(double widthMm, double heightMm)
     {
-        var format = FormatCatalog.Detect(
-            widthMm, heightMm, settings.FormatTolerance, settings.OfficeFormatTolerance);
-
-        if (format is null)
-            return FormatCheckResult.Fail(
-                Lang.T($"Размер листа {widthMm:0}×{heightMm:0} мм не соответствует ни одному поддерживаемому формату.", $"The sheet size {widthMm:0}×{heightMm:0} mm does not match any supported format."));
-
-        var check = Check(format);
-        if (!check.IsValid || format.IsOffice)
-            return check;
-
-        // Формат подходит, но сам лист (например, скан с полями) может оказаться шире рулона
         var shortSide = Math.Min(widthMm, heightMm);
-        if (shortSide > settings.PrintableWidth)
+
+        var format = FormatCatalog.Detect(
+            widthMm, heightMm, settings.FormatTolerance, settings.OfficeFormatTolerance, settings.ScanOversize);
+
+        // Скан с белыми полями может быть шире печатной ширины, но не шире рулона: лист печатается 1:1
+        // по центру рулона, и плоттер не допечатывает только края белых полей. Шире рулона - уже нестандартный
+        if (format is not null && Check(format).IsValid && (format.IsOffice || shortSide <= settings.RollWidth))
+            return FormatCheckResult.Ok(format);
+
+        if (shortSide < PrintSize.MinSideMm)
             return FormatCheckResult.Fail(
                 Lang.T(
-                    $"Лист {widthMm:0}×{heightMm:0} мм похож на {format.Name}, но его короткая сторона больше " +
-                    $"печатной ширины рулона ({settings.PrintableWidth:0} мм). Плоттер не может его напечатать.",
-                    $"The sheet {widthMm:0}×{heightMm:0} mm looks like {format.Name}, but its short side is wider " +
-                    $"than the printable roll width ({settings.PrintableWidth:0} mm). The plotter cannot print it."),
-                format);
+                    $"Лист {widthMm:0}×{heightMm:0} мм слишком маленький для чертежа: каждая сторона - не меньше {PrintSize.MinSideMm:0} мм.",
+                    $"The sheet {widthMm:0}×{heightMm:0} mm is too small for a drawing: each side must be at least {PrintSize.MinSideMm:0} mm."));
 
-        return check;
+        return FormatCheckResult.Ok(PrintSize.Custom(widthMm, heightMm));
     }
 }

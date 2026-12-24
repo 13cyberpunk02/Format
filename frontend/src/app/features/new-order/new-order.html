@@ -35,6 +35,10 @@
         }
       </header>
 
+      @if (unsized().length > 0) {
+        <div tuiNotification appearance="warning" size="s" role="status">{{ t().newOrder.unsized(unsized().length) }}</div>
+      }
+
       @if (previewError(); as message) {
         <div tuiNotification appearance="negative" size="s" role="alert">
           <span tuiTitle>

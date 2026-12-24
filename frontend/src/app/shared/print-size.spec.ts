@@ -6,8 +6,7 @@ import {
   printSizeName,
   printSizePrinter,
   printSizeRequest,
-  samePrintSize,
-} from './print-size';
+  samePrintSize, drawingFormatLabel } from './print-size';
 
 const format = (name: string, shortSide: number, longSide: number, printer: 'plotter' | 'office'): FormatInfo => ({
   name,
@@ -81,5 +80,12 @@ describe('customSizeError', () => {
     expect(customSizeError(40, 600, 908)).not.toBeNull();
     expect(customSizeError(950, 1200, 908)).not.toBeNull();
     expect(customSizeError(600, 6000, 908)).not.toBeNull();
+  });
+});
+
+describe('drawingFormatLabel', () => {
+  it('shows a catalog format as is and a non-standard size in millimetres', () => {
+    expect(drawingFormatLabel({ format: 'A1', isStandard: true })).toBe('A1');
+    expect(drawingFormatLabel({ format: '913×1200', isStandard: false })).toMatch(/^913×1200 /);
   });
 });

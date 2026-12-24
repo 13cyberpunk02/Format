@@ -63,7 +63,11 @@ The user interface is in Russian and English: switch with RU / EN in the header 
 - "Из загруженных" (from uploaded): reprint your own files that were sent before (an administrator sees
   everyone's). A file that was uploaded but not sent to print is deleted from the server when you leave the
   "Новое задание" (new job) page, close the tab or remove it from the draft.
-- Scans are supported: a sheet may differ from its format by up to 50 mm per side (A4 and A3 - up to 15 mm).
+- Scans are supported: a sheet may differ from its format by up to 50 mm per side, and be up to 100 mm larger
+  (scanner white margins: A0 arrives as 913×1200 mm). A4 and A3 - up to 15 mm. A scan wider than the printable width
+  but not wider than the roll prints 1:1 centred: only the edges of the white margins are not printed.
+- Non-standard sheets (a size like no format, or wider than the roll) are accepted too, e.g. «913×1200 mm»;
+  before printing you choose a print size for them, and the drawing fits into it.
 - Roll layout with a preview and a paper-usage estimate before anything is printed.
 - Manual print size: by default a sheet prints at its own size, but any sheet (or a whole set at once)
   can be printed at another format or a custom size. The drawing is fitted in whole, keeping its

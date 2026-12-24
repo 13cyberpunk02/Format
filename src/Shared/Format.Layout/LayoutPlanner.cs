@@ -122,7 +122,7 @@ public sealed class LayoutPlanner(PlotterSettings settings)
     /// <summary>
     /// Объединяет строки заказа по чертежу: если один чертёж указан дважды, копии складываются.
     /// </summary>
-    private static IEnumerable<(Piece Piece, int Copies)> Normalize(IEnumerable<PrintItem> items)
+    private IEnumerable<(Piece Piece, int Copies)> Normalize(IEnumerable<PrintItem> items)
     {
         foreach (var group in items.GroupBy(i => i.DrawingId))
         {
@@ -144,15 +144,22 @@ public sealed class LayoutPlanner(PlotterSettings settings)
     /// Место под лист - по его настоящему размеру: скан может быть заметно больше или меньше формата.
     /// Размер неизвестен - берём формат как есть.
     /// </summary>
-    private static Piece ToPiece(PrintItem item)
+    private Piece ToPiece(PrintItem item)
     {
         if (item.WidthMm is not { } width || item.HeightMm is not { } height)
             return Nominal(item.DrawingId, item.Format);
 
+        // Скан с белыми полями шире печатной ширины (913 мм при 908): место - по печатной ширине, чертёж
+        // печатается 1:1 по центру, а за её пределами остаются только белые поля скана
+        var shortSide = Snap(Math.Min(width, height), item.Format.ShortSide);
+        if (shortSide > settings.PrintableWidth && shortSide <= settings.RollWidth
+            && item.Format.ShortSide <= settings.PrintableWidth)
+            shortSide = settings.PrintableWidth;
+
         return new Piece(
             item.DrawingId,
             item.Format,
-            Snap(Math.Min(width, height), item.Format.ShortSide),
+            shortSide,
             Snap(Math.Max(width, height), item.Format.LongSide));
     }
 

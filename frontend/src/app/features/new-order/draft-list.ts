@@ -6,7 +6,7 @@ import { FormatsService } from '../../core/formats.service';
 import { Drawing } from '../../core/api/models';
 import { t } from '../../core/i18n/i18n';
 import { overflowMm } from '../../shared/format-match';
-import { PrintSize, printSizePrinter, samePrintSize } from '../../shared/print-size';
+import { PrintSize, drawingFormatLabel, printSizePrinter, samePrintSize } from '../../shared/print-size';
 import { CopiesStepper } from '../../shared/ui/copies-stepper';
 import { DrawingViewer } from '../../shared/ui/drawing-viewer.service';
 import { PrintSizePicker } from '../../shared/ui/print-size-picker';
@@ -25,6 +25,7 @@ export class DraftList {
   protected readonly formats = inject(FormatsService);
   protected readonly viewer = inject(DrawingViewer);
   protected readonly t = t;
+  protected readonly formatLabel = drawingFormatLabel;
 
   /** Свёрнутые комплекты. По умолчанию все развёрнуты. */
   protected readonly collapsed = signal<ReadonlySet<string>>(new Set());
@@ -46,6 +47,11 @@ export class DraftList {
   protected groupCopies(group: DraftGroup): number | null {
     const first = group.items[0].copies;
     return group.items.every((item) => item.copies === first) ? first : null;
+  }
+
+  /** В комплекте нет нестандартных листов - «как лист» можно выбрать всем сразу. */
+  protected groupAllStandard(group: DraftGroup): boolean {
+    return group.items.every((item) => item.drawing.isStandard);
   }
 
   /** Общий размер печати комплекта; mixed - у листов он разный. */

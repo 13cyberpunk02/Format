@@ -43,7 +43,7 @@
             </span>
           </span>
 
-          <span tuiBadge size="m" appearance="neutral">{{ drawing.format }}</span>
+          <span tuiBadge size="m" appearance="neutral">{{ formatLabel(drawing) }}</span>
 
           <button tuiIconButton type="button" size="s" appearance="flat-grayscale" iconStart="@tui.eye" [tuiHint]="t().common.view" (click)="viewer.showDrawing(drawing)">
             {{ t().common.view }}

@@ -18,6 +18,14 @@ public static class FormatCatalog
     /// </summary>
     public const double DefaultOfficeToleranceMm = 15;
 
+    /// <summary>
+    /// Насколько скан для плоттера может быть БОЛЬШЕ формата, мм. Сканер берёт всю ширину рулона, и вокруг
+    /// чертежа остаются белые поля: A0 (841×1189) приходит как 913×1200. Меньше формата лист так сильно
+    /// не бывает, поэтому в меньшую сторону допуск прежний. Соседние форматы отличаются сильнее, чем
+    /// допуск в обе стороны вместе, так что перепутать их нельзя.
+    /// </summary>
+    public const double DefaultScanOversizeMm = 100;
+
     public static readonly IReadOnlyList<DrawingFormat> All =
     [
         // Офисные - на обычный принтер
@@ -63,12 +71,19 @@ public static class FormatCatalog
             ? format
             : throw new KeyNotFoundException($"Неизвестный формат: {name}");
 
+    /// <summary>
+    /// Формат из каталога. Лист нестандартного размера хранится под названием «913×1200»: печатать его
+    /// можно только в размере, выбранном вручную.
+    /// </summary>
+    public static bool IsStandard(string name) => ByName.ContainsKey(name);
+
     /// <summary>Определить формат по размеру страницы в мм. Ориентация не важна. Не подошёл ни один - null.</summary>
     public static DrawingFormat? Detect(
         double widthMm,
         double heightMm,
         double toleranceMm = DefaultToleranceMm,
-        double officeToleranceMm = DefaultOfficeToleranceMm)
+        double officeToleranceMm = DefaultOfficeToleranceMm,
+        double scanOversizeMm = DefaultScanOversizeMm)
     {
         var shortSide = Math.Min(widthMm, heightMm);
         var longSide = Math.Max(widthMm, heightMm);
@@ -76,13 +91,16 @@ public static class FormatCatalog
         return All
             .Where(f =>
             {
-                var tolerance = f.IsOffice ? officeToleranceMm : toleranceMm;
-                return Math.Abs(f.ShortSide - shortSide) <= tolerance
-                    && Math.Abs(f.LongSide - longSide) <= tolerance;
+                var under = f.IsOffice ? officeToleranceMm : toleranceMm;
+                var over = f.IsOffice ? officeToleranceMm : Math.Max(toleranceMm, scanOversizeMm);
+                return Fits(shortSide - f.ShortSide, under, over) && Fits(longSide - f.LongSide, under, over);
             })
             .OrderBy(f => Math.Abs(f.ShortSide - shortSide) + Math.Abs(f.LongSide - longSide))
             .FirstOrDefault();
     }
+
+    /// <summary>delta - насколько лист больше формата (минус - меньше).</summary>
+    private static bool Fits(double delta, double under, double over) => delta >= -under && delta <= over;
 
     /// <summary>То же, но размеры в пунктах - так их отдаёт PDF.</summary>
     public static DrawingFormat? DetectFromPoints(double widthPt, double heightPt) =>

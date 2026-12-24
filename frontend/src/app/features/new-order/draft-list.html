@@ -23,6 +23,7 @@
             <app-print-size-picker
               [value]="item.printSize ?? null"
               [detected]="item.drawing.format"
+              [autoAllowed]="item.drawing.isStandard"
               [widthMm]="item.drawing.widthMm"
               [heightMm]="item.drawing.heightMm"
               (valueChange)="draft.setPrintSize(item.drawing.id, $event)"
@@ -57,6 +58,7 @@
             <app-print-size-picker
               [value]="groupSize.value"
               [mixed]="groupSize.mixed"
+              [autoAllowed]="groupAllStandard(group)"
               (valueChange)="draft.setPrintSizeForUpload(group.uploadId, $event)"
             />
             <span class="app-muted small">{{ t().draft.all }}</span>
@@ -79,6 +81,7 @@
                     <app-print-size-picker
                       [value]="item.printSize ?? null"
                       [detected]="item.drawing.format"
+                      [autoAllowed]="item.drawing.isStandard"
                       [widthMm]="item.drawing.widthMm"
                       [heightMm]="item.drawing.heightMm"
                       (valueChange)="draft.setPrintSize(item.drawing.id, $event)"
@@ -105,7 +108,10 @@
 
 <ng-template #badges let-item>
   <span class="badges">
-    <span tuiBadge size="s" appearance="neutral">{{ item.drawing.format }}</span>
+    <span tuiBadge size="s" appearance="neutral">{{ formatLabel(item.drawing) }}</span>
+    @if (!item.drawing.isStandard && !item.printSize) {
+      <span tuiBadge size="s" appearance="warning" iconStart="@tui.triangle-alert" [tuiHint]="t().draft.nonstandardTitle">{{ t().draft.nonstandard }}</span>
+    }
     @if (deviceLabel(item); as device) {
       <span tuiBadge size="s" appearance="info">{{ device }}</span>
     }

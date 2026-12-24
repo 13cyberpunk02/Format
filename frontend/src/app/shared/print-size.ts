@@ -78,6 +78,11 @@ export function customSizeError(widthMm: number, heightMm: number, printableWidt
   return null;
 }
 
+/** Подпись формата листа: «A1» или «913×1200 мм» для нестандартного. */
+export function drawingFormatLabel(drawing: { format: string; isStandard: boolean }): string {
+  return drawing.isStandard ? drawing.format : `${drawing.format} ${t().units.mm}`;
+}
+
 function sides(a: number, b: number): [number, number] {
   return a <= b ? [a, b] : [b, a];
 }

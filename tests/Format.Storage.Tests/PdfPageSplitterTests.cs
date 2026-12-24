@@ -41,23 +41,24 @@ public class PdfPageSplitterTests
     [Fact]
     public async Task Each_page_is_checked_separately()
     {
-        using var pdf = MultiPagePdf((594, 420), (1189, 1682), (500, 500), (297, 1051));
+        using var pdf = MultiPagePdf((594, 420), (1189, 1682), (500, 500), (297, 1051), (30, 40));
 
         var pages = await SplitAll(pdf);
 
-        Assert.Equal(4, pages.Count);
-        Assert.All(pages, p => Assert.Equal(4, p.PageCount));
+        Assert.Equal(5, pages.Count);
+        Assert.All(pages, p => Assert.Equal(5, p.PageCount));
 
         Assert.Equal("A2", pages[0].Check.Format?.Name);
-        Assert.False(pages[1].Check.IsValid); // A0x2 - не помещается на рулон
-        Assert.False(pages[2].Check.IsValid); // неизвестный размер
+        Assert.Equal("1189×1682", pages[1].Check.Format?.Name); // A0x2 шире рулона - нестандартный, печать в выбранном размере
+        Assert.Equal("500×500", pages[2].Check.Format?.Name);   // неизвестный размер - тоже нестандартный
         Assert.Equal("A4x5", pages[3].Check.Format?.Name);
+        Assert.False(pages[4].Check.IsValid);                   // слишком маленький для чертежа
     }
 
     [Fact]
     public async Task Only_valid_pages_get_content()
     {
-        using var pdf = MultiPagePdf((594, 420), (500, 500));
+        using var pdf = MultiPagePdf((594, 420), (30, 40));
 
         var pages = await SplitAll(pdf);
 

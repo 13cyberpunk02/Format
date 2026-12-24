@@ -107,9 +107,15 @@ export class NewOrder {
       : this.formats.printerOf(item.drawing.format);
   }
 
+  /** Листы нестандартного размера, для которых ещё не выбран размер печати: без него раскладки нет. */
+  protected readonly unsized = computed(() =>
+    this.draft.entries().filter((entry) => !entry.drawing.isStandard && !entry.printSize),
+  );
+
   /** Раскладка от сервиса печати: пересчитывается при любом изменении черновика. */
   protected readonly preview = httpResource<PrintPreview>(() => {
     const items = this.requestItems();
+    if (this.unsized().length > 0) return undefined;
     return items.length > 0 ? { url: '/api/print/preview', method: 'POST', body: { items } } : undefined;
   });
 
@@ -120,7 +126,7 @@ export class NewOrder {
   >({
     source: () => ({
       value: this.preview.hasValue() ? this.preview.value() : undefined,
-      empty: this.draft.isEmpty(),
+      empty: this.draft.isEmpty() || this.unsized().length > 0,
     }),
     computation: (source, previous) => (source.empty ? undefined : (source.value ?? previous?.value)),
   });
@@ -170,7 +176,7 @@ export class NewOrder {
   protected readonly submitError = signal<string | null>(null);
 
   protected readonly canSubmit = computed(
-    () => this.preview.hasValue() && !this.preview.isLoading() && !this.submitting(),
+    () => this.unsized().length === 0 && this.preview.hasValue() && !this.preview.isLoading() && !this.submitting(),
   );
 
   constructor() {

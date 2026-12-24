@@ -14,6 +14,9 @@ public sealed record PlotterSettings
     /// <summary>Насколько лист может отличаться от формата по каждой стороне, чтобы его приняли, мм.</summary>
     public double FormatTolerance { get; init; } = FormatCatalog.DefaultToleranceMm;
 
+    /// <summary>Насколько скан для плоттера может быть больше формата (белые поля сканера), мм.</summary>
+    public double ScanOversize { get; init; } = FormatCatalog.DefaultScanOversizeMm;
+
     /// <summary>То же для A4 и A3, которые печатает офисный принтер, мм.</summary>
     public double OfficeFormatTolerance { get; init; } = FormatCatalog.DefaultOfficeToleranceMm;
 

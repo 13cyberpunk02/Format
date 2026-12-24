@@ -12,6 +12,7 @@ import { DrawingViewer } from '../../shared/ui/drawing-viewer.service';
 import { SheetThumb } from '../../shared/ui/sheet-thumb';
 import { OrderDraft } from './order-draft';
 import { t } from '../../core/i18n/i18n';
+import { drawingFormatLabel } from '../../shared/print-size';
 
 const PAGE_SIZE = 20;
 
@@ -43,6 +44,7 @@ const PAGE_SIZE = 20;
 })
 export class LibraryPanel {
   protected readonly t = t;
+  protected readonly formatLabel = drawingFormatLabel;
   private readonly api = inject(DrawingsApi);
   protected readonly draft = inject(OrderDraft);
   protected readonly formats = inject(FormatsService);

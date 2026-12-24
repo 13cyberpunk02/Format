@@ -44,7 +44,7 @@ public class FormatCatalogTests
 
     [Theory]
     [InlineData(500, 500)]   // квадрат - такого формата нет
-    [InlineData(420, 650)]   // A2 с ошибкой 56 мм - вне допуска
+    [InlineData(420, 540)]   // A2 меньше формата на 54 мм - вне допуска
     [InlineData(250, 350)]   // между A4 и A3 - не похож ни на один
     public void Detect_returns_null_for_unknown_size(double w, double h)
     {
@@ -78,11 +78,21 @@ public class FormatCatalogTests
         Assert.Null(FormatCatalog.Detect(w, h));
     }
 
+    [Theory]
+    [InlineData(913, 1200, "A0")]   // скан A0 по всей ширине рулона: белые поля вокруг 841×1189
+    [InlineData(690, 930, "A1")]    // скан A1 с полями до 100 мм
+    [InlineData(510, 680, "A2")]
+    public void Detect_accepts_scans_larger_than_format_by_white_margins(double w, double h, string expected)
+    {
+        Assert.Equal(expected, FormatCatalog.Detect(w, h)?.Name);
+    }
+
     [Fact]
     public void Detect_respects_custom_tolerance()
     {
-        Assert.Null(FormatCatalog.Detect(420, 610, toleranceMm: 15));
-        Assert.Equal("A2", FormatCatalog.Detect(420, 610, toleranceMm: 20)?.Name);
+        Assert.Null(FormatCatalog.Detect(420, 610, toleranceMm: 15, scanOversizeMm: 15));
+        Assert.Equal("A2", FormatCatalog.Detect(420, 610, toleranceMm: 20, scanOversizeMm: 20)?.Name);
+        Assert.Null(FormatCatalog.Detect(420, 575, toleranceMm: 15));
     }
 
     [Fact]

@@ -329,6 +329,18 @@ public class LayoutPlannerTests
     }
 
     [Fact]
+    public void Scan_of_A0_with_white_margins_prints_on_the_roll()
+    {
+        // 913 мм шире печатных 908: место - по печатной ширине, по длине - настоящий размер
+        var sheet = Assert.Single(_planner.Plan([Scan("A0", 913, 1200)]).Sheets);
+        var p = Assert.Single(sheet.Placements);
+
+        Assert.Equal(1200, sheet.Length);
+        Assert.Equal(908, p.Width);
+        Assert.Equal(3, p.X);
+    }
+
+    [Fact]
     public void Undersized_scan_uses_less_paper()
     {
         var sheet = Assert.Single(_planner.Plan([Scan("A0", 800, 1150)]).Sheets);

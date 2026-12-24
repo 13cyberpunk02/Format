@@ -125,6 +125,8 @@
                 }
               } @else if (sheetInfo.accepted) {
                 {{ t().viewer.exact }}
+              } @else if (sheetInfo.nonstandard) {
+                {{ t().viewer.nonstandard }}
               } @else {
                 {{ t().viewer.detectHint }}
               }

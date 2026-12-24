@@ -400,6 +400,20 @@ public static class PrintEndpoints
                 title: Lang.T("Некоторые чертежи не найдены - возможно, их удалили.", "Some drawings were not found - they may have been deleted."),
                 extensions: new Dictionary<string, object?> { ["missingDrawingIds"] = missing }));
 
+        // Лист нестандартного размера сам по себе не печатается: нужен размер, в который его вписать
+        var unsized = items
+            .Where(i => !printSizes.ContainsKey(i.DrawingId) && !FormatCatalog.IsStandard(drawings[i.DrawingId].Format))
+            .Select(i => drawings[i.DrawingId])
+            .ToList();
+
+        if (unsized.Count > 0)
+            return (null, Results.Problem(
+                statusCode: StatusCodes.Status400BadRequest,
+                title: Lang.T(
+                    $"Лист {unsized[0].Format} мм («{unsized[0].FileName}», лист {unsized[0].PageNumber}) нестандартного размера - выберите, в каком размере его печатать.",
+                    $"The sheet {unsized[0].Format} mm («{unsized[0].FileName}», sheet {unsized[0].PageNumber}) has a non-standard size - choose the size to print it at."),
+                extensions: new Dictionary<string, object?> { ["unsizedDrawingIds"] = unsized.Select(d => d.Id).ToList() }));
+
         var plan = planner.Plan(items.Select(i =>
         {
             var drawing = drawings[i.DrawingId];

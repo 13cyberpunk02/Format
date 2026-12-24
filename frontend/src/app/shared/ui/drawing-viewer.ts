@@ -87,6 +87,8 @@ export class DrawingViewerDialog {
       size: `${Math.round(size.width)} × ${Math.round(size.height)} ${t().units.mm}`,
       rejection,
       accepted,
+      // Принят под своим размером («913×1200»): печать только в выбранном размере
+      nonstandard: !rejection && !!request.format && !accepted,
       match,
       deltaShort: match ? formatDelta(match.deltaShort) : '',
       deltaLong: match ? formatDelta(match.deltaLong) : '',
