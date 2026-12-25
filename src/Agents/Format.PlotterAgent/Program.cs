@@ -2,11 +2,20 @@ using System.Security.Cryptography;
 using Format.PlotterAgent;
 using Microsoft.Extensions.Options;
 
-// Проверка печати без сервера: Format.PlotterAgent.exe print-file <файл.pdf> [--printer "Имя"] [--mono] [--copies N]
+// Проверка печати без сервера: Format.PlotterAgent.exe print-file <файл.pdf> [--printer "Имя"] [--mono] [--copies N] [--dpi N, 0 - векторы]
 if (args.Length >= 2 && args[0] == "print-file")
     return PrintFile(args);
 
 // Что плоттер сообщает о себе по SNMP: Format.PlotterAgent.exe plotter-status [адрес]
+// Сколько объектов на страницах PDF: Format.PlotterAgent.exe pdf-objects <файл.pdf>
+if (args.Length >= 2 && args[0] == "pdf-objects")
+{
+    using var pdf = new PdfDocument(File.ReadAllBytes(args[1]));
+    for (var i = 0; i < pdf.PageCount; i++)
+        Console.WriteLine($"Страница {i + 1}: объектов {pdf.CountObjects(i, int.MaxValue - 1)}");
+    return 0;
+}
+
 if (args.Length >= 1 && args[0] == "plotter-status")
 {
     var address = args.Length > 1 ? args[1] : "192.168.0.3";
@@ -86,14 +95,17 @@ static int PrintFile(string[] args)
             case "--printer": options.PrinterName = args[++i]; break;
             case "--mono": monochrome = true; break;
             case "--copies": copies = int.Parse(args[++i]); break;
+            case "--dpi": options.RasterDpi = int.Parse(args[++i]); break;
         }
     }
 
     using var loggers = LoggerFactory.Create(logging => logging.AddSimpleConsole());
     var printer = new SheetPrinter(Options.Create(options), loggers.CreateLogger<SheetPrinter>());
-    printer.Print(Path.GetFullPath(args[1]), $"Format test {Path.GetFileName(args[1])}", copies, monochrome);
+    var jobId = printer.Print(Path.GetFullPath(args[1]), $"Format test: {Path.GetFileName(args[1])}", copies, monochrome);
 
-    Console.WriteLine("Отправлено в очередь Windows.");
+    Console.WriteLine(jobId is null
+        ? "Отправлено в очередь Windows, но задание в ней не найдено."
+        : $"Отправлено в очередь Windows, задание {jobId}.");
     return 0;
 }
 

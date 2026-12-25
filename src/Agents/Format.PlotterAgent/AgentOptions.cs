@@ -30,9 +30,8 @@ public sealed class AgentOptions
     public TimeSpan ReportInterval { get; set; } = TimeSpan.FromSeconds(30);
 
     /// <summary>
-    /// Адрес плоттера для SNMP (только чтение). По нему служба узнаёт, допечатан ли лист: Windows отдаёт
-    /// задание плоттеру за секунды, а печатается оно дольше. Следующий лист уходит, только когда плоттер
-    /// закончил предыдущий, - так очередь на сайте совпадает с настоящей. Пусто - не ждать плоттер.
+    /// Адрес плоттера для SNMP (только чтение). По нему служба узнаёт, допечатан ли последний лист: Windows
+    /// отдаёт задание плоттеру за секунды, а печатается оно дольше. Пусто - не ждать плоттер.
     /// </summary>
     public string PlotterAddress { get; set; } = "";
 
@@ -49,6 +48,22 @@ public sealed class AgentOptions
 
     /// <summary>Если плоттер так и не взялся за лист (не стал занятым) за это время - считаем, что лист вышел.</summary>
     public TimeSpan StartTimeout { get; set; } = TimeSpan.FromMinutes(2);
+
+    /// <summary>
+    /// Сколько листов держать в очереди Windows сразу. Плоттер берёт их подряд, без прочистки головки
+    /// между листами. 1 - по одному листу, как раньше.
+    /// </summary>
+    public int MaxInFlight { get; set; } = 10;
+
+    /// <summary>
+    /// Разрешение, с которым служба сама превращает тяжёлый лист в картинку перед отправкой в драйвер.
+    /// Чертежи из AutoCAD с SHX-текстом - десятки тысяч линий: векторами драйвер Canon обрабатывает их
+    /// минутами и оставляет в очереди Windows зависшее задание. 0 - всегда векторами.
+    /// </summary>
+    public int RasterDpi { get; set; } = 300;
+
+    /// <summary>Сколько объектов на странице ещё печатать векторами; больше - картинкой (<see cref="RasterDpi"/>).</summary>
+    public int VectorObjectLimit { get; set; } = 1000;
 
     /// <summary>Папка для скачанных листов. Пусто - %ProgramData%\Format\PlotterAgent.</summary>
     public string WorkDirectory { get; set; } = "";

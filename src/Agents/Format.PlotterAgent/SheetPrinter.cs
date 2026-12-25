@@ -23,8 +23,11 @@ public sealed class SheetPrinter(IOptions<AgentOptions> options, ILogger<SheetPr
     [DllImport("gdi32.dll")]
     private static extern int GetDeviceCaps(IntPtr hdc, int index);
 
-    /// <summary>Отправить PDF в очередь Windows. Возвращает, когда задание целиком передано спулеру.</summary>
-    public void Print(string pdfPath, string documentName, int copies, bool monochrome)
+    /// <summary>
+    /// Отправить PDF в очередь Windows. Возвращает, когда задание целиком передано спулеру,
+    /// и номер задания в очереди (null - не удалось его найти).
+    /// </summary>
+    public int? Print(string pdfPath, string documentName, int copies, bool monochrome)
     {
         var printerName = options.Value.PrinterName;
 
@@ -49,11 +52,30 @@ public sealed class SheetPrinter(IOptions<AgentOptions> options, ILogger<SheetPr
         SetPage(document.DefaultPageSettings, pages[0]);
 
         var index = 0;
+        int? jobId = null;
+        var rasterDpi = options.Value.RasterDpi;
+        var limit = options.Value.VectorObjectLimit;
+
+        // Тяжёлые страницы (SHX-текст из AutoCAD - десятки тысяч линий) - картинкой, остальные - векторами
+        var objects = pages.Select((_, i) => rasterDpi > 0 ? pdf.CountObjects(i, limit) : 0).ToList();
+        var raster = objects.Select(count => rasterDpi > 0 && count > limit).ToList();
+        var before = WindowsQueue.JobIds(printerName);
 
         document.QueryPageSettings += (_, e) => SetPage(e.PageSettings, pages[index]);
 
         document.PrintPage += (_, e) =>
         {
+            // Документ уже начат (StartDoc), значит задание есть в очереди: запоминаем его номер
+            if (index == 0)
+            {
+                var found = WindowsQueue.FindNew(printerName, before);
+                jobId = found?.Id;
+                if (found is null)
+                    logger.LogWarning("Задание «{Name}» не найдено в очереди Windows", documentName);
+                else if (found.Value.Name != documentName)
+                    logger.LogInformation("Задание {JobId} в очереди Windows называется «{Name}»", found.Value.Id, found.Value.Name);
+            }
+
             var dc = e.Graphics!.GetHdc();
             try
             {
@@ -66,8 +88,13 @@ public sealed class SheetPrinter(IOptions<AgentOptions> options, ILogger<SheetPr
                 var y = -GetDeviceCaps(dc, PhysicalOffsetY);
                 var (widthMm, heightMm) = pages[index];
 
-                pdf.Render(index, dc, x, y,
-                    (int)Math.Round(widthMm / 25.4 * dpiX), (int)Math.Round(heightMm / 25.4 * dpiY));
+                var width = (int)Math.Round(widthMm / 25.4 * dpiX);
+                var height = (int)Math.Round(heightMm / 25.4 * dpiY);
+
+                if (raster[index])
+                    pdf.RenderRaster(index, dc, x, y, width, height, widthMm, heightMm, rasterDpi);
+                else
+                    pdf.Render(index, dc, x, y, width, height);
             }
             finally
             {
@@ -78,10 +105,12 @@ public sealed class SheetPrinter(IOptions<AgentOptions> options, ILogger<SheetPr
             e.HasMorePages = index < pages.Count;
         };
 
-        logger.LogInformation("Печать «{Name}»: страниц {Pages}, первая {Width:0}x{Height:0} мм, копий {Copies}, {Color}",
-            documentName, pages.Count, pages[0].WidthMm, pages[0].HeightMm, copies, monochrome ? "ч/б" : "цвет");
+        logger.LogInformation("Печать «{Name}»: страниц {Pages}, первая {Width:0}x{Height:0} мм, копий {Copies}, {Color}, {Mode}",
+            documentName, pages.Count, pages[0].WidthMm, pages[0].HeightMm, copies, monochrome ? "ч/б" : "цвет",
+            raster[0] ? $"картинкой {rasterDpi} dpi (объектов больше {limit})" : $"векторами (объектов {objects[0]})");
 
         document.Print();
+        return jobId;
     }
 
     private static void SetPage(PageSettings settings, (double WidthMm, double HeightMm) page)

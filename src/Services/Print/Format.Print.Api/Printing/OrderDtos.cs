@@ -26,6 +26,9 @@ public sealed record OrderDto(
     IReadOnlyList<OrderItemDto> Items,
     IReadOnlyList<JobDto> Jobs)
 {
+    /// <summary>Состояния от службы ПК, при которых лист ещё ждёт в очереди Windows, а не печатается.</summary>
+    private static readonly HashSet<string> AgentWaitingStates = ["agent-sending", "job-queued", "job-spooling", "plotter-busy"];
+
     public static OrderDto From(PrintOrder o) => new(
         o.Id, o.Number, o.Title, o.Status, o.CreatedAt, o.CreatedById, o.CreatedByName, o.CreatedByDepartment,
         o.TotalRollLengthMm, o.SheetCount, o.OfficeJobCount, o.Punch, o.Monochrome,
@@ -40,8 +43,10 @@ public sealed record OrderDto(
                 .OrderBy(j => j.CreatedAt)
                 .Select(j => new JobDto(j.CupsJobId, j.Printer, j.Description, j.Copies, j.Status, j.CreatedAt,
                     j.CompletedAt, j.StateMessage, j.Error,
-                    // Лист для ПК плоттера - на принтере, когда служба его забрала; задание CUPS - сразу
-                    OnPrinter: j.Status == JobStatus.Pending && (!j.IsAgentJob || j.AgentTakenAt != null)))
+                    // Лист для ПК плоттера - на принтере, когда служба его забрала и он не ждёт в очереди Windows;
+                    // задание CUPS - сразу
+                    OnPrinter: j.Status == JobStatus.Pending
+                        && (!j.IsAgentJob || (j.AgentTakenAt != null && !AgentWaitingStates.Contains(j.StateMessage ?? "")))))
         ]);
 }
 

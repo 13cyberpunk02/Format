@@ -2,34 +2,62 @@ using System.Printing;
 
 namespace Format.PlotterAgent;
 
-/// <summary>Состояние задания в очереди Windows: пока оно там, лист ещё не передан плоттеру.</summary>
-public sealed record WindowsJobState(bool Present, string? Message);
-
+/// <summary>
+/// Очередь Windows. Задания службы находим по номеру задания, а не по имени документа: драйвер может
+/// показать имя по-своему, и тогда лист «пропадал» из очереди сразу после отправки.
+/// </summary>
 public static class WindowsQueue
 {
-    /// <summary>Найти задание по имени документа и описать, что с ним.</summary>
-    public static WindowsJobState GetState(string printerName, string documentName)
+    /// <summary>Номера всех заданий в очереди принтера.</summary>
+    public static HashSet<int> JobIds(string printerName)
     {
         using var server = new LocalPrintServer();
         using var queue = server.GetPrintQueue(printerName);
         queue.Refresh();
 
         using var jobs = queue.GetPrintJobInfoCollection();
-        var job = jobs.FirstOrDefault(j => j.Name == documentName);
-        if (job is null)
-            return new WindowsJobState(false, null);
+        return jobs.Select(j => j.JobIdentifier).ToHashSet();
+    }
 
-        return new WindowsJobState(true, Describe(queue, job));
+    /// <summary>
+    /// Задание, которое появилось после снимка <paramref name="before"/>, - только что начатый документ службы.
+    /// Если новых несколько, берём самое свежее от имени службы. null - не нашли.
+    /// </summary>
+    public static (int Id, string Name)? FindNew(string printerName, HashSet<int> before)
+    {
+        using var server = new LocalPrintServer();
+        using var queue = server.GetPrintQueue(printerName);
+        queue.Refresh();
+
+        using var jobs = queue.GetPrintJobInfoCollection();
+        var fresh = jobs.Where(j => !before.Contains(j.JobIdentifier)).ToList();
+        var job = fresh
+            .OrderByDescending(j => string.Equals(j.Submitter, Environment.UserName, StringComparison.OrdinalIgnoreCase))
+            .ThenByDescending(j => j.TimeJobSubmitted)
+            .FirstOrDefault();
+
+        return job is null ? null : (job.JobIdentifier, job.Name);
+    }
+
+    /// <summary>Что с каждым заданием в очереди: номер → код состояния.</summary>
+    public static Dictionary<int, string> Snapshot(string printerName)
+    {
+        using var server = new LocalPrintServer();
+        using var queue = server.GetPrintQueue(printerName);
+        queue.Refresh();
+
+        using var jobs = queue.GetPrintJobInfoCollection();
+        return jobs.ToDictionary(j => j.JobIdentifier, j => Describe(queue, j));
     }
 
     /// <summary>Отменить задание в очереди Windows. false - его там уже нет.</summary>
-    public static bool Cancel(string printerName, string documentName)
+    public static bool Cancel(string printerName, int jobId)
     {
         using var server = new LocalPrintServer(PrintSystemDesiredAccess.AdministrateServer);
         using var queue = server.GetPrintQueue(printerName);
 
         using var jobs = queue.GetPrintJobInfoCollection();
-        var job = jobs.FirstOrDefault(j => j.Name == documentName);
+        var job = jobs.FirstOrDefault(j => j.JobIdentifier == jobId);
         if (job is null)
             return false;
 
