@@ -18,15 +18,20 @@ public sealed class DrawingFitter
         using var source = SourceDrawing.Open(drawingPath);
         using var document = new PdfDocument();
 
-        var page = document.AddPage();
-        page.Width = XUnit.FromMillimeter(widthMm);
-        page.Height = XUnit.FromMillimeter(heightMm);
-
         // Размер хранимой страницы (без /Rotate) и как чертёж выглядит с учётом /Rotate, в пунктах
         var rawW = source.Form.PointWidth;
         var rawH = source.Form.PointHeight;
         var shownW = source.Rotate is 90 or 270 ? rawH : rawW;
         var shownH = source.Rotate is 90 or 270 ? rawW : rawH;
+
+        // Страница - в ориентации самого чертежа. Чертежи, загруженные до исправления замера /Rotate,
+        // хранятся с перепутанными сторонами, и ориентация от вызывающего у них неверная
+        if (shownW > shownH != widthMm > heightMm && shownW != shownH)
+            (widthMm, heightMm) = (heightMm, widthMm);
+
+        var page = document.AddPage();
+        page.Width = XUnit.FromMillimeter(widthMm);
+        page.Height = XUnit.FromMillimeter(heightMm);
 
         var pageW = page.Width.Point;
         var pageH = page.Height.Point;

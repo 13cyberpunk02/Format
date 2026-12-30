@@ -11,14 +11,20 @@ public class PdfPageSplitterTests
     private readonly PdfPageSplitter _splitter = new(new FormatValidator(new PlotterSettings()));
 
     /// <summary>Многостраничный PDF с заданными размерами страниц, мм.</summary>
-    private static MemoryStream MultiPagePdf(params (double W, double H)[] pages)
+    private static MemoryStream MultiPagePdf(params (double W, double H)[] pages) =>
+        RotatedPdf(pages.Select(p => (p.W, p.H, 0)).ToArray());
+
+    /// <summary>То же, с атрибутом /Rotate у каждой страницы.</summary>
+    private static MemoryStream RotatedPdf(params (double W, double H, int Rotate)[] pages)
     {
         using var document = new PdfDocument();
-        foreach (var (w, h) in pages)
+        foreach (var (w, h, rotate) in pages)
         {
             var page = document.AddPage();
             page.Width = XUnit.FromMillimeter(w);
             page.Height = XUnit.FromMillimeter(h);
+            if (rotate != 0)
+                page.Elements.SetInteger("/Rotate", rotate);
         }
 
         var stream = new MemoryStream();
@@ -86,5 +92,19 @@ public class PdfPageSplitterTests
 
         var ex = await Assert.ThrowsAsync<InvalidPdfException>(() => SplitAll(garbage));
         Assert.Contains("не удалось прочитать", ex.Message);
+    }
+
+    [Fact]
+    public async Task Size_is_measured_as_the_page_is_shown()
+    {
+        // Хранится полосой 297×1184 с /Rotate 90 - в просмотрщике альбомная 1184×297
+        using var pdf = RotatedPdf((297, 1184, 90), (594, 841, 270), (420, 297, 0));
+
+        var pages = await SplitAll(pdf);
+
+        Assert.Equal((1184, 297), (Math.Round(pages[0].WidthMm), Math.Round(pages[0].HeightMm)));
+        Assert.Equal((841, 594), (Math.Round(pages[1].WidthMm), Math.Round(pages[1].HeightMm)));
+        Assert.Equal((420, 297), (Math.Round(pages[2].WidthMm), Math.Round(pages[2].HeightMm)));
+        Assert.Equal("A1", pages[1].Check.Format?.Name);
     }
 }

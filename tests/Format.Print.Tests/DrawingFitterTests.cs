@@ -51,4 +51,15 @@ public class DrawingFitterTests : IDisposable
         Assert.Equal(594, width, tolerance: 0.1);
         Assert.Equal(841, height, tolerance: 0.1);
     }
+
+    [Fact]
+    public void Old_drawing_with_swapped_sides_still_fills_the_print_size()
+    {
+        // Альбомная полоса 1184×297, хранится как 297×1184 с /Rotate 90. До исправления замера /Rotate такой
+        // чертёж записан книжным, и вызывающий просит книжную страницу 297×1261 - а нужна альбомная 1261×297
+        var (width, height, _) = Fit(TestPdf.Create(_dir, "strip-rot.pdf", 297, 1184, rotate: 90), 297, 1261);
+
+        Assert.Equal(1261, width, tolerance: 0.1);
+        Assert.Equal(297, height, tolerance: 0.1);
+    }
 }

@@ -43,8 +43,12 @@ public sealed class PdfPageSplitter(FormatValidator validator)
                 ct.ThrowIfCancellationRequested();
 
                 var page = source.Pages[i];
-                var widthMm = page.Width.Millimeter;
-                var heightMm = page.Height.Millimeter;
+                // Размер, как чертёж выглядит в просмотрщике: страница с /Rotate 90 хранится узкой полосой,
+                // а показывается альбомной. Без этого выбранный вручную размер печати получал не ту ориентацию
+                // и чертёж ужимался в несколько раз.
+                var rotated = (page.Rotate % 360 + 360) % 360 is 90 or 270;
+                var widthMm = rotated ? page.Height.Millimeter : page.Width.Millimeter;
+                var heightMm = rotated ? page.Width.Millimeter : page.Height.Millimeter;
                 var check = validator.CheckPageSize(widthMm, heightMm);
 
                 var content = check.IsValid ? ExtractPage(source, i) : null;
